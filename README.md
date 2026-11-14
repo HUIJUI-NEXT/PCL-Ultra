@@ -3,6 +3,9 @@
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?logo=telegram&logoColor=white)](https://t.me/Huijui123)
+[![Telegram](https://img.shields.io/badge/Telegram-Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/HuiJuiSU)
+[![QQ](https://img.shields.io/badge/QQ%20Group-Join-12B7F5?logo=tencentqq&logoColor=white)](https://qm.qq.com/q/iEtfx0tE9W)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
 [![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#系统要求)
@@ -142,6 +145,17 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - 账号管理器为视图级，未做增删改与实例绑定
 - 微软登录需自备 Client ID，CurseForge 需自备 API Key（上游开源构建的固有限制）
 - 设置里的「功能隐藏」开关不会隐藏 Dock 项（默认关闭，不影响使用）
+
+## 社区与反馈
+
+遇到问题、想尝鲜内测、或者只是想看作者发疯，都可以来这里：
+
+| 渠道 | 入口 |
+|---|---|
+| Telegram 群组 | https://t.me/Huijui123 |
+| Telegram 频道 | https://t.me/HuiJuiSU |
+| QQ 群（内测反馈 213 班） | https://qm.qq.com/q/iEtfx0tE9W |
+| GitHub Issues | [提交问题](../../issues) |
 
 ## 语言
 

@@ -3,6 +3,9 @@
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?logo=telegram&logoColor=white)](https://t.me/Huijui123)
+[![Telegram](https://img.shields.io/badge/Telegram-Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/HuiJuiSU)
+[![QQ](https://img.shields.io/badge/QQ%20Group-Join-12B7F5?logo=tencentqq&logoColor=white)](https://qm.qq.com/q/iEtfx0tE9W)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
 [![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#requirements)
@@ -143,6 +146,13 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - Account manager is view-level; no add/edit/delete or instance binding
 - Microsoft login needs your own Client ID; CurseForge needs your own API key (upstream open-source limits)
 - The "hide features" setting does not hide Dock items (off by default)
+
+## Community
+
+- Telegram group: https://t.me/Huijui123
+- Telegram channel: https://t.me/HuiJuiSU
+- QQ group (beta feedback): https://qm.qq.com/q/iEtfx0tE9W
+- GitHub Issues: [report here](../../issues)
 
 ## Languages
 

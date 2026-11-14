@@ -3,6 +3,9 @@
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?logo=telegram&logoColor=white)](https://t.me/Huijui123)
+[![Telegram](https://img.shields.io/badge/Telegram-Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/HuiJuiSU)
+[![QQ](https://img.shields.io/badge/QQ%20Group-Join-12B7F5?logo=tencentqq&logoColor=white)](https://qm.qq.com/q/iEtfx0tE9W)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
 [![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#動作環境)
@@ -144,6 +147,13 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - アカウントマネージャーはビューレベルのみ（追加・編集・削除やインスタンス紐付けは未実装）
 - Microsoft ログインには独自の Client ID、CurseForge には独自の API Key が必要（上流の制限）
 - 設定の「機能を隠す」は Dock 項目を隠しません（既定でオフ）
+
+## コミュニティ
+
+- Telegram グループ: https://t.me/Huijui123
+- Telegram チャンネル: https://t.me/HuiJuiSU
+- QQ グループ（ベータ版フィードバック）: https://qm.qq.com/q/iEtfx0tE9W
+- GitHub Issues: [報告する](../../issues)
 
 ## 言語
 
