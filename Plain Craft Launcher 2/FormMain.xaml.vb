@@ -441,7 +441,8 @@ Public Class FormMain
             End Try
             '上报
             Telemetry("启动")
-            '开源版本提示（PCL Ultra：已移除每次启动的弹窗，相关信息保留在「更多 → 关于与鸣谢」）
+            'PCL Ultra：启动介绍 + GitHub 更新检查
+            RunInNewThread(AddressOf UltraStartupTips, "UltraStartupTips", ThreadPriority.Lowest)
         End Sub, "初始化", ThreadPriority.Lowest)
 
         Logger.Info($"第三阶段加载用时：{GetTimeMs() - ApplicationStartTick} ms")
@@ -1772,5 +1773,93 @@ Public Class FormMain
         Catch ex As Exception
         End Try
     End Sub
+
+
+#Region "PCL Ultra：启动介绍与更新检查"
+
+    ''' <summary>启动时检查 GitHub 新版本；首次启动显示功能介绍。</summary>
+    Private Sub UltraStartupTips()
+        ' 1) 更新检查（网络失败静默处理）
+        Try
+            Dim Latest As String = UltraGetLatestTag()
+            If Latest IsNot Nothing AndAlso UltraVersionNewer(Latest, VersionBaseName) Then
+                Dim R As Integer = MyMsgBox(
+                    $"发现新版本 {Latest}（当前 {VersionBaseName}）。" & vbCrLf &
+                    "是否前往 GitHub 下载更新？",
+                    "PCL Ultra 有更新", "前往下载", "稍后")
+                If R = 1 Then UltraOpenUrl("https://github.com/HuiJui-forge/PCL-Ultra/releases/latest")
+                Return
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "检查 PCL Ultra 更新失败")
+        End Try
+        ' 2) 首次启动介绍
+        Try
+            Dim IntroShown As Boolean = False
+            Try
+                IntroShown = Settings.Get(Of Boolean)("UltraIntroShown")
+            Catch
+            End Try
+            If IntroShown Then Return
+            Settings.Set("UltraIntroShown", True)
+            MyMsgBox(
+                "欢迎使用 PCL Ultra！" & vbCrLf & vbCrLf &
+                "基于 PCL 2.14 源码重新编译并深度改造，主要能力：" & vbCrLf &
+                "【版本管理】多版本安装、版本隔离、导入/导出整合包" & vbCrLf &
+                "【Mod 管理】搜索、安装、更新、一键启用或禁用" & vbCrLf &
+                "【下载管理】原版 / 加载器 / 整合包 / 资源包，多线程与镜像加速" & vbCrLf &
+                "【Java 管理】自动识别与下载" & vbCrLf &
+                "【联机】创建或加入房间" & vbCrLf &
+                "【Ultra 面板】主题、性能、代理、个性化背景、账号、网络体检" & vbCrLf & vbCrLf &
+                "反馈与交流：GitHub Issues / Telegram / QQ 群（见关于页）。",
+                "关于 PCL Ultra", "开始使用")
+        Catch ex As Exception
+            Logger.Warn(ex, "显示 PCL Ultra 介绍失败")
+        End Try
+    End Sub
+
+    Private Function UltraGetLatestTag() As String
+        Dim Req As System.Net.HttpWebRequest = CType(System.Net.WebRequest.Create("https://api.github.com/repos/HuiJui-forge/PCL-Ultra/releases/latest"), System.Net.HttpWebRequest)
+        Req.UserAgent = "PCL-Ultra/" & VersionBaseName
+        Req.Accept = "application/vnd.github+json"
+        Req.Timeout = 8000
+        Using Resp As System.Net.HttpWebResponse = CType(Req.GetResponse(), System.Net.HttpWebResponse)
+            Using Sr As New System.IO.StreamReader(Resp.GetResponseStream(), System.Text.Encoding.UTF8)
+                Dim J As Newtonsoft.Json.Linq.JObject = Newtonsoft.Json.Linq.JObject.Parse(Sr.ReadToEnd())
+                If J("tag_name") Is Nothing Then Return Nothing
+                Return J("tag_name").ToString()
+            End Using
+        End Using
+    End Function
+
+    Private Function UltraVersionNewer(Tag As String, Current As String) As Boolean
+        Dim A As Integer() = UltraVersionParts(Tag)
+        Dim B As Integer() = UltraVersionParts(Current)
+        For i = 0 To Math.Max(A.Length, B.Length) - 1
+            Dim X As Integer = If(i < A.Length, A(i), 0)
+            Dim Y As Integer = If(i < B.Length, B(i), 0)
+            If X > Y Then Return True
+            If X < Y Then Return False
+        Next
+        Return False
+    End Function
+
+    Private Function UltraVersionParts(Str As String) As Integer()
+        Dim L As New List(Of Integer)
+        For Each M As System.Text.RegularExpressions.Match In System.Text.RegularExpressions.Regex.Matches(Str, "\d+")
+            L.Add(CInt(M.Value))
+        Next
+        Return L.ToArray()
+    End Function
+
+    Private Sub UltraOpenUrl(Url As String)
+        Try
+            Process.Start(New ProcessStartInfo(Url) With {.UseShellExecute = True})
+        Catch ex As Exception
+            Logger.Warn(ex, "打开网页失败")
+        End Try
+    End Sub
+
+#End Region
 
 End Class
