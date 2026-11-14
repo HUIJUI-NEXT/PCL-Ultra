@@ -1,4 +1,6 @@
-<div align="center">
+﻿<div align="center">
+
+<img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
@@ -16,6 +18,8 @@
 不是换皮——源码重编译 + 源码级改造。
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+<a href="https://github.com/Meloong-Git/PCL">上游 PCL</a> · <a href="../../issues">反馈问题</a> · <a href="../../issues/new">功能建议</a> · <a href="../../releases">更新日志</a>
 
 </div>
 

@@ -1,4 +1,6 @@
-<div align="center">
+﻿<div align="center">
+
+<img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
@@ -16,6 +18,8 @@
 見た目だけの改造ではありません — 再ビルド + ソースレベル改変。
 
 [简体中文](README.md) · [English](README.en.md) · **日本語** · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+<a href="https://github.com/Meloong-Git/PCL">上流 PCL</a> · <a href="../../issues">不具合報告</a> · <a href="../../issues/new">機能要望</a> · <a href="../../releases">変更履歴</a>
 
 </div>
 

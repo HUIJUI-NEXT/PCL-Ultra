@@ -1,4 +1,6 @@
-<div align="center">
+﻿<div align="center">
+
+<img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
@@ -16,6 +18,8 @@
 Not a reskin — recompiled and modified at the source level.
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+<a href="https://github.com/Meloong-Git/PCL">Upstream PCL</a> · <a href="../../issues">Report a bug</a> · <a href="../../issues/new">Request a feature</a> · <a href="../../releases">Changelog</a>
 
 </div>
 

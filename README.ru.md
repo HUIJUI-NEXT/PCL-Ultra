@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
+
 [![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
 [![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
@@ -16,6 +18,8 @@
 Это не смена обложки — пересборка + изменения на уровне кода.
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · **Русский**
+
+<a href="https://github.com/Meloong-Git/PCL">Upstream PCL</a> · <a href="../../issues">Сообщить об ошибке</a> · <a href="../../issues/new">Предложить функцию</a> · <a href="../../releases">История изменений</a>
 
 </div>
 
