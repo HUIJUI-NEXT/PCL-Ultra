@@ -1,0 +1,135 @@
+# PCL Ultra
+
+[简体中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | **繁體中文** | [Русский](README.ru.md)
+
+> 基於 **PCL 2.14** 官方開原始碼重新編譯並深度改造的 Minecraft 啟動器。
+> 不是換皮，是把官方原始碼拉下來真·重新編譯，再在原始碼層動刀。
+
+![頂欄玻璃 Dock · 滑塊蓋到哪裡，哪一段文字才變色](docs/screenshots/screenshot-06-dock-cover.png)
+
+---
+
+## 這是什麼
+
+PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher）的深度客製分支：
+
+- **保留原版全部功能**：下載、啟動、版本管理、Mod 管理、整合包、資源包、光影包……
+- **重做頂欄導覽**：玻璃 Dock，可點擊、可拖曳、放開吸附、逐像素覆蓋高亮
+- **新增 Ultra 面板**：主題、效能、代理、個性化背景、帳號、網路體檢、下載加速
+- **全域視覺重製**：卡片、清單、按鈕、輸入框、下拉框、捲軸
+- **主題系統**：預設藍 / 冷青 / 暖橙 / 中性
+
+## 截圖
+
+| 啟動頁 | 下載頁 |
+|---|---|
+| ![啟動頁](docs/screenshots/screenshot-01-launch.png) | ![下載頁](docs/screenshots/screenshot-02-download.png) |
+
+| Ultra 面板 | 設定頁 |
+|---|---|
+| ![Ultra 面板](docs/screenshots/screenshot-03-ultra.png) | ![設定頁](docs/screenshots/screenshot-04-settings.png) |
+
+| Dock 特寫（停穩） | Dock 特寫（拖曳中 · 覆蓋一半） |
+|---|---|
+| ![Dock 停穩](docs/screenshots/screenshot-05-dock.png) | ![Dock 覆蓋](docs/screenshots/screenshot-06-dock-cover.png) |
+
+## 核心特性
+
+### 玻璃 Dock（頂欄導覽）
+
+| 能力 | 說明 |
+|---|---|
+| 玻璃膠囊 | 頂欄內嵌半透明玻璃長條，圓角膠囊，帶描邊、頂部高光與冷色投影 |
+| 三層滑塊 | 漸層底 + 頂部高光 + 細描邊 + 冷色投影，能透出底色 |
+| 逐像素覆蓋高亮 | 滑塊蓋住哪一段文字/圖示，哪一段才變深色；不是整項提前變色 |
+| 點擊切換 | 點任意項切到對應頁面 |
+| 拖曳跟手 | 按住滑塊左右拖曳，滑塊中心跟隨滑鼠 |
+| 放開吸附 | 放開吸附到最近項並切頁；拖出 Dock 兩端也有效，不會回彈 |
+| 失敗回退 | 初始化全程 `Try`，任何一步失敗自動退回原生導覽，不閃退、不留白 |
+| 頁面同步 | 透過返回鍵或其他方式切頁時，滑塊自動同步 |
+
+實作要點：每個導覽項疊兩層（白字 + 深色字），深色層用**滑塊的矩形當裁剪遮罩**，
+每幀跟隨滑塊位置更新；文字層壓在滑塊之上，所以覆蓋區變深色、非覆蓋區保持白字。
+
+### Ultra 面板
+
+- 六邊形戰力雷達 + 資料帶（版本 / 模組 / Java / 評分）
+- 四路網路體檢（Cloudflare / Modrinth / Mojang / BMCLAPI）
+- 下載加速（執行緒 / 來源 / 限速）
+- 主題切換、啟動器代理、帳號、個性化背景
+- 雜魚語面板層（可逆、可持久化）
+
+### 全域視覺
+
+- 卡片：圓角 12、極淡縱向漸層、1px 描邊、依父容器下標錯峰淡入
+- 清單列：列高 70、圖示 54 圓角 10、內縮 hover 膠囊
+- 按鈕 / 輸入 / 下拉 / 捲軸：圓角 7 / 6 / 8 / 4
+- 動畫令牌：六檔時長 + 三套緩動
+
+## 系統需求
+
+| 項目 | 需求 |
+|---|---|
+| 系統 | Windows 10 / 11（x64） |
+| 執行環境 | .NET Framework 4.8（Win10/11 內建） |
+| 建置 | Visual Studio 2022/2026（.NET 桌面開發）+ .NET SDK |
+
+## 下載
+
+前往 [Releases](../../releases) 下載 `PCL-Ultra-<版本>.zip`，解壓後執行 `PCL Ultra.exe`。
+
+## 從原始碼建置
+
+```powershell
+# 1. 還原 PCLCS 相依性
+dotnet restore PCLCS\PCLCS.csproj
+
+# 2. 用 MSBuild 編譯主專案
+msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=Release
+
+# 3. 產物
+# "Plain Craft Launcher 2\bin\PCL Ultra.exe"
+```
+
+> `MeloongCore` 是子模組（見 `.gitmodules`），本儲存庫已包含其原始碼；
+> 若要單獨更新請複製 https://github.com/Meloong-Git/MeloongCore 。
+
+## 專案結構
+
+```
+├─ Plain Craft Launcher 2/     # 主專案（VB.NET / WPF）
+│  ├─ Controls/                # 自訂控制項（含 UltraDock.vb）
+│  ├─ Pages/                   # 頁面
+│  ├─ Modules/                 # 模組（含 ModUltra*.vb）
+│  └─ ...
+├─ PCLCS/                      # C# 輔助函式庫
+├─ MeloongCore/                # 上游共用函式庫
+├─ patches/                    # 上游版本補丁
+└─ docs/screenshots/           # 截圖
+```
+
+## 技術說明
+
+- **圖示**：系統 `Segoe Fluent Icons`（回退 `Segoe MDL2 Assets`）向量字形，不手寫 Path。
+- **關於 ModernWpf**：其實測 `SymbolIcon` 底層就是上述系統圖示字型；引入 7.5MB dll 並合併
+  資源字典會接管全應用程式控制項樣式，風險大於效益。因此只採「系統圖示字型 + Fluent 緩動曲線」，
+  不引執行環境相依。
+- **為何容器自繪**：現有 UI 函式庫都無法提供「48px 頂欄內嵌膠囊」形態——HandyControl 無分段控制項，
+  Wpf.Ui 要求 net6+，ModernWpf 的 NavigationView 是側欄級。
+
+## 已知限制
+
+- 深色主題未提供（需重建語意色板）
+- 逐頁版面重排未全部完成
+- 帳號管理器為檢視層級，未做增刪改與實例綁定
+- 微軟登入需自備 Client ID，CurseForge 需自備 API Key（上游開源建置的固有限制）
+- 設定裡的「功能隱藏」開關不會隱藏 Dock 項（預設關閉，不影響使用）
+
+## 來源與授權
+
+- 上游：[Meloong-Git/PCL](https://github.com/Meloong-Git/PCL)（含 [LICENCE](LICENCE)）
+- 相依：[Meloong-Git/MeloongCore](https://github.com/Meloong-Git/MeloongCore)
+- 圖示字型：`Segoe Fluent Icons` / `Segoe MDL2 Assets`（Windows 系統字型）
+- 本分支維護：[HuiJui-forge](https://github.com/HuiJui-forge)
+
+本專案遵循上游授權條款（見 [LICENCE](LICENCE)）。PCL 版權歸原作者所有。

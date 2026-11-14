@@ -1,46 +1,59 @@
 # PCL Ultra
 
+**简体中文** | [English](README.en.md) | [日本語](README.ja.md) | [繁體中文](README.zh-TW.md) | [Русский](README.ru.md)
+
 > 基于 **PCL 2.14** 官方开源代码重新编译并深度改造的 Minecraft 启动器。
 > 不是换皮，是把官方源码拉下来真·重编译，再在源码层动刀。
 
-![顶栏玻璃 Dock · 滑块覆盖到哪里，哪一段文字才变色](docs/screenshots/dock-cover.png)
+![顶栏玻璃 Dock · 滑块盖到哪里，哪一段文字才变色](docs/screenshots/screenshot-06-dock-cover.png)
+
+---
 
 ## 这是什么
 
 PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher）的一个深度定制分支：
 
-- 保留原版全部功能（下载、启动、版本管理、Mod 管理……）
-- 重做了顶栏导航：**玻璃 Dock**，可点击、可拖动、松手吸附
-- 新增 **Ultra 面板**：主题、性能、代理、个性化背景、账号、网络体检、下载加速
-- 全局视觉重制：卡片、列表、按钮、输入框、下拉框、滚动条
-- 主题系统：默认蓝 / 冷青 / 暖橙 / 中性
+- **保留原版全部功能**：下载、启动、版本管理、Mod 管理、整合包、资源包、光影包……
+- **重做顶栏导航**：玻璃 Dock，可点击、可拖动、松手吸附、逐像素覆盖高亮
+- **新增 Ultra 面板**：主题、性能、代理、个性化背景、账号、网络体检、下载加速
+- **全局视觉重制**：卡片、列表、按钮、输入框、下拉框、滚动条
+- **主题系统**：默认蓝 / 冷青 / 暖橙 / 中性
 
 ## 截图
 
 | 启动页 | 下载页 |
 |---|---|
-| ![启动页](docs/screenshots/launch.png) | ![下载页](docs/screenshots/download.png) |
+| ![启动页](docs/screenshots/screenshot-01-launch.png) | ![下载页](docs/screenshots/screenshot-02-download.png) |
 
-| Ultra 面板 | 设置页 + Dock |
+| Ultra 面板 | 设置页 |
 |---|---|
-| ![Ultra 面板](docs/screenshots/ultra-panel.png) | ![设置页](docs/screenshots/dock-settings.png) |
+| ![Ultra 面板](docs/screenshots/screenshot-03-ultra.png) | ![设置页](docs/screenshots/screenshot-04-settings.png) |
+
+| Dock 特写（停稳） | Dock 特写（拖动中 · 覆盖一半） |
+|---|---|
+| ![Dock 停稳](docs/screenshots/screenshot-05-dock.png) | ![Dock 覆盖](docs/screenshots/screenshot-06-dock-cover.png) |
 
 ## 核心特性
 
 ### 玻璃 Dock（顶栏导航）
 
-- 顶栏内嵌一条半透明玻璃长条，圆角胶囊，带描边、顶部高光与冷色投影
-- **玻璃滑块**：三层质感（渐变底 + 高光 + 细描边）
-- **逐像素覆盖高亮**：滑块盖住哪一段文字/图标，哪一段才变深色——不是整项提前变色
-- **点击切换**：点任意项切到对应页面
-- **拖动跟手**：按住滑块左右拖动，滑块中心跟随鼠标
-- **松手吸附**：松手吸附到最近项并切页；拖出 Dock 两端也有效，不会回弹
-- **失败回退**：初始化全程 `Try`，任何一步失败自动退回原生导航，不闪退、不留白
-- **页面同步**：通过返回键或其他方式切页时，滑块自动同步
+| 能力 | 说明 |
+|---|---|
+| 玻璃胶囊 | 顶栏内嵌半透明玻璃长条，圆角胶囊，带描边、顶部高光与冷色投影 |
+| 三层滑块 | 渐变底 + 顶部高光 + 细描边 + 冷色投影，能透出底色 |
+| 逐像素覆盖高亮 | 滑块盖住哪一段文字/图标，哪一段才变深色；不是整项提前变色 |
+| 点击切换 | 点任意项切到对应页面 |
+| 拖动跟手 | 按住滑块左右拖动，滑块中心跟随鼠标 |
+| 松手吸附 | 松手吸附到最近项并切页；拖出 Dock 两端也有效，不会回弹 |
+| 失败回退 | 初始化全程 `Try`，任何一步失败自动退回原生导航，不闪退、不留白 |
+| 页面同步 | 通过返回键或其他方式切页时，滑块自动同步 |
+
+实现要点：每个导航项叠两层（白字 + 深色字），深色层用**滑块的矩形当裁剪蒙版**，
+每帧跟随滑块位置更新；文字层压在滑块之上，所以覆盖区变深色、非覆盖区保持白字。
 
 ### Ultra 面板
 
-- 六边形战绩雷达 + 数据带
+- 六边形战绩雷达 + 数据带（版本 / 模组 / Java / 评分）
 - 四路网络体检（Cloudflare / Modrinth / Mojang / BMCLAPI）
 - 下载加速（线程 / 源 / 限速）
 - 主题切换、启动器代理、账号、个性化背景
@@ -53,20 +66,19 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 - 按钮 / 输入 / 下拉 / 滚动条：圆角 7 / 6 / 8 / 4
 - 动画令牌：六档时长 + 三套缓动
 
+## 系统要求
+
+| 项目 | 要求 |
+|---|---|
+| 系统 | Windows 10 / 11（x64） |
+| 运行时 | .NET Framework 4.8（Win10/11 自带） |
+| 构建 | Visual Studio 2022/2026（.NET 桌面开发）+ .NET SDK |
+
 ## 下载
 
 前往 [Releases](../../releases) 下载 `PCL-Ultra-<版本>.zip`，解压后运行 `PCL Ultra.exe`。
 
-> 运行需要 **.NET Framework 4.8**（Windows 10/11 自带）。
-
 ## 从源码构建
-
-环境要求：
-
-- Visual Studio 2022 / 2026（含「.NET 桌面开发」工作负载）
-- .NET SDK（用于还原 PCLCS 依赖）
-
-步骤：
 
 ```powershell
 # 1. 还原 PCLCS 依赖
@@ -79,8 +91,8 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 # "Plain Craft Launcher 2\bin\PCL Ultra.exe"
 ```
 
-> `MeloongCore` 是子模块（见 `.gitmodules`），本仓库已包含其源码；若单独更新请克隆
-> https://github.com/Meloong-Git/MeloongCore 。
+> `MeloongCore` 是子模块（见 `.gitmodules`），本仓库已包含其源码；
+> 若要单独更新请克隆 https://github.com/Meloong-Git/MeloongCore 。
 
 ## 项目结构
 
@@ -96,6 +108,15 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 └─ docs/screenshots/           # 截图
 ```
 
+## 技术说明
+
+- **图标**：系统 `Segoe Fluent Icons`（回退 `Segoe MDL2 Assets`）矢量字形，不手写 Path。
+- **关于 ModernWpf**：实测其 `SymbolIcon` 底层就是上面的系统图标字体；引入 7.5MB dll 并合并
+  资源字典会接管全应用控件样式，风险大于收益。因此只取「系统图标字体 + Fluent 缓动曲线」，
+  不引运行时依赖。
+- **为什么容器自绘**：现有 UI 库都无法提供「48px 顶栏内嵌胶囊」形态——HandyControl 无分段控件，
+  Wpf.Ui 要求 net6+，ModernWpf 的 NavigationView 是侧栏级。
+
 ## 已知限制
 
 - 深色主题未提供（需重建语义色板）
@@ -106,7 +127,7 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 
 ## 来源与授权
 
-- 上游：[Meloong-Git/PCL](https://github.com/Meloong-Git/PCL)（含 LICENCE）
+- 上游：[Meloong-Git/PCL](https://github.com/Meloong-Git/PCL)（含 [LICENCE](LICENCE)）
 - 依赖：[Meloong-Git/MeloongCore](https://github.com/Meloong-Git/MeloongCore)
 - 图标字体：`Segoe Fluent Icons` / `Segoe MDL2 Assets`（Windows 系统字体）
 - 本分支维护：[HuiJui-forge](https://github.com/HuiJui-forge)
