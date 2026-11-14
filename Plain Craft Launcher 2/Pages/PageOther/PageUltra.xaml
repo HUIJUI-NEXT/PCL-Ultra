@@ -1,0 +1,228 @@
+<local:MyPageRight x:Class="PageUltra"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:PCL"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    PanScroll="PanBack">
+    <local:MyScrollViewer x:Name="PanBack" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="25,10">
+
+            <local:MyCard Margin="0,15,0,15" Title="总览" x:Name="CardHero">
+                <Grid Margin="24,44,24,20" MinHeight="170">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="230" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="160" Height="160" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Width="118" Height="118" CornerRadius="59" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border.Background>
+                                <ImageBrush ImageSource="/PCL Ultra;component/Images/UltraLogo.png" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <Canvas x:Name="PanEmblem" Width="160" Height="160" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,18,0">
+                        <TextBlock x:Name="LabHeroTitle" Text="PCL ULTRA" FontSize="31" FontWeight="Bold" />
+                        <TextBlock x:Name="LabHeroSub" Text="六边形战力 · 环境体检 · 全局调优" FontSize="13" Opacity="0.68" Margin="0,8,0,0" />
+                        <TextBlock x:Name="LabHeroHint" Text="" FontSize="12" Opacity="0.85" Margin="0,12,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="2" x:Name="BadgeGrade" CornerRadius="14" BorderThickness="2" Padding="16,12"
+                            VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="200">
+                        <StackPanel>
+                            <TextBlock x:Name="LabGrade" Text="—" FontSize="27" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="LabGradeSub" Text="六边形均值 0%" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </local:MyCard>
+
+            <Grid x:Name="PanStats" Margin="0,0,0,15">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+            </Grid>
+
+            <local:MyCard Margin="0,0,0,15" Title="六边形战力 · Ultra Radar" x:Name="CardRadar">
+                <Grid Margin="15,45,15,15" MinHeight="420">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="430" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Canvas x:Name="PanHex" Width="400" Height="400" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                    <StackPanel x:Name="PanMetrics" Grid.Column="1" VerticalAlignment="Center" Margin="15,0,15,0" />
+                </Grid>
+            </local:MyCard>
+
+            <Grid Margin="0,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="15" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+            <local:MyCard Margin="0,0,0,15" Title="网络诊断" x:Name="CardNet">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabCfState" Text="CurseForge API：未检测" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,2" />
+                    <TextBlock x:Name="LabMdState" Text="Modrinth API：未检测" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,2" />
+                    <TextBlock x:Name="LabLauncherState" Text="启动器源（Mojang）：未检测" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,2" />
+                    <TextBlock x:Name="LabMirrorState" Text="镜像源（BMCLAPI）：未检测" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,10" />
+                    <local:MyButton x:Name="BtnNetCheck" Text="开始检测" MinWidth="120" HorizontalAlignment="Left" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="主题 · 配色" x:Name="CardTheme">
+                <StackPanel Margin="25,45,25,25">
+                    <TextBlock x:Name="LabThemeState" Text="当前主题：默认蓝" FontSize="13" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnThemeDefault" Text="默认蓝" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeCool" Text="冷青" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeWarm" Text="暖橙" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeMono" Text="中性" MinWidth="100" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <TextBlock Text="主题只改强调色与浅色底纹，不改功能；深色主题待稳定性验证后再放。" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="性能" x:Name="CardPerf">
+                <StackPanel Margin="25,45,25,25">
+                    <TextBlock x:Name="LabPerfState" Text="读取中……" FontSize="13" TextWrapping="Wrap" />
+                    <TextBlock x:Name="LabPerfCache" Text="" FontSize="11.5" Opacity="0.72" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnPerfRefresh" Text="刷新数据" MinWidth="110" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnPerfClearCache" Text="清理缓存" MinWidth="110" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnPerfGc" Text="回收内存" MinWidth="110" />
+                    </StackPanel>
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="语言 · 杂鱼语" x:Name="CardLang">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabLangState" Text="当前：标准中文" FontSize="13" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnLangToggle" Text="切换到杂鱼语" MinWidth="150" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnLangOff" Text="恢复标准中文" MinWidth="130" />
+                    </StackPanel>
+                    <TextBlock Text="杂鱼语只替换显示文字，不改任何功能；随时能切回来。" FontSize="11.5" Opacity="0.72" Margin="0,10,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </local:MyCard>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+            <local:MyCard Margin="0,0,0,15" Title="下载加速" x:Name="CardDownload">
+                <StackPanel Margin="25,45,25,25">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="76" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="并发线程" VerticalAlignment="Center" FontSize="12.5" />
+                        <local:MyTextBox x:Name="TxtDlThreads" Grid.Column="1" MinHeight="32" FontSize="13" VerticalContentAlignment="Center" />
+                        <TextBlock Grid.Row="1" Text="下载源" VerticalAlignment="Center" FontSize="12.5" Margin="0,10,0,0" />
+                        <local:MyComboBox x:Name="ComboDlSource" Grid.Row="1" Grid.Column="1" MinHeight="32" FontSize="13" VerticalContentAlignment="Center" Margin="0,10,0,0">
+                            <local:MyComboBoxItem Content="自动" />
+                            <local:MyComboBoxItem Content="官方" />
+                            <local:MyComboBoxItem Content="镜像" />
+                        </local:MyComboBox>
+                    </Grid>
+                    <TextBlock Text="速度上限（0 = 不限速）" FontSize="11.5" Opacity="0.72" Margin="0,10,0,0" />
+                    <local:MyTextBox x:Name="TxtDlSpeed" MinHeight="32" FontSize="13" VerticalContentAlignment="Center" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnDlApply" Text="应用" MinWidth="100" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnDlFast" Text="一键加速" MinWidth="110" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnDlDefault" Text="恢复默认" MinWidth="110" />
+                    </StackPanel>
+                    <TextBlock x:Name="LabDlTip" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,10,0,0" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="代理设置（启动器级）" x:Name="CardProxy">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabProxyState" Text="当前状态：未启用（直连）" TextWrapping="Wrap" FontSize="13" />
+                    <StackPanel Margin="0,12,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="地址" VerticalAlignment="Center" FontSize="12.5" />
+                            <local:MyTextBox x:Name="TextProxyHost" Grid.Column="1" MaxLength="80" FontSize="13" MinHeight="32" VerticalContentAlignment="Center" HintText="例如 127.0.0.1" />
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="端口" VerticalAlignment="Center" FontSize="12.5" />
+                            <local:MyTextBox x:Name="TextProxyPort" Grid.Column="1" MaxLength="5" FontSize="13" MinHeight="32" VerticalContentAlignment="Center" HintText="例如 7890" />
+                        </Grid>
+                        <WrapPanel Margin="0,10,0,0">
+                            <local:MyButton x:Name="BtnProxySave" Text="启用" MinWidth="86" Margin="0,0,8,8" />
+                            <local:MyButton x:Name="BtnProxyTest" Text="测试" MinWidth="86" Margin="0,0,8,8" />
+                            <local:MyButton x:Name="BtnProxyOff" Text="关闭" MinWidth="86" Margin="0,0,8,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="LabProxyTip" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0" Opacity="0.72" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="个性化 · 自定义背景" x:Name="CardPersonal">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabBackState" Text="当前背景：未设置" TextWrapping="Wrap" FontSize="13" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnPickBack" Text="选择图片…" MinWidth="108" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnApplyBack" Text="立即应用" MinWidth="108" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnClearBack" Text="清空背景" MinWidth="108" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnOpenBack" Text="打开图库" MinWidth="108" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <TextBlock x:Name="LabBackTip" TextWrapping="Wrap" FontSize="11.5" Opacity="0.72" Margin="0,4,0,0" />
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,0,0,15" Title="账号" x:Name="CardAccount">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabAccountState" Text="当前账号：读取中……" FontSize="13" TextWrapping="Wrap" />
+                    <TextBlock x:Name="LabAccountTip" Text="" FontSize="11.5" Opacity="0.72" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnAccountOffline" Text="离线账号" MinWidth="110" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnAccountAuth" Text="第三方账号" MinWidth="120" Margin="0,0,8,0" />
+                        <local:MyButton x:Name="BtnAccountMs" Text="微软账号" MinWidth="110" />
+                    </StackPanel>
+                </StackPanel>
+            </local:MyCard>
+                </StackPanel>
+            </Grid>
+            <local:MyCard Margin="0,0,0,15" Title="CurseForge API Key" x:Name="CardKey">
+                <StackPanel Margin="25,45,25,20">
+                    <TextBlock x:Name="LabKeyState" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,2" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:MyTextBox x:Name="TextKey" MaxLength="80" FontSize="13" MinHeight="32"
+                                         VerticalContentAlignment="Center" HintText="粘贴 CurseForge API Key（可留空）" />
+                        <local:MyButton x:Name="BtnKeySave" Grid.Column="1" Text="保存" MinWidth="86" Margin="10,0,0,0" />
+                        <local:MyButton x:Name="BtnKeyCheck" Grid.Column="2" Text="校验" MinWidth="86" Margin="8,0,0,0" />
+                        <local:MyButton x:Name="BtnKeyClear" Grid.Column="3" Text="清除" MinWidth="86" Margin="8,0,0,0" />
+                        <local:MyButton x:Name="BtnKeyGet" Grid.Column="4" Text="去申请" MinWidth="86" Margin="8,0,0,0" />
+                    </Grid>
+                    <TextBlock x:Name="LabKeyTip" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0" Opacity="0.72" />
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="Ultra 构建信息" x:Name="CardInfo">
+                <StackPanel x:Name="PanSummary" Margin="25,45,25,20" />
+            </local:MyCard>
+
+            <Grid Margin="0,0,0,25">
+                <local:MyButton x:Name="BtnUltraRefresh" Text="重新扫描" MinWidth="130" HorizontalAlignment="Left" />
+            </Grid>
+        </StackPanel>
+    </local:MyScrollViewer>
+</local:MyPageRight>
