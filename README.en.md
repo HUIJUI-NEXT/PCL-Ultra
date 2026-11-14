@@ -1,9 +1,23 @@
+<div align="center">
+
+[![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
+[![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#requirements)
+[![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)](#requirements)
+[![VB.NET](https://img.shields.io/badge/VB.NET-WPF-512BD4?logo=visualstudio&logoColor=white)](https://learn.microsoft.com/dotnet/visual-basic/)
+[![Docs](https://img.shields.io/badge/docs-5%20languages-8A2BE2)](#languages)
+[![Last commit](https://img.shields.io/github/last-commit/HuiJui-forge/PCL-Ultra?label=last%20commit&color=green)](../../commits)
+
 # PCL Ultra
 
-[简体中文](README.md) | **English** | [日本語](README.ja.md) | [繁體中文](README.zh-TW.md) | [Русский](README.ru.md)
+**A Minecraft launcher rebuilt from the official PCL 2.14 source and deeply customized.**
 
-> A Minecraft launcher rebuilt from the official **PCL 2.14** open-source code and deeply customized.
-> Not a reskin — the official source is recompiled and modified at the source level.
+Not a reskin — recompiled and modified at the source level.
+
+[简体中文](README.md) · **English** · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+</div>
 
 ![Glass dock — the text only turns dark where the slider covers it](docs/screenshots/screenshot-06-dock-cover.png)
 
@@ -125,6 +139,14 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - Account manager is view-level; no add/edit/delete or instance binding
 - Microsoft login needs your own Client ID; CurseForge needs your own API key (upstream open-source limits)
 - The "hide features" setting does not hide Dock items (off by default)
+
+## Languages
+
+- [简体中文](README.md)
+- [English](README.en.md)
+- [日本語](README.ja.md)
+- [繁體中文](README.zh-TW.md)
+- [Русский](README.ru.md)
 
 ## Credits & license
 

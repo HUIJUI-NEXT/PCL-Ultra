@@ -1,9 +1,23 @@
+<div align="center">
+
+[![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
+[![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#動作環境)
+[![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)](#動作環境)
+[![VB.NET](https://img.shields.io/badge/VB.NET-WPF-512BD4?logo=visualstudio&logoColor=white)](https://learn.microsoft.com/dotnet/visual-basic/)
+[![Docs](https://img.shields.io/badge/docs-5%20languages-8A2BE2)](#言語)
+[![Last commit](https://img.shields.io/github/last-commit/HuiJui-forge/PCL-Ultra?label=last%20commit&color=green)](../../commits)
+
 # PCL Ultra
 
-[简体中文](README.md) | [English](README.en.md) | **日本語** | [繁體中文](README.zh-TW.md) | [Русский](README.ru.md)
+**PCL 2.14 の公式オープンソースコードを再コンパイルし、深くカスタマイズした Minecraft ランチャー**
 
-> **PCL 2.14** の公式オープンソースコードを再コンパイルし、深くカスタマイズした Minecraft ランチャー。
-> 見た目だけの改造ではなく、公式ソースを取得して実際に再ビルドし、ソースレベルで手を入れています。
+見た目だけの改造ではありません — 再ビルド + ソースレベル改変。
+
+[简体中文](README.md) · [English](README.en.md) · **日本語** · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+</div>
 
 ![トップバーのガラス Dock — スライダーが覆った範囲だけ文字が濃くなる](docs/screenshots/screenshot-06-dock-cover.png)
 
@@ -126,6 +140,14 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - アカウントマネージャーはビューレベルのみ（追加・編集・削除やインスタンス紐付けは未実装）
 - Microsoft ログインには独自の Client ID、CurseForge には独自の API Key が必要（上流の制限）
 - 設定の「機能を隠す」は Dock 項目を隠しません（既定でオフ）
+
+## 言語
+
+- [简体中文](README.md)
+- [English](README.en.md)
+- [日本語](README.ja.md)
+- [繁體中文](README.zh-TW.md)
+- [Русский](README.ru.md)
 
 ## クレジットとライセンス
 

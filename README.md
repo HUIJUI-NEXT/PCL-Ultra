@@ -1,9 +1,23 @@
+<div align="center">
+
+[![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
+[![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#系统要求)
+[![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)](#系统要求)
+[![VB.NET](https://img.shields.io/badge/VB.NET-WPF-512BD4?logo=visualstudio&logoColor=white)](https://learn.microsoft.com/dotnet/visual-basic/)
+[![Docs](https://img.shields.io/badge/docs-5%20languages-8A2BE2)](#语言)
+[![Last commit](https://img.shields.io/github/last-commit/HuiJui-forge/PCL-Ultra?label=last%20commit&color=green)](../../commits)
+
 # PCL Ultra
 
-**简体中文** | [English](README.en.md) | [日本語](README.ja.md) | [繁體中文](README.zh-TW.md) | [Русский](README.ru.md)
+**基于 PCL 2.14 官方开源代码重新编译并深度改造的 Minecraft 启动器**
 
-> 基于 **PCL 2.14** 官方开源代码重新编译并深度改造的 Minecraft 启动器。
-> 不是换皮，是把官方源码拉下来真·重编译，再在源码层动刀。
+不是换皮——源码重编译 + 源码级改造。
+
+[简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
+
+</div>
 
 ![顶栏玻璃 Dock · 滑块盖到哪里，哪一段文字才变色](docs/screenshots/screenshot-06-dock-cover.png)
 
@@ -124,6 +138,14 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - 账号管理器为视图级，未做增删改与实例绑定
 - 微软登录需自备 Client ID，CurseForge 需自备 API Key（上游开源构建的固有限制）
 - 设置里的「功能隐藏」开关不会隐藏 Dock 项（默认关闭，不影响使用）
+
+## 语言
+
+- [简体中文](README.md)
+- [English](README.en.md)
+- [日本語](README.ja.md)
+- [繁體中文](README.zh-TW.md)
+- [Русский](README.ru.md)
 
 ## 来源与授权
 
