@@ -140,6 +140,20 @@ Public Class MyButton
         End Try
     End Sub
 
+    '键盘与鼠标共用业务点击入口；禁用按钮不会响应。
+    Private Sub Button_KeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
+        If Not IsEnabled OrElse e.IsRepeat Then Return
+        If e.Key <> Key.Enter AndAlso e.Key <> Key.Space Then Return
+        e.Handled = True
+        Dim ClickArgs As New MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) With {.RoutedEvent = Mouse.MouseUpEvent}
+        RaiseEvent Click(Me, ClickArgs)
+        RaiseCustomEvent()
+    End Sub
+
+    Private Sub Button_FocusChanged(sender As Object, e As KeyboardFocusChangedEventArgs) Handles Me.GotKeyboardFocus, Me.LostKeyboardFocus
+        PanFore.BorderThickness = New Thickness(If(IsKeyboardFocusWithin, 2, 1))
+    End Sub
+
     '鼠标点击判定（务必放在点击事件之后，以使得 Button_MouseUp 先于 Button_MouseLeave 执行）
     Private IsMouseDown As Boolean = False
     Private Sub Button_MouseUp(sender As Object, e As MouseButtonEventArgs) Handles Me.MouseLeftButtonUp

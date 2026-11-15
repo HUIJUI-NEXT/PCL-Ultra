@@ -9,7 +9,9 @@ Public Class Application
             '核心初始化
             MeloongCore.Main.Init("PCL")
             MeloongCore.Wpf.Main.Init()
-            Settings.Set("UiLogoType", 2) : Settings.Set("UiLogoText", "PCL Ultra")
+            If Not Settings.HasSaved("UiLogoType") Then Settings.Set("UiLogoType", 2)
+            If Not Settings.HasSaved("UiLogoText") Then Settings.Set("UiLogoText", "PCL Ultra")
+            UltraMotion.ReducedMotion = Settings.Get(Of Boolean)("UltraReducedMotion")
             ModUltra.LoadProxyConfig()
             ModUltraTheme.Load()
             ModUltraTheme.ApplyTheme(ModUltraTheme.CurrentTheme)

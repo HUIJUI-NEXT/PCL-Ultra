@@ -1,4 +1,4 @@
-﻿Imports System.Windows.Threading
+Imports System.Windows.Threading
 
 Public Class PageLaunchRight
     Implements IRefreshable, IDispatcherUnhandledException
@@ -237,30 +237,32 @@ Public Class PageLaunchRight
                 '如果加载目标内容一致则不加载
                 Dim Hash = If(Content, "").GetStableHashCode()
                 If Hash = LoadedContentHash Then Return
-                LoadedContentHash = Hash
                 '实际加载内容
-                PanCustom.Children.Clear()
                 If String.IsNullOrWhiteSpace(Content) Then
                     Logger.Info($"实例化：清空主页 UI，来源为空")
-                    ShowWelcome()
+                    PanCustom.Children.Clear()
+                    PanCustom.Children.Add(New UltraHomeCard)
+                    LoadedContentHash = Hash
                     Return
                 End If
                 Dim LoadStartTime As Date = Date.Now
                 '修改时应同时修改 PageOtherHelpDetail.Init
                 Content = ArgumentReplace(Content, AddressOf StringUtils.XmlEscape)
-                Do While Content.Contains("xmlns")
-                    Content = Content.RegexReplace("xmlns[^""']*(""|')[^""']*(""|')", "").Replace("xmlns", "") '禁止声明命名空间
-                Loop
-                Content = "<StackPanel xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" xmlns:sys=""clr-namespace:System;assembly=mscorlib"" xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" xmlns:local=""clr-namespace:PCL;assembly=PCL Ultra"" xmlns:core=""clr-namespace:MeloongCore;assembly=MeloongCore"" xmlns:corewpf=""clr-namespace:MeloongCore.Wpf;assembly=MeloongCore.Wpf"">" & Content & "</StackPanel>"
+                Content = UltraXaml.PrepareFragment(Content)
                 Logger.Info($"实例化：加载主页 UI 开始，最终内容长度：{Content.Count}")
-                PanCustom.Children.Add(GetObjectFromXML(Content))
+                Dim View As UIElement = GetObjectFromXML(Content)
+                PanCustom.Children.Clear()
+                PanCustom.Children.Add(View)
+                LoadedContentHash = Hash
                 '加载计时
-                Dim LoadCostTime = (Date.Now - LoadStartTime).Milliseconds
+                Dim LoadCostTime = (Date.Now - LoadStartTime).TotalMilliseconds
                 Logger.Info($"实例化：加载主页 UI 完成，耗时 {LoadCostTime}ms")
                 If LoadCostTime > 3000 Then Hint($"主页加载过于缓慢（花费了 {Math.Round(LoadCostTime / 1000, 1)} 秒），请向主页作者反馈此问题，或暂时停止使用该主页")
             End SyncLock
         Catch ex As Exception
-            Logger.Warn(ex, $"加载失败的主页内容：{vbCrLf}{Content}")
+            Logger.Warn(ex, "加载主页内容失败")
+            LoadedContentHash = Nothing
+            If PanCustom.Children.Count = 0 Then PanCustom.Children.Add(New UltraHomeCard)
             OnLoadContentFailed(ex)
         End Try
     End Sub
@@ -291,34 +293,4 @@ Public Class PageLaunchRight
 
 #End Region
 
-    ''' <summary>Ultra：没有可用版本时显示上手卡。</summary>
-    Private Sub ShowWelcome()
-        Try
-            PanCustom.Children.Clear()
-            Dim Card As New MyCard With {.Title = "开始使用 PCL Ultra", .Margin = New Thickness(0, 0, 0, 15)}
-            Dim Stack As New StackPanel With {.Margin = New Thickness(25, 44, 25, 20)}
-            Dim Tip As New TextBlock With {
-                .Text = "还没有可用的 Minecraft 版本。可以从「下载」安装原版，选择已装版本，或去设置里配置启动器。",
-                .FontSize = 13,
-                .TextWrapping = TextWrapping.Wrap
-            }
-            Tip.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
-            Stack.Children.Add(Tip)
-            Dim Row As New WrapPanel With {.Margin = New Thickness(0, 14, 0, 0)}
-            Dim B1 As New MyButton With {.Text = "下载游戏", .MinWidth = 120, .Margin = New Thickness(0, 0, 8, 8)}
-            AddHandler B1.Click, Sub(s, e) FrmMain.PageChange(FormMain.PageType.Download)
-            Dim B2 As New MyButton With {.Text = "选择版本", .MinWidth = 120, .Margin = New Thickness(0, 0, 8, 8)}
-            AddHandler B2.Click, Sub(s, e) FrmMain.PageChange(FormMain.PageType.InstanceSelect)
-            Dim B3 As New MyButton With {.Text = "打开设置", .MinWidth = 120, .Margin = New Thickness(0, 0, 8, 8)}
-            AddHandler B3.Click, Sub(s, e) FrmMain.PageChange(FormMain.PageType.Setup)
-            Row.Children.Add(B1)
-            Row.Children.Add(B2)
-            Row.Children.Add(B3)
-            Stack.Children.Add(Row)
-            Card.Children.Add(Stack)
-            PanCustom.Children.Add(Card)
-        Catch ex As Exception
-            Logger.Warn(ex, "显示上手卡失败")
-        End Try
-    End Sub
 End Class

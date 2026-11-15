@@ -30,8 +30,10 @@ Public Class UltraDock
     Private _PressX As Double
     Private _Pressed As Boolean
     Private _Dragging As Boolean
-    Private _DragTarget As Integer = -1
+    Private _GrabOffset As Double
     Private _HoverIndex As Integer = -1
+    Private _RenderingAttached As Boolean
+    Private ReadOnly _MotionClock As New System.Diagnostics.Stopwatch
     Private _LastTx As Double = Double.NaN
     Private _LastTw As Double = Double.NaN
 
@@ -50,18 +52,13 @@ Public Class UltraDock
         BorderThickness = New Thickness(1)
         SnapsToDevicePixels = True
         UseLayoutRounding = True
-        Effect = New DropShadowEffect With {
-            .BlurRadius = 16,
-            .ShadowDepth = 2,
-            .Opacity = 0.15,
-            .Color = Colors.Black,
-            .Direction = 270
-        }
+        '文字所在容器不施加阴影，保持小字号边缘清晰。
+        Effect = Nothing
 
         ' 外层玻璃：上亮下淡
         Dim GlassFill As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
-        GlassFill.GradientStops.Add(New GradientStop(Color.FromArgb(&H3A, 255, 255, 255), 0))
-        GlassFill.GradientStops.Add(New GradientStop(Color.FromArgb(&H12, 255, 255, 255), 1))
+        GlassFill.GradientStops.Add(New GradientStop(Color.FromArgb(24, 255, 255, 255), 0))
+        GlassFill.GradientStops.Add(New GradientStop(Color.FromArgb(12, 255, 255, 255), 1))
         Background = GlassFill
         BorderBrush = New SolidColorBrush(Color.FromArgb(&H55, 255, 255, 255))
 
@@ -70,20 +67,8 @@ Public Class UltraDock
 
         ' 滑块：多层玻璃（底色渐变 + 顶部高光 + 细描边 + 冷色投影）
         Dim ThumbFill As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
-        ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(&HA8, 255, 255, 255), 0))
-        ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(&H54, 255, 255, 255), 1))
-
-        Dim GlossFill As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
-        GlossFill.GradientStops.Add(New GradientStop(Color.FromArgb(&H78, 255, 255, 255), 0))
-        GlossFill.GradientStops.Add(New GradientStop(Color.FromArgb(&H00, 255, 255, 255), 1))
-        Dim Gloss As New Border With {
-            .Height = 8,
-            .VerticalAlignment = VerticalAlignment.Top,
-            .Margin = New Thickness(1, 1, 1, 0),
-            .CornerRadius = New CornerRadius(ItemHeight / 2, ItemHeight / 2, 0, 0),
-            .Background = GlossFill,
-            .IsHitTestVisible = False
-        }
+        ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(198, 255, 255, 255), 0))
+        ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(170, 248, 251, 255), 1))
 
         Thumb = New Border With {
             .Height = ItemHeight,
@@ -93,12 +78,12 @@ Public Class UltraDock
             .BorderThickness = New Thickness(1),
             .IsHitTestVisible = False,
             .RenderTransform = New TranslateTransform(),
-            .Child = Gloss
+            .Child = Nothing
         }
         Thumb.Effect = New DropShadowEffect With {
-            .BlurRadius = 12,
-            .ShadowDepth = 2,
-            .Opacity = 0.22,
+            .BlurRadius = 5,
+            .ShadowDepth = 1,
+            .Opacity = 0.10,
             .Color = Color.FromRgb(8, 42, 74),
             .Direction = 270
         }
@@ -112,12 +97,58 @@ Public Class UltraDock
         AddHandler PreviewMouseLeftButtonUp, AddressOf OnUp
         AddHandler LostMouseCapture, AddressOf OnLostCapture
         AddHandler MouseLeave, AddressOf OnLeave
-        AddHandler CompositionTarget.Rendering, AddressOf OnRendering
+        AddHandler PreviewKeyDown, AddressOf OnDockKeyDown
+        AddHandler Loaded, AddressOf OnLoaded
         AddHandler Unloaded, AddressOf OnUnloaded
+        AddHandler IsVisibleChanged, AddressOf OnVisibilityChanged
+        AddHandler IsEnabledChanged, AddressOf OnEnabledChanged
+        AddHandler GotKeyboardFocus, AddressOf OnFocusChanged
+        AddHandler LostKeyboardFocus, AddressOf OnFocusChanged
+        Focusable = True
+        KeyboardNavigation.SetIsTabStop(Me, True)
+        Automation.AutomationProperties.SetName(Me, "顶部导航")
+    End Sub
+
+    Private Sub OnLoaded(sender As Object, e As RoutedEventArgs)
+        InvalidateOverlay()
+        MoveThumb(False)
     End Sub
 
     Private Sub OnUnloaded(sender As Object, e As RoutedEventArgs)
-        RemoveHandler CompositionTarget.Rendering, AddressOf OnRendering
+        CancelInteraction(False)
+        StopRendering()
+    End Sub
+
+    Private Sub OnVisibilityChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
+        If Not IsVisible Then CancelInteraction(False)
+        InvalidateOverlay()
+        MoveThumb(False)
+    End Sub
+
+    Private Sub OnEnabledChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
+        If Not IsEnabled Then CancelInteraction(False)
+    End Sub
+
+    Private Sub OnFocusChanged(sender As Object, e As KeyboardFocusChangedEventArgs)
+        BorderBrush = New SolidColorBrush(Color.FromArgb(If(IsKeyboardFocusWithin, CByte(&HC0), CByte(&H55)), 255, 255, 255))
+    End Sub
+
+    Private Sub InvalidateOverlay()
+        _LastTx = Double.NaN
+        _LastTw = Double.NaN
+    End Sub
+
+    Private Sub StartRendering()
+        _MotionClock.Restart()
+        If _RenderingAttached Then Return
+        AddHandler CompositionTarget.Rendering, AddressOf OnRendering
+        _RenderingAttached = True
+    End Sub
+
+    Private Sub StopRendering()
+        If _RenderingAttached Then RemoveHandler CompositionTarget.Rendering, AddressOf OnRendering
+        _RenderingAttached = False
+        _MotionClock.Reset()
     End Sub
 
     ''' <summary>是否已成功初始化。</summary>
@@ -138,8 +169,12 @@ Public Class UltraDock
     ''' </summary>
     Public Sub SetItems(titles As String(), glyphs As String())
         If titles Is Nothing OrElse titles.Length = 0 Then Throw New ArgumentException("导航项为空", NameOf(titles))
+        CancelInteraction(False)
+        StopRendering()
+        Dim PreviousSelection As Integer = _Selected
         CanvasHost.Children.Clear()
         ItemList.Clear()
+        InvalidateOverlay()
         Panel.SetZIndex(Thumb, 0)
         CanvasHost.Children.Add(Thumb)
 
@@ -157,7 +192,8 @@ Public Class UltraDock
             Dim DarkIcon As TextBlock = MakeIcon(Glyph, SelectedBrush)
             Dim DarkLabel As TextBlock = MakeLabel(titles(i), SelectedBrush)
             Dim Overlay As StackPanel = MakeRow(DarkIcon, DarkLabel, Glyph)
-            Overlay.Visibility = Visibility.Collapsed
+            Overlay.Visibility = Visibility.Visible
+            Overlay.Clip = New RectangleGeometry(Rect.Empty)
             Overlay.IsHitTestVisible = False
 
             Dim Cell As New Grid
@@ -196,7 +232,7 @@ Public Class UltraDock
         Dim TotalW As Double = X - ItemGap + EdgePad
         CanvasHost.Width = TotalW
         Me.Width = TotalW + 2
-        _Selected = 0
+        _Selected = Math.Max(0, Math.Min(PreviousSelection, ItemList.Count - 1))
         _Ready = True
         _HoverIndex = -1
         UpdateHoverVisuals()
@@ -211,19 +247,23 @@ Public Class UltraDock
             .Foreground = Br,
             .Text = Glyph
         }
-        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Auto)
+        TextOptions.SetTextFormattingMode(T, TextFormattingMode.Display)
+        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Grayscale)
         Return T
     End Function
 
     Private Function MakeLabel(Text As String, Br As Brush) As TextBlock
         Dim T As New TextBlock With {
             .Text = Text,
-            .FontSize = 12.5,
+            .FontFamily = New FontFamily("Segoe UI, Microsoft YaHei UI"),
+            .FontWeight = FontWeights.Medium,
+            .FontSize = 13,
             .VerticalAlignment = VerticalAlignment.Center,
             .Foreground = Br,
             .Margin = New Thickness(7, 0, 0, 0)
         }
-        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Auto)
+        TextOptions.SetTextFormattingMode(T, TextFormattingMode.Display)
+        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Grayscale)
         Return T
     End Function
 
@@ -237,10 +277,60 @@ Public Class UltraDock
     ''' <summary>选中某一项。Notify 为 False 时不触发 ItemSelected（用于外部同步）。</summary>
     Public Sub SelectItem(Index As Integer, Optional Notify As Boolean = True)
         If Not _Ready OrElse Index < 0 OrElse Index >= ItemList.Count Then Return
-        If Index = _Selected AndAlso Thumb.Width > 0 Then Return
+        If Notify AndAlso Not IsItemVisible(Index) Then Return
+        Dim Changed As Boolean = Index <> _Selected
+        CancelInteraction(False)
         _Selected = Index
+        UpdateHoverVisuals()
         MoveThumb(True)
-        If Notify Then RaiseEvent ItemSelected(Me, Index)
+        If Changed AndAlso Notify Then RaiseEvent ItemSelected(Me, Index)
+    End Sub
+
+    Public Function IsItemVisible(Index As Integer) As Boolean
+        Return Index >= 0 AndAlso Index < ItemList.Count AndAlso ItemList(Index).Host.Visibility = Visibility.Visible
+    End Function
+
+    ''' <summary>隐藏项目仍保留逻辑序号，避免 Ultra(10) 等页面被当成视觉下标。</summary>
+    Public Sub SetVisibleItems(VisibleItems As Boolean())
+        If VisibleItems Is Nothing OrElse VisibleItems.Length <> ItemList.Count Then Throw New ArgumentException("导航可见性数量不匹配", NameOf(VisibleItems))
+        Dim Changed As Boolean = False
+        For i = 0 To ItemList.Count - 1
+            If VisibleItems(i) <> IsItemVisible(i) Then Changed = True
+        Next
+        If Not Changed Then Return
+        CancelInteraction(False)
+        For i = 0 To ItemList.Count - 1
+            ItemList(i).Host.Visibility = If(VisibleItems(i), Visibility.Visible, Visibility.Collapsed)
+        Next
+        LayoutItems()
+    End Sub
+
+    Public Sub SetItemText(Index As Integer, Text As String)
+        If Index < 0 OrElse Index >= ItemList.Count Then Return
+        Dim Item = ItemList(Index)
+        If Item.Label.Text = Text Then Return
+        CancelInteraction(False)
+        Item.Label.Text = Text
+        CType(Item.Overlay.Children(Item.Overlay.Children.Count - 1), TextBlock).Text = Text
+        Item.Host.Width = Double.NaN
+        Item.Host.Measure(New Size(Double.PositiveInfinity, ItemHeight))
+        Item.Width = Math.Max(Item.Host.DesiredSize.Width, 56)
+        Item.Host.Width = Item.Width
+        LayoutItems()
+    End Sub
+
+    Private Sub LayoutItems()
+        Dim X As Double = EdgePad
+        For Each Item In ItemList
+            If Item.Host.Visibility <> Visibility.Visible Then Continue For
+            Canvas.SetLeft(Item.Host, X)
+            X += Item.Width + ItemGap
+        Next
+        CanvasHost.Width = Math.Max(EdgePad * 2, X - ItemGap + EdgePad)
+        Width = CanvasHost.Width + 2
+        InvalidateOverlay()
+        UpdateHoverVisuals()
+        MoveThumb(False)
     End Sub
 
     Private Sub UpdateHoverVisuals()
@@ -254,57 +344,76 @@ Public Class UltraDock
     End Sub
 
     Private Sub MoveThumb(Animate As Boolean)
-        If _Selected < 0 OrElse _Selected >= ItemList.Count Then Return
+        StopRendering()
+        If Not _Ready OrElse Thumb Is Nothing Then Return
+        If Not IsItemVisible(_Selected) Then
+            Thumb.Visibility = Visibility.Collapsed
+            For Each Item In ItemList
+                Item.Overlay.Clip = New RectangleGeometry(Rect.Empty)
+            Next
+            Return
+        End If
+        Thumb.Visibility = Visibility.Visible
         Dim TargetX As Double = Canvas.GetLeft(ItemList(_Selected).Host)
         Dim TargetW As Double = ItemList(_Selected).Width
         Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
-        If Animate Then
-            Dim Ease As New CubicEase With {.EasingMode = EasingMode.EaseOut}
-            Tf.BeginAnimation(TranslateTransform.XProperty, New DoubleAnimation(TargetX, TimeSpan.FromMilliseconds(240)) With {.EasingFunction = Ease})
-            AnimateWidth(TargetW, Ease)
-        Else
-            Tf.BeginAnimation(TranslateTransform.XProperty, Nothing)
-            Tf.X = TargetX
-            Thumb.BeginAnimation(WidthProperty, Nothing)
-            Thumb.Width = TargetW
-        End If
-    End Sub
-
-    Private Sub AnimateWidth(TargetW As Double, Ease As IEasingFunction)
-        Dim FromW As Double = If(Double.IsNaN(Thumb.Width) OrElse Thumb.Width <= 0, TargetW, Thumb.Width)
+        Dim FromX As Double = Tf.X
+        Dim FromW As Double = If(Double.IsNaN(Thumb.Width), TargetW, Thumb.Width)
+        Tf.BeginAnimation(TranslateTransform.XProperty, Nothing)
+        Thumb.BeginAnimation(WidthProperty, Nothing)
+        Tf.X = TargetX
         Thumb.Width = TargetW
-        Thumb.BeginAnimation(WidthProperty, New DoubleAnimation(FromW, TargetW, TimeSpan.FromMilliseconds(180)) With {.EasingFunction = Ease})
+        If Animate AndAlso IsLoaded AndAlso IsVisible AndAlso UltraMotion.Enabled Then
+            Dim Ease As New CubicEase With {.EasingMode = EasingMode.EaseOut}
+            Tf.BeginAnimation(TranslateTransform.XProperty, New DoubleAnimation(FromX, TargetX, TimeSpan.FromMilliseconds(240)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
+            Thumb.BeginAnimation(WidthProperty, New DoubleAnimation(FromW, TargetW, TimeSpan.FromMilliseconds(180)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
+            StartRendering()
+        End If
+        InvalidateOverlay()
+        UpdateOverlays(Tf.X, Thumb.Width)
     End Sub
 
-    ' 每帧把滑块的覆盖范围同步到各项目的深色层
+    ' 仅在吸附动画播放时订阅全局帧事件；拖动直接刷新，静止/隐藏/卸载均不占帧回调。
     Private Sub OnRendering(sender As Object, e As EventArgs)
-        If Not _Ready OrElse Not IsVisible Then Return
+        If Not _Ready OrElse Not IsVisible OrElse Not IsLoaded Then
+            StopRendering()
+            Return
+        End If
         Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
         Dim Tx As Double = Tf.X
         Dim Tw As Double = Thumb.Width
-        If Math.Abs(Tx - _LastTx) < 0.25 AndAlso Math.Abs(Tw - _LastTw) < 0.25 Then Return
-        _LastTx = Tx
-        _LastTw = Tw
-        UpdateOverlays(Tx, Tw)
+        If Double.IsNaN(_LastTx) OrElse Math.Abs(Tx - _LastTx) >= 0.01 OrElse Math.Abs(Tw - _LastTw) >= 0.01 Then
+            _LastTx = Tx
+            _LastTw = Tw
+            UpdateOverlays(Tx, Tw)
+        End If
+        If _MotionClock.ElapsedMilliseconds >= 260 Then
+            StopRendering()
+            UpdateOverlays(Tf.X, Thumb.Width)
+        End If
     End Sub
 
     Private Sub UpdateOverlays(Tx As Double, Tw As Double)
+        If Double.IsNaN(Tx) OrElse Double.IsNaN(Tw) OrElse Tw <= 0 Then Return
         For Each it In ItemList
+            If Not IsItemVisible(it.Index) Then
+                it.Overlay.Clip = New RectangleGeometry(Rect.Empty)
+                Continue For
+            End If
             Dim L As Double = Canvas.GetLeft(it.Host)
-            Dim X0 As Double = Math.Max(Tx, L)
-            Dim X1 As Double = Math.Min(Tx + Tw, L + it.Width)
-            If X1 - X0 <= 0.5 Then
-                it.Overlay.Visibility = Visibility.Collapsed
+            If Tx + Tw <= L OrElse Tx >= L + it.Width Then
+                it.Overlay.Clip = New RectangleGeometry(Rect.Empty)
             Else
-                it.Overlay.Visibility = Visibility.Visible
-                ' 减去 Host 的左内边距：Overlay 的坐标原点是 Cell 左上（Padding 之后）
-                it.Overlay.Clip = New RectangleGeometry(New Rect(X0 - L - ItemPadX, 0, X1 - X0, ItemHeight))
+                ' 两层文字始终参与相同布局，裁剪到滑块真实圆角轮廓，避免整项提前变色。
+                Dim ContentTop As Double = Math.Max(0, (ItemHeight - it.Overlay.ActualHeight) / 2)
+                it.Overlay.Clip = New RectangleGeometry(New Rect(Tx - L - ItemPadX, -ContentTop, Tw, ItemHeight), ItemHeight / 2, ItemHeight / 2)
             End If
         Next
     End Sub
 
     Private Function HitItem(X As Double) As Integer
         For i = 0 To ItemList.Count - 1
+            If Not IsItemVisible(i) Then Continue For
             Dim L As Double = Canvas.GetLeft(ItemList(i).Host)
             If X >= L AndAlso X <= L + ItemList(i).Width Then Return i
         Next
@@ -312,9 +421,10 @@ Public Class UltraDock
     End Function
 
     Private Function NearestItem(X As Double) As Integer
-        Dim Best As Integer = 0
+        Dim Best As Integer = -1
         Dim BestDist As Double = Double.MaxValue
         For i = 0 To ItemList.Count - 1
+            If Not IsItemVisible(i) Then Continue For
             Dim C As Double = Canvas.GetLeft(ItemList(i).Host) + ItemList(i).Width / 2
             Dim D As Double = Math.Abs(C - X)
             If D < BestDist Then
@@ -326,19 +436,28 @@ Public Class UltraDock
     End Function
 
     Private Sub OnDown(sender As Object, e As MouseButtonEventArgs)
-        If Not _Ready Then Return
+        If Not _Ready OrElse Not IsEnabled OrElse NearestItem(0) < 0 Then Return
+        Focus()
+        If Not CaptureMouse() Then Return
         _PressX = e.GetPosition(CanvasHost).X
         _Pressed = True
         _Dragging = False
-        _DragTarget = _Selected
-        CaptureMouse()
+        Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
+        Dim Tx = Tf.X
+        Dim Tw = If(Double.IsNaN(Thumb.Width), ItemList(NearestItem(_PressX)).Width, Thumb.Width)
+        _GrabOffset = If(Thumb.Visibility = Visibility.Visible AndAlso _PressX >= Tx AndAlso _PressX <= Tx + Tw, _PressX - Tx, Tw / 2)
+        StopRendering()
+        Tf.BeginAnimation(TranslateTransform.XProperty, Nothing)
+        Thumb.BeginAnimation(WidthProperty, Nothing)
+        Tf.X = Tx
+        Thumb.Width = Tw
         e.Handled = True
     End Sub
 
     Private Sub OnMove(sender As Object, e As MouseEventArgs)
         If Not _Ready Then Return
         Dim X As Double = e.GetPosition(CanvasHost).X
-        If Not IsMouseCaptured Then
+        If Not _Pressed Then
             Dim H As Integer = HitItem(X)
             If H <> _HoverIndex Then
                 _HoverIndex = H
@@ -346,20 +465,18 @@ Public Class UltraDock
             End If
             Return
         End If
+        If Not IsMouseCaptured OrElse e.LeftButton <> MouseButtonState.Pressed Then
+            CancelInteraction(True)
+            Return
+        End If
         If Not _Dragging AndAlso Math.Abs(X - _PressX) > DragThreshold Then _Dragging = True
         If _Dragging Then
             _HoverIndex = -1
-            Dim Near As Integer = NearestItem(X)
-            If Near <> _DragTarget Then
-                _DragTarget = Near
-                Thumb.BeginAnimation(WidthProperty, Nothing)
-                Thumb.Width = ItemList(Near).Width
-            End If
+            Thumb.Visibility = Visibility.Visible
             Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
-            Tf.BeginAnimation(TranslateTransform.XProperty, Nothing)
-            Dim MinX As Double = EdgePad
-            Dim MaxX As Double = Math.Max(MinX, CanvasHost.Width - Thumb.Width - EdgePad)
-            Tf.X = Math.Max(MinX, Math.Min(X - Thumb.Width / 2, MaxX))
+            Dim MaxX As Double = Math.Max(EdgePad, CanvasHost.Width - Thumb.Width - EdgePad)
+            Tf.X = Math.Max(EdgePad, Math.Min(X - _GrabOffset, MaxX))
+            UpdateOverlays(Tf.X, Thumb.Width)
             UpdateHoverVisuals()
         End If
         e.Handled = True
@@ -368,49 +485,69 @@ Public Class UltraDock
     Private Sub OnUp(sender As Object, e As MouseButtonEventArgs)
         If Not _Ready OrElse Not _Pressed Then Return
         Dim X As Double = e.GetPosition(CanvasHost).X
-        Dim WasDragging As Boolean = _Dragging
+        Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
+        Dim Target As Integer = If(_Dragging, NearestItem(Tf.X + Thumb.Width / 2), HitItem(X))
+        ' 必须先清理状态，再释放捕获；LostMouseCapture 会同步触发。
         _Pressed = False
         _Dragging = False
-        _DragTarget = -1
-        ' 先记下拖动状态再释放捕获：ReleaseMouseCapture 会同步触发 LostMouseCapture，
-        ' 若那时 _Dragging 仍为 True 会把滑块弹回旧位置（拖到两端时的“反弹”就是这么来的）
         If IsMouseCaptured Then ReleaseMouseCapture()
-        If WasDragging Then
-            ' 拖动结束一律吸附最近项，即使指针已经越出 Dock 两端
-            SelectItem(NearestItem(X), True)
+        If Target >= 0 Then
+            SelectItem(Target)
         Else
-            Dim H As Integer = HitItem(X)
-            If H >= 0 Then
-                SelectItem(H, True)
-            Else
-                MoveThumb(True)
-            End If
+            MoveThumb(True)
         End If
         _HoverIndex = HitItem(X)
         UpdateHoverVisuals()
         e.Handled = True
     End Sub
 
-    Private Sub OnLostCapture(sender As Object, e As MouseEventArgs)
-        ' 拖动中意外丢捕获（窗口失焦等）：按“松手”处理，选中离指针最近的项，
-        ' 而不是把滑块弹回旧位置——否则用户会觉得“拖到一半被弹回来”
-        If _Dragging Then
-            _Dragging = False
-            _Pressed = False
-            Dim Target As Integer = _DragTarget
-            _DragTarget = -1
-            Try
-                Dim X As Double = Mouse.GetPosition(CanvasHost).X
-                Target = NearestItem(X)
-            Catch
-            End Try
-            If Target >= 0 AndAlso Target < ItemList.Count Then
-                SelectItem(Target, True)
-            Else
-                UpdateHoverVisuals()
-                MoveThumb(True)
-            End If
+    Private Sub CancelInteraction(Animate As Boolean)
+        Dim HadInteraction As Boolean = _Pressed OrElse _Dragging
+        _Pressed = False
+        _Dragging = False
+        _HoverIndex = -1
+        If IsMouseCaptured Then ReleaseMouseCapture()
+        If HadInteraction Then
+            UpdateHoverVisuals()
+            MoveThumb(Animate)
         End If
+    End Sub
+
+    Private Sub OnLostCapture(sender As Object, e As MouseEventArgs)
+        ' 失焦、弹窗抢捕获等不等于用户确认，不能擅自切页。
+        CancelInteraction(True)
+    End Sub
+
+    Private Sub OnDockKeyDown(sender As Object, e As KeyEventArgs)
+        If Not _Ready OrElse Not IsEnabled Then Return
+        If e.Key = Key.Escape AndAlso _Pressed Then
+            CancelInteraction(True)
+            e.Handled = True
+            Return
+        End If
+        If _Pressed Then Return
+        Dim VisibleIndexes As New List(Of Integer)
+        For i = 0 To ItemList.Count - 1
+            If IsItemVisible(i) Then VisibleIndexes.Add(i)
+        Next
+        If VisibleIndexes.Count = 0 Then Return
+        Dim Position As Integer = VisibleIndexes.IndexOf(_Selected)
+        Select Case e.Key
+            Case Key.Home
+                Position = 0
+            Case Key.End
+                Position = VisibleIndexes.Count - 1
+            Case Key.Left, Key.Up
+                Position = If(Position < 0, VisibleIndexes.Count - 1, Math.Max(0, Position - 1))
+            Case Key.Right, Key.Down
+                Position = If(Position < 0, 0, Math.Min(VisibleIndexes.Count - 1, Position + 1))
+            Case Key.Enter, Key.Space
+                Position = Math.Max(0, Position)
+            Case Else
+                Return
+        End Select
+        SelectItem(VisibleIndexes(Position))
+        e.Handled = True
     End Sub
 
     Private Sub OnLeave(sender As Object, e As MouseEventArgs)

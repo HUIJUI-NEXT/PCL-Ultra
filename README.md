@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -38,7 +38,9 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 - **重做顶栏导航**：玻璃 Dock，可点击、可拖动、松手吸附、逐像素覆盖高亮
 - **新增 Ultra 面板**：主题、性能、代理、个性化背景、账号、网络体检、下载加速
 - **全局视觉重制**：卡片、列表、按钮、输入框、下拉框、滚动条
-- **主题系统**：默认蓝 / 冷青 / 暖橙 / 中性
+- **外观工作室**：52 套浅色强调配色、120 个入场预设组合、减少动画选项
+- **字体**：内嵌 Noto Sans CJK SC，许可随程序分发
+- **更新服务**：启动及每 10 分钟查询正式 Release，支持稍后提醒和跳过版本；确认后打开官方发布页
 
 ## 截图
 
@@ -82,10 +84,12 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 
 ### 全局视觉
 
-- 卡片：圆角 12、极淡纵向渐变、1px 描边、按父容器下标错峰淡入
-- 列表行：行高 70、图标 54 圆角 10、内缩 hover 胶囊
-- 按钮 / 输入 / 下拉 / 滚动条：圆角 7 / 6 / 8 / 4
-- 动画令牌：六档时长 + 三套缓动
+- 共用卡片：圆角 14、浅色渐变、1px 描边、主题强调条与柔和阴影。
+- 列表悬停背景：圆角 9，保留不同业务列表的原有行高。
+- 按钮圆角 9；输入、密码框和下拉弹层圆角 8。
+- 120 个入场预设是 **12 种运动方式 × 10 档节奏**，接入共用页面入场和可见预览；支持减少动画。
+- Dock 使用渐变、高光和阴影模拟玻璃，不是桌面背景实时模糊。
+- [视觉覆盖与验证范围](docs/VISUAL-COVERAGE.md) · [重构记录](docs/REFACTOR-1.1.md)
 
 ## 系统要求
 
@@ -102,18 +106,16 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 ## 从源码构建
 
 ```powershell
-# 1. 还原 PCLCS 依赖
-dotnet restore PCLCS\PCLCS.csproj
+# 还原、编译、运行回归测试、打包
+./build.ps1 -Configuration Release
 
-# 2. 用 MSBuild 编译主工程
-msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=Release
+# 开发配置
+./build.ps1 -Configuration Debug
 
-# 3. 产物
-# "Plain Craft Launcher 2\bin\PCL Ultra.exe"
+# 产物在 artifacts/；每个包包含运行依赖、许可与 SHA256SUMS.txt
 ```
 
-> `MeloongCore` 是子模块（见 `.gitmodules`），本仓库已包含其源码；
-> 若要单独更新请克隆 https://github.com/Meloong-Git/MeloongCore 。
+> 当前仓库直接包含 `MeloongCore` 源码，无需初始化子模块；上游来源为 https://github.com/Meloong-Git/MeloongCore 。
 
 ## 项目结构
 
@@ -144,7 +146,8 @@ msbuild "Plain Craft Launcher 2\Plain Craft Launcher 2.vbproj" -p:Configuration=
 - 逐页布局重排未全部完成
 - 账号管理器为视图级，未做增删改与实例绑定
 - 微软登录需自备 Client ID，CurseForge 需自备 API Key（上游开源构建的固有限制）
-- 设置里的「功能隐藏」开关不会隐藏 Dock 项（默认关闭，不影响使用）
+- 五种语言目前指说明文档；启动器 UI 仍以简体中文为主。
+- 自动回归覆盖核心状态与页面构造，不等于所有账号服务、网络环境和高 DPI 布局均已验证。
 
 ## 社区与反馈
 

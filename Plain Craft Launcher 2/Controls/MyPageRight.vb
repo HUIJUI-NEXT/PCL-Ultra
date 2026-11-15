@@ -238,6 +238,16 @@ Public Class MyPageRight
         Logger.Trace("已触发 PageOnForceExit")
         PageState = PageStates.Empty
         AniStop("PageRight PageChange " & PageUuid)
+        'WPF 入场动画不属于原生 AniGroups，强制离页时也必须释放。
+        For Each Root In {TryCast(Child, FrameworkElement), PanContent, PanLoader, PanAlways}
+            If Root Is Nothing Then Continue For
+            For Each Control As FrameworkElement In GetAllAnimControls(Root, True)
+                Control.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                Control.Opacity = 1
+                Control.RenderTransform = Transform.Identity
+                Control.IsHitTestVisible = True
+            Next
+        Next
         '由于动画会被强制中止，所以需要手动进行隐藏
         If PageLoader Is Nothing Then
             Child.Visibility = Visibility.Collapsed
@@ -390,6 +400,8 @@ Public Class MyPageRight
 
     '逐个进入动画
     Public Sub TriggerEnterAnimation(ParamArray Elements As FrameworkElement())
+        '先停止退出组，避免原生透明度动画继续改写新入场动画的基础值。
+        AniStop("PageRight PageChange " & PageUuid)
         Dim RealElements = Elements.Where(Function(e) e IsNot Nothing)
         For Each Element In RealElements
             Element.Visibility = Visibility.Visible '页面均处于默认的隐藏状态
@@ -407,11 +419,7 @@ Public Class MyPageRight
                 If TypeOf Control Is MyExtraTextButton Then
                     CType(Control, MyExtraTextButton).Show = True
                 Else
-                    Control.Opacity = 0
-                    Control.RenderTransform = New TranslateTransform(0, -16)
-                    AniList.Add(AaOpacity(Control, 1, 100, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
-                    AniList.Add(AaTranslateY(Control, 5, 250, Delay, New AniEaseOutFluent))
-                    AniList.Add(AaTranslateY(Control, 11, 350, Delay, New AniEaseOutBack))
+                    UltraMotionCatalog.Play(Control, Settings.Get(Of Integer)("UltraMotionPreset"), Math.Min(160, Delay))
                     Delay += 25
                 End If
             Next
@@ -423,7 +431,8 @@ Public Class MyPageRight
             AniList.Add(AaTranslateX(Scroll, -CType(Scroll.RenderTransform, TranslateTransform).X, 350, 0, New AniEaseOutFluent))
         End If
         '结束
-        AniList.Add(AaCode(Sub() PageOnEnterAnimationFinished(),, True))
+        Dim MotionMs = If(UltraMotion.Enabled, CInt(UltraMotion.Duration(140 + (Math.Max(0, Settings.Get(Of Integer)("UltraMotionPreset")) Mod 10) * 32).TotalMilliseconds) + Math.Min(160, Delay), 1)
+        AniList.Add(AaCode(Sub() PageOnEnterAnimationFinished(), MotionMs))
         AniStart(AniList, "PageRight PageChange " & PageUuid, True)
     End Sub
 
@@ -438,6 +447,8 @@ Public Class MyPageRight
                     CType(Control, MyExtraTextButton).Show = False
                 Else
                     Control.IsHitTestVisible = False
+                    Control.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                    Control.RenderTransform = New TranslateTransform()
                     AniList.Add(AaOpacity(Control, -1, 70, Delay))
                     AniList.Add(AaTranslateY(Control, -6, 70, Delay))
                     Delay += 15

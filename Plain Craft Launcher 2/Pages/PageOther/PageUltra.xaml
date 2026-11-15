@@ -12,9 +12,9 @@
             <local:MyCard Margin="0,15,0,15" Title="总览" x:Name="CardHero">
                 <Grid Margin="24,44,24,20" MinHeight="170">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="150" />
                         <ColumnDefinition />
-                        <ColumnDefinition Width="230" />
+                        <ColumnDefinition Width="170" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="160" Height="160" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Border Width="118" Height="118" CornerRadius="59" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -30,7 +30,7 @@
                         <TextBlock x:Name="LabHeroHint" Text="" FontSize="12" Opacity="0.85" Margin="0,12,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Border Grid.Column="2" x:Name="BadgeGrade" CornerRadius="14" BorderThickness="2" Padding="16,12"
-                            VerticalAlignment="Center" HorizontalAlignment="Center" MinWidth="200">
+                            VerticalAlignment="Center" HorizontalAlignment="Stretch" MinWidth="140">
                         <StackPanel>
                             <TextBlock x:Name="LabGrade" Text="—" FontSize="27" FontWeight="Bold" HorizontalAlignment="Center" />
                             <TextBlock x:Name="LabGradeSub" Text="六边形均值 0%" FontSize="11.5" HorizontalAlignment="Center" Opacity="0.75" Margin="0,5,0,0" />
@@ -51,12 +51,34 @@
             <local:MyCard Margin="0,0,0,15" Title="六边形战力 · Ultra Radar" x:Name="CardRadar">
                 <Grid Margin="15,45,15,15" MinHeight="420">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="430" />
-                        <ColumnDefinition />
+                        <ColumnDefinition Width="1.1*" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Canvas x:Name="PanHex" Width="400" Height="400" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                    <Viewbox Stretch="Uniform" MaxHeight="400" VerticalAlignment="Top">
+                        <Canvas x:Name="PanHex" Width="400" Height="400" />
+                    </Viewbox>
                     <StackPanel x:Name="PanMetrics" Grid.Column="1" VerticalAlignment="Center" Margin="15,0,15,0" />
                 </Grid>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="外观工作室 · 配色与动效" x:Name="CardTheme">
+                <StackPanel Margin="25,45,25,25">
+                    <TextBlock x:Name="LabThemeState" Text="当前主题：默认蓝" FontSize="13" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnThemeDefault" Text="默认蓝" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeCool" Text="冷青" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeWarm" Text="暖橙" MinWidth="100" Margin="0,0,8,8" />
+                        <local:MyButton x:Name="BtnThemeMono" Text="中性" MinWidth="100" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <Expander Header="展开全部 52 套配色" Margin="0,8,0,0"><WrapPanel x:Name="PanThemePalette" Margin="0,12,0,0" /></Expander>
+                    <TextBlock Text="动效工作室 · 12 种运动方式 × 10 档节奏" Margin="0,16,0,6" />
+                    <local:MyComboBox x:Name="ComboMotionPreset" MinWidth="220" HorizontalAlignment="Left" SelectionChanged="MotionPresetChanged" />
+                    <Border x:Name="MotionPreview" Background="{DynamicResource ColorBrush7}" CornerRadius="10" Padding="16" Margin="0,10,0,0">
+                        <TextBlock Text="动画预览 · 切换预设即可播放" Foreground="{DynamicResource ColorBrush1}" />
+                    </Border>
+                    <CheckBox x:Name="CheckReducedMotion" Content="减少动画（保留即时状态反馈）" Margin="0,12,0,0" Checked="ReducedMotionChanged" Unchecked="ReducedMotionChanged" />
+                    <TextBlock Text="52 套强调色与浅色底纹，点击即预览并保存；所有页面共用同一套语义色阶。" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
             </local:MyCard>
 
             <Grid Margin="0,0,0,0">
@@ -75,36 +97,24 @@
                     <local:MyButton x:Name="BtnNetCheck" Text="开始检测" MinWidth="120" HorizontalAlignment="Left" />
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="主题 · 配色" x:Name="CardTheme">
-                <StackPanel Margin="25,45,25,25">
-                    <TextBlock x:Name="LabThemeState" Text="当前主题：默认蓝" FontSize="13" />
-                    <WrapPanel Margin="0,12,0,0">
-                        <local:MyButton x:Name="BtnThemeDefault" Text="默认蓝" MinWidth="100" Margin="0,0,8,8" />
-                        <local:MyButton x:Name="BtnThemeCool" Text="冷青" MinWidth="100" Margin="0,0,8,8" />
-                        <local:MyButton x:Name="BtnThemeWarm" Text="暖橙" MinWidth="100" Margin="0,0,8,8" />
-                        <local:MyButton x:Name="BtnThemeMono" Text="中性" MinWidth="100" Margin="0,0,8,8" />
-                    </WrapPanel>
-                    <TextBlock Text="主题只改强调色与浅色底纹，不改功能；深色主题待稳定性验证后再放。" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,6,0,0" />
-                </StackPanel>
-            </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="性能" x:Name="CardPerf">
                 <StackPanel Margin="25,45,25,25">
                     <TextBlock x:Name="LabPerfState" Text="读取中……" FontSize="13" TextWrapping="Wrap" />
                     <TextBlock x:Name="LabPerfCache" Text="" FontSize="11.5" Opacity="0.72" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <WrapPanel Margin="0,12,0,0">
                         <local:MyButton x:Name="BtnPerfRefresh" Text="刷新数据" MinWidth="110" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnPerfClearCache" Text="清理缓存" MinWidth="110" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnPerfGc" Text="回收内存" MinWidth="110" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="语言 · 杂鱼语" x:Name="CardLang">
                 <StackPanel Margin="25,45,25,20">
                     <TextBlock x:Name="LabLangState" Text="当前：标准中文" FontSize="13" />
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <WrapPanel Margin="0,12,0,0">
                         <local:MyButton x:Name="BtnLangToggle" Text="切换到杂鱼语" MinWidth="150" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnLangOff" Text="恢复标准中文" MinWidth="130" />
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Text="杂鱼语只替换显示文字，不改任何功能；随时能切回来。" FontSize="11.5" Opacity="0.72" Margin="0,10,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </local:MyCard>
@@ -132,11 +142,11 @@
                     </Grid>
                     <TextBlock Text="速度上限（0 = 不限速）" FontSize="11.5" Opacity="0.72" Margin="0,10,0,0" />
                     <local:MyTextBox x:Name="TxtDlSpeed" MinHeight="32" FontSize="13" VerticalContentAlignment="Center" Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <WrapPanel Margin="0,12,0,0">
                         <local:MyButton x:Name="BtnDlApply" Text="应用" MinWidth="100" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnDlFast" Text="一键加速" MinWidth="110" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnDlDefault" Text="恢复默认" MinWidth="110" />
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock x:Name="LabDlTip" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,10,0,0" />
                 </StackPanel>
             </local:MyCard>
@@ -185,11 +195,11 @@
                 <StackPanel Margin="25,45,25,20">
                     <TextBlock x:Name="LabAccountState" Text="当前账号：读取中……" FontSize="13" TextWrapping="Wrap" />
                     <TextBlock x:Name="LabAccountTip" Text="" FontSize="11.5" Opacity="0.72" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <WrapPanel Margin="0,12,0,0">
                         <local:MyButton x:Name="BtnAccountOffline" Text="离线账号" MinWidth="110" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnAccountAuth" Text="第三方账号" MinWidth="120" Margin="0,0,8,0" />
                         <local:MyButton x:Name="BtnAccountMs" Text="微软账号" MinWidth="110" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </local:MyCard>
                 </StackPanel>

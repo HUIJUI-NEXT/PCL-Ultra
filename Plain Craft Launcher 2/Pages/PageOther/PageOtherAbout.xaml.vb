@@ -28,7 +28,11 @@ Public Class PageOtherAbout
         GeneratePotatoCode()
     End Sub
     Private Sub BtnAboutUpdate_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnAboutUpdate.Click
-        UpdateCheckByButton()
+        UltraUpdateService.CheckNow()
+    End Sub
+
+    Private Sub BtnUltraIntro_Click(sender As Object, e As RoutedEventArgs) Handles BtnUltraIntro.Click
+        UltraIntroductionService.ShowIntroduction()
     End Sub
 
     Private Sub BtnUltraGithub_Click(sender As Object, e As RoutedEventArgs) Handles BtnUltraGithub.Click

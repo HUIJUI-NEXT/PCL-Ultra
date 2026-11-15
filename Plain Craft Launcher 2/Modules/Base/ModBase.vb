@@ -6,7 +6,7 @@ Public Module ModBase
 #Region "声明"
 
     '下列版本信息由更新器自动修改
-    Public Const VersionBaseName As String = "Ultra 1.0.3" '显示用版本名
+    Public Const VersionBaseName As String = "Ultra " & UltraVersion.Number '显示用版本名
     Public Const CommitHash As String = "" 'Commit Hash，由 GitHub Workflow 自动替换
 #If RELEASE Then
     Public Const VersionCode As Integer = 413 '正式版
@@ -1121,28 +1121,7 @@ Public Module ModBase
             Replace("Property=""EventData""", "Property=""local:CustomEventService.EventData""").
             Replace("Property='EventType'", "Property='local:CustomEventService.EventType'").
             Replace("Property='EventData'", "Property='local:CustomEventService.EventData'")
-        Using Stream As New MemoryStream(Encoding.UTF8.GetBytes(Str))
-            '类型检查
-            Using Reader As New XamlXmlReader(Stream)
-                While Reader.Read()
-                    For Each BlackListType In {GetType(WebBrowser), GetType(Frame), GetType(MediaElement), GetType(ObjectDataProvider), GetType(XamlReader), GetType(Window), GetType(XmlDataProvider), GetType(SettingService)}
-                        If Reader.Type IsNot Nothing AndAlso BlackListType.IsAssignableFrom(Reader.Type.UnderlyingType) Then Throw New UnauthorizedAccessException($"基于安全考虑，不允许使用 {BlackListType.Name} 类型。")
-                        If Reader.Value IsNot Nothing AndAlso Reader.Value = BlackListType.Name Then Throw New UnauthorizedAccessException($"基于安全考虑，不允许使用 {BlackListType.Name} 值。")
-                    Next
-                    For Each BlackListMember In {"Code", "FactoryMethod", "Static"}
-                        If Reader.Member IsNot Nothing AndAlso Reader.Member.Name = BlackListMember Then Throw New UnauthorizedAccessException($"基于安全考虑，不允许使用 {BlackListMember} 成员。")
-                    Next
-                End While
-            End Using
-            '实际的加载
-            Stream.Position = 0
-            Using Writer As New StreamWriter(Stream)
-                Writer.Write(Str)
-                Writer.Flush()
-                Stream.Position = 0
-                Return Markup.XamlReader.Load(Stream)
-            End Using
-        End Using
+        Return UltraXaml.Load(Str)
     End Function
 
     Private ReadOnly UiThreadId As Integer = Thread.CurrentThread.ManagedThreadId

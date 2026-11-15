@@ -1,4 +1,4 @@
-﻿Public Class PageOtherHelpDetail
+Public Class PageOtherHelpDetail
     Implements IRefreshable
     Public Entry As HelpEntry
 
@@ -19,13 +19,11 @@
         Try
             '修改时应同时修改 PageLaunchRight.LoadContent
             Content = ArgumentReplace(Content, AddressOf StringUtils.XmlEscape)
-            Do While Content.Contains("xmlns")
-                Content = Content.RegexReplace("xmlns[^""']*(""|')[^""']*(""|')", "").Replace("xmlns", "") '禁止声明命名空间
-            Loop
-            Content = "<StackPanel xmlns=""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" xmlns:sys=""clr-namespace:System;assembly=mscorlib"" xmlns:x=""http://schemas.microsoft.com/winfx/2006/xaml"" xmlns:local=""clr-namespace:PCL;assembly=PCL Ultra"" xmlns:core=""clr-namespace:MeloongCore;assembly=MeloongCore"" xmlns:corewpf=""clr-namespace:MeloongCore.Wpf;assembly=MeloongCore.Wpf"">" & Content & "</StackPanel>"
+            Content = UltraXaml.PrepareFragment(Content)
+            Dim View As UIElement = GetObjectFromXML(Content)
             Me.Entry = Entry
             PanCustom.Children.Clear()
-            PanCustom.Children.Add(GetObjectFromXML(Content))
+            PanCustom.Children.Add(View)
             Return True
         Catch ex As Exception
             Logger.Info($"自定义信息内容：{vbCrLf}{Content}")

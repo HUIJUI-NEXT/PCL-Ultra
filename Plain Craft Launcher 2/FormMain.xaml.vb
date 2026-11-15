@@ -441,8 +441,8 @@ Public Class FormMain
             End Try
             '上报
             Telemetry("启动")
-            'PCL Ultra：启动介绍 + GitHub 更新检查
-            RunInNewThread(AddressOf UltraStartupTips, "UltraStartupTips", ThreadPriority.Lowest)
+            'PCL Ultra：本地介绍与后台更新服务彼此独立
+            UltraUpdateService.Start()
         End Sub, "初始化", ThreadPriority.Lowest)
 
         Logger.Info($"第三阶段加载用时：{GetTimeMs() - ApplicationStartTick} ms")
@@ -1350,22 +1350,17 @@ Public Class FormMain
     ''' </summary>
     Public Sub PageChange(Stack As PageStackData, Optional SubType As PageSubType = PageSubType.Default)
         If PageNameGet(Stack) = "" Then
-            '切换到主页面
-            PageChangeExit()
-            IsChangingPage = True '防止下面的勾选直接触发了 PageChangeActual
-            CType(PanTitleSelect.Children(Stack), MyRadioButton).SetChecked(True, True, PageNameGet(PageCurrent) = "")
-            IsChangingPage = False
-            SyncDockFromPage(Stack)
+            '页面构建成功后由 PageChangeActual 统一同步原生按钮与 Dock。
             Select Case Stack.Page
                 Case PageType.Download
                     If FrmDownloadLeft Is Nothing Then FrmDownloadLeft = New PageDownloadLeft
-                    CType(FrmDownloadLeft.PanItem.Children(SubType), MyListItem).SetChecked(True, True, Stack = PageCurrent)
+                    If CInt(SubType) >= 0 AndAlso CInt(SubType) < FrmDownloadLeft.PanItem.Children.Count Then CType(FrmDownloadLeft.PanItem.Children(CInt(SubType)), MyListItem).SetChecked(True, True, Stack = PageCurrent)
                 Case PageType.Setup
                     If FrmSetupLeft Is Nothing Then FrmSetupLeft = New PageSetupLeft
-                    CType(FrmSetupLeft.PanItem.Children(SubType), MyListItem).SetChecked(True, True, Stack = PageCurrent)
+                    If CInt(SubType) >= 0 AndAlso CInt(SubType) < FrmSetupLeft.PanItem.Children.Count Then CType(FrmSetupLeft.PanItem.Children(CInt(SubType)), MyListItem).SetChecked(True, True, Stack = PageCurrent)
                 Case PageType.Other
                     If FrmOtherLeft Is Nothing Then FrmOtherLeft = New PageOtherLeft
-                    CType(FrmOtherLeft.PanItem.Children(SubType), MyListItem).SetChecked(True, True, Stack = PageCurrent)
+                    If CInt(SubType) >= 0 AndAlso CInt(SubType) < FrmOtherLeft.PanItem.Children.Count Then CType(FrmOtherLeft.PanItem.Children(CInt(SubType)), MyListItem).SetChecked(True, True, Stack = PageCurrent)
             End Select
             PageChangeActual(Stack, SubType)
         Else
@@ -1373,7 +1368,7 @@ Public Class FormMain
             Select Case Stack.Page
                 Case PageType.InstanceSetup
                     If FrmInstanceLeft Is Nothing Then FrmInstanceLeft = New PageInstanceLeft
-                    CType(FrmInstanceLeft.PanItem.Children(SubType), MyListItem).SetChecked(True, True, Stack = PageCurrent)
+                    If CInt(SubType) >= 0 AndAlso CInt(SubType) < FrmInstanceLeft.PanItem.Children.Count Then CType(FrmInstanceLeft.PanItem.Children(CInt(SubType)), MyListItem).SetChecked(True, True, Stack = PageCurrent)
             End Select
             PageChangeActual(Stack, SubType)
         End If
@@ -1401,7 +1396,13 @@ Public Class FormMain
     ''' 切换现有页面的实际方法。
     ''' </summary>
     Private Sub PageChangeActual(Stack As PageStackData, Optional SubType As PageSubType = -1)
-        If PageCurrent = Stack AndAlso (PageCurrentSub = SubType OrElse SubType = -1) Then Return
+        Dim PreviousPage = PageCurrent
+        Dim PreviousLast = PageLast
+        Dim PreviousStack = PageStack.ToList()
+        If PageCurrent = Stack AndAlso (PageCurrentSub = SubType OrElse SubType = -1) Then
+            SyncDockFromPage(PageCurrent)
+            Return
+        End If
         If Stack.Page = PageType.InstanceSetup AndAlso PageInstanceLeft.Instance IsNot Nothing AndAlso McInstanceLock.IsLocked(PageInstanceLeft.Instance) Then
             Hint("该版本正在被修改，暂时无法进入版本设置！", HintType.Red)
             Return
@@ -1470,9 +1471,9 @@ Public Class FormMain
                     If FrmOtherLeft Is Nothing Then FrmOtherLeft = New PageOtherLeft
                     PageChangeAnim(FrmOtherLeft, FrmOtherLeft.PageGet(SubType))
                 Case PageType.Ultra 'Ultra 面板
-            If FrmUltra Is Nothing Then FrmUltra = New PageUltra
-            PageChangeAnim(New MyPageLeft, FrmUltra)
-        Case PageType.InstanceSelect '版本选择
+                    If FrmUltra Is Nothing Then FrmUltra = New PageUltra
+                    PageChangeAnim(New MyPageLeft, FrmUltra)
+                Case PageType.InstanceSelect '版本选择
                     If FrmSelectLeft Is Nothing Then FrmSelectLeft = New PageSelectLeft
                     If FrmSelectRight Is Nothing Then FrmSelectRight = New PageSelectRight
                     PageChangeAnim(FrmSelectLeft, FrmSelectRight)
@@ -1496,9 +1497,26 @@ Public Class FormMain
             BtnExtraApril.ShowRefresh()
 #End Region
 
+            SyncDockFromPage(PageCurrent)
             Logger.Info($"切换主要页面：{Stack.Page}, {SubType}")
         Catch ex As Exception
-            Logger.Error(ex, $"切换主要页面失败（ID {PageCurrent.Page}）")
+            PageCurrent = PreviousPage
+            PageLast = PreviousLast
+            PageStack.Clear()
+            PageStack.AddRange(PreviousStack)
+            AniStop("FrmMain Titlebar FirstLayer")
+            AniStop("FrmMain Titlebar SubLayer")
+            Dim IsSubPage = PageNameGet(PageCurrent) <> ""
+            PanTitleMain.Visibility = If(IsSubPage, Visibility.Collapsed, Visibility.Visible)
+            PanTitleMain.IsHitTestVisible = Not IsSubPage
+            PanTitleMain.Opacity = If(IsSubPage, 0, 1)
+            PanTitleMain.Margin = New Thickness(0)
+            PanTitleInner.Visibility = If(IsSubPage, Visibility.Visible, Visibility.Collapsed)
+            PanTitleInner.IsHitTestVisible = IsSubPage
+            PanTitleInner.Opacity = If(IsSubPage, 1, 0)
+            If IsSubPage Then PageNameRefresh(PageCurrent)
+            SyncDockFromPage(PageCurrent)
+            Logger.Error(ex, $"切换主要页面失败（ID {Stack.Page}）")
         Finally
             AniControlEnabled -= 1
         End Try
@@ -1724,6 +1742,7 @@ Public Class FormMain
 
     Private Sub DockInit() Handles Me.Loaded
         Try
+            RemoveHandler TitleDock.ItemSelected, AddressOf TitleDock_ItemSelected
             AddHandler TitleDock.ItemSelected, AddressOf TitleDock_ItemSelected
             TitleDock.SetItems(
                 {"启动", "下载", "联机", "设置", "更多", "Ultra"},
@@ -1731,6 +1750,8 @@ Public Class FormMain
             TitleDock.SelectItem(0, False)
             TitleDock.Visibility = Visibility.Visible
             PanTitleSelect.Visibility = Visibility.Collapsed
+            SyncDockFromPage(PageCurrent)
+            PageSetupUI.HiddenRefresh()
             Logger.Info("Ultra Dock 已启用（玻璃条 + 滑块）")
         Catch ex As Exception
             TitleDock.Visibility = Visibility.Collapsed
@@ -1753,7 +1774,6 @@ Public Class FormMain
     ''' <summary>页面切换后，把 Dock 的高亮同步到当前主页面。</summary>
     Private Sub SyncDockFromPage(Stack As PageStackData)
         Try
-            If TitleDock Is Nothing OrElse Not TitleDock.IsReady Then Exit Sub
             Dim Idx As Integer = -1
             Select Case CType(Stack, PageType)
                 Case PageType.Launch
@@ -1769,97 +1789,18 @@ Public Class FormMain
                 Case PageType.Ultra
                     Idx = 5
             End Select
-            If Idx >= 0 Then TitleDock.SelectItem(Idx, False)
-        Catch ex As Exception
-        End Try
-    End Sub
-
-
-#Region "PCL Ultra：启动介绍与更新检查"
-
-    ''' <summary>启动时检查 GitHub 新版本；首次启动显示功能介绍。</summary>
-    Private Sub UltraStartupTips()
-        ' 1) 更新检查（网络失败静默处理）
-        Try
-            Dim Latest As String = UltraGetLatestTag()
-            If Latest IsNot Nothing AndAlso UltraVersionNewer(Latest, VersionBaseName) Then
-                Dim R As Integer = MyMsgBox(
-                    $"发现新版本 {Latest}（当前 {VersionBaseName}）。" & vbCrLf &
-                    "是否前往 GitHub 下载更新？",
-                    "PCL Ultra 有更新", "前往下载", "稍后")
-                If R = 1 Then UltraOpenUrl("https://github.com/HuiJui-forge/PCL-Ultra/releases/latest")
-                Return
+            If Idx >= 0 Then
+                IsChangingPage = True
+                Try
+                    DockButtons()(Idx).SetChecked(True, False, False)
+                    If TitleDock IsNot Nothing AndAlso TitleDock.IsReady Then TitleDock.SelectItem(Idx, False)
+                Finally
+                    IsChangingPage = False
+                End Try
             End If
         Catch ex As Exception
-            Logger.Warn(ex, "检查 PCL Ultra 更新失败")
-        End Try
-        ' 2) 首次启动介绍
-        Try
-            Dim IntroShown As Boolean = False
-            Try
-                IntroShown = Settings.Get(Of Boolean)("UltraIntroShown")
-            Catch
-            End Try
-            If IntroShown Then Return
-            Settings.Set("UltraIntroShown", True)
-            MyMsgBox(
-                "欢迎使用 PCL Ultra！" & vbCrLf & vbCrLf &
-                "基于 PCL 2.14 源码重新编译并深度改造，主要能力：" & vbCrLf &
-                "【版本管理】多版本安装、版本隔离、导入/导出整合包" & vbCrLf &
-                "【Mod 管理】搜索、安装、更新、一键启用或禁用" & vbCrLf &
-                "【下载管理】原版 / 加载器 / 整合包 / 资源包，多线程与镜像加速" & vbCrLf &
-                "【Java 管理】自动识别与下载" & vbCrLf &
-                "【联机】创建或加入房间" & vbCrLf &
-                "【Ultra 面板】主题、性能、代理、个性化背景、账号、网络体检" & vbCrLf & vbCrLf &
-                "反馈与交流：GitHub Issues / Telegram / QQ 群（见关于页）。",
-                "关于 PCL Ultra", "开始使用")
-        Catch ex As Exception
-            Logger.Warn(ex, "显示 PCL Ultra 介绍失败")
+            Logger.Warn(ex, "同步导航选中状态失败")
         End Try
     End Sub
-
-    Private Function UltraGetLatestTag() As String
-        Dim Req As System.Net.HttpWebRequest = CType(System.Net.WebRequest.Create("https://api.github.com/repos/HuiJui-forge/PCL-Ultra/releases/latest"), System.Net.HttpWebRequest)
-        Req.UserAgent = "PCL-Ultra/" & VersionBaseName
-        Req.Accept = "application/vnd.github+json"
-        Req.Timeout = 8000
-        Using Resp As System.Net.HttpWebResponse = CType(Req.GetResponse(), System.Net.HttpWebResponse)
-            Using Sr As New System.IO.StreamReader(Resp.GetResponseStream(), System.Text.Encoding.UTF8)
-                Dim J As Newtonsoft.Json.Linq.JObject = Newtonsoft.Json.Linq.JObject.Parse(Sr.ReadToEnd())
-                If J("tag_name") Is Nothing Then Return Nothing
-                Return J("tag_name").ToString()
-            End Using
-        End Using
-    End Function
-
-    Private Function UltraVersionNewer(Tag As String, Current As String) As Boolean
-        Dim A As Integer() = UltraVersionParts(Tag)
-        Dim B As Integer() = UltraVersionParts(Current)
-        For i = 0 To Math.Max(A.Length, B.Length) - 1
-            Dim X As Integer = If(i < A.Length, A(i), 0)
-            Dim Y As Integer = If(i < B.Length, B(i), 0)
-            If X > Y Then Return True
-            If X < Y Then Return False
-        Next
-        Return False
-    End Function
-
-    Private Function UltraVersionParts(Str As String) As Integer()
-        Dim L As New List(Of Integer)
-        For Each M As System.Text.RegularExpressions.Match In System.Text.RegularExpressions.Regex.Matches(Str, "\d+")
-            L.Add(CInt(M.Value))
-        Next
-        Return L.ToArray()
-    End Function
-
-    Private Sub UltraOpenUrl(Url As String)
-        Try
-            Process.Start(New ProcessStartInfo(Url) With {.UseShellExecute = True})
-        Catch ex As Exception
-            Logger.Warn(ex, "打开网页失败")
-        End Try
-    End Sub
-
-#End Region
 
 End Class

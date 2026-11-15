@@ -23,7 +23,7 @@ Public Module ModUltraLang
         _Loaded = True
         Try
             If File.Exists(CfgPath) Then
-                Dim J = FileUtils.ReadAsJson(CfgPath)
+                Dim J = UltraJsonStore.ReadObject(CfgPath)
                 If J IsNot Nothing AndAlso J("Zako") IsNot Nothing Then
                     Enabled = J("Zako").ToString.ToLower = "true"
                 End If
@@ -38,7 +38,7 @@ Public Module ModUltraLang
         Try
             Dim J As New JObject
             J("Zako") = Enabled
-            FileUtils.Write(CfgPath, J.ToString)
+            UltraJsonStore.WriteObject(CfgPath, J)
         Catch ex As Exception
             Logger.Warn(ex, "保存杂鱼语配置失败")
         End Try
@@ -48,7 +48,14 @@ Public Module ModUltraLang
 
 #Region "词条表"
 
-    Private ReadOnly Originals As New Dictionary(Of DependencyObject, String)
+    '弱引用键避免文案恢复表长期保留已卸载页面和资源列表项。
+    Private ReadOnly Originals As New System.Runtime.CompilerServices.ConditionalWeakTable(Of DependencyObject, OriginalText)
+    Private NotInheritable Class OriginalText
+        Public ReadOnly Value As String
+        Public Sub New(Text As String)
+            Value = Text
+        End Sub
+    End Class
     Private ReadOnly Dict As New Dictionary(Of String, String) From {
         {"启动", "启动嘛♡"},
         {"下载", "下载♡"},
@@ -203,16 +210,16 @@ Public Module ModUltraLang
 
     Private Sub Remember(El As DependencyObject, Original As String)
         Try
-            If Not Originals.ContainsKey(El) Then Originals(El) = Original
+            Originals.GetValue(El, Function(key) New OriginalText(Original))
         Catch
         End Try
     End Sub
 
     Private Sub RestoreFor(El As DependencyObject, Setter As Action(Of String))
         Try
-            Dim V As String = Nothing
+            Dim V As OriginalText = Nothing
             If Originals.TryGetValue(El, V) AndAlso V IsNot Nothing Then
-                Setter(V)
+                Setter(V.Value)
                 Originals.Remove(El)
             End If
         Catch

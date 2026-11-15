@@ -64,13 +64,18 @@ Public Class MyCard
     'UI 建立
     Public Sub New()
         MainChrome = New MyDropShadow With {
-            .Margin = New Thickness(-3, -3, -3, -3 - GetWPFSize(1)), .ShadowRadius = 3, .Opacity = DropShadowIdleOpacity, .CornerRadius = New CornerRadius(5)}
+            .Margin = New Thickness(-5, -4, -5, -6 - GetWPFSize(1)), .ShadowRadius = 5, .Opacity = DropShadowIdleOpacity, .CornerRadius = New CornerRadius(14)}
         MainChrome.SetResourceReference(MyDropShadow.ColorProperty, "ColorObject1")
         Children.Insert(0, MainChrome)
-        MainBorder = New Border With {.Background = New SolidColorBrush(Color.FromArgb(245, 255, 255, 255)), .CornerRadius = New CornerRadius(5), .IsHitTestVisible = False}
+        Dim Surface As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
+        Surface.GradientStops.Add(New GradientStop(Color.FromArgb(250, 255, 255, 255), 0))
+        Surface.GradientStops.Add(New GradientStop(Color.FromArgb(244, 247, 249, 253), 1))
+        MainBorder = New Border With {.Background = Surface, .CornerRadius = New CornerRadius(14), .BorderThickness = New Thickness(1), .BorderBrush = New SolidColorBrush(Color.FromArgb(32, 85, 105, 140)), .IsHitTestVisible = False}
         Children.Insert(1, MainBorder)
         MainGrid = New Grid
         Children.Add(MainGrid)
+        '卡片整体入场由 MyPageRight 负责，避免背景、标题和正文分别移动。
+
     End Sub
     Private IsLoad As Boolean = False
     Private Sub Init() Handles Me.Loaded
@@ -78,10 +83,14 @@ Public Class MyCard
         IsLoad = True
         '初次加载限定
         If MainTextBlock Is Nothing Then
-            MainTextBlock = New TextBlock With {.HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(15, 12, 0, 0), .FontWeight = FontWeights.Bold, .FontSize = 13, .IsHitTestVisible = False}
+            MainTextBlock = New TextBlock With {.HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(22, 11, 36, 0), .FontWeight = FontWeights.SemiBold, .FontSize = 14, .IsHitTestVisible = False}
             MainTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
             MainTextBlock.SetBinding(TextBlock.TextProperty, New Binding("Title") With {.Source = Me, .Mode = BindingMode.OneWay})
             MainGrid.Children.Add(MainTextBlock)
+            Dim Accent As New Border With {.Width = 3, .Height = 14, .CornerRadius = New CornerRadius(1.5), .HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(12, 15, 0, 0), .IsHitTestVisible = False}
+            Accent.SetResourceReference(Border.BackgroundProperty, "ColorBrush3")
+            Accent.SetBinding(UIElement.VisibilityProperty, New Binding("Text") With {.Source = MainTextBlock, .Converter = New CardTitleVisibilityConverter})
+            MainGrid.Children.Add(Accent)
         End If
         If CanSwap OrElse SwapControl IsNot Nothing Then
             If SwapControl Is Nothing AndAlso Children.Count > 3 Then SwapControl = Children(3)
@@ -135,8 +144,8 @@ Public Class MyCard
     End Sub
 
     '动画
-    Private Const DropShadowIdleOpacity As Double = 0.07
-    Private Const DropShadowHoverOpacity As Double = 0.4
+    Private Const DropShadowIdleOpacity As Double = 0.10
+    Private Const DropShadowHoverOpacity As Double = 0.22
     Public Property HasMouseAnimation As Boolean = True
     Private Sub MyCard_MouseEnter(sender As Object, e As MouseEventArgs) Handles Me.MouseEnter
         If Not HasMouseAnimation Then Return

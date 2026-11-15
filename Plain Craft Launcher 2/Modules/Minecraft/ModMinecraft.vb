@@ -171,6 +171,7 @@ Public Module ModMinecraft
 
 #Region "版本处理"
 
+    Public Event SelectedInstanceChanged As EventHandler
     Private _McInstanceSelected As McInstance
     ''' <summary>
     ''' 当前的 Minecraft 版本。
@@ -187,6 +188,8 @@ Public Module ModMinecraft
             '更新 MC 文件夹所选取的 Minecraft 版本
             Logger.Info($"当前选择的 Minecraft 版本：{If(value?.PathVersion, "无")}")
             WriteIni(McFolderSelected & "PCL.ini", "Version", If(value?.Name, ""))
+            RaiseEvent SelectedInstanceChanged(Nothing, EventArgs.Empty)
+            ModUltra.InvalidateCache()
             If value Is Nothing Then Return
             '重置缓存的下载文件夹
             PageDownloadResourceDetail.CachedFolder.Clear()

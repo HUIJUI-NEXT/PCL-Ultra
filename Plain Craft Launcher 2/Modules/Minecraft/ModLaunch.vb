@@ -233,6 +233,8 @@ NextInner:
 
     Private Sub McLaunchPrecheck()
         If Settings.Get(Of Boolean)("SystemDebugDelay") Then Thread.Sleep(RandomInteger(100, 2000))
+        '先确认所选版本存在，再访问路径，避免空引用覆盖真正的错误提示。
+        If McInstanceSelected Is Nothing Then Throw New Exception("未选择 Minecraft 版本！")
         '检查路径
         If McInstanceSelected.PathIndie.Contains("!") OrElse McInstanceSelected.PathIndie.Contains(";") Then Throw New Exception("游戏路径中不可包含 ! 或 ;（" & McInstanceSelected.PathIndie & "）")
         If McInstanceSelected.PathVersion.Contains("!") OrElse McInstanceSelected.PathVersion.Contains(";") Then Throw New Exception("游戏路径中不可包含 ! 或 ;（" & McInstanceSelected.PathVersion & "）")

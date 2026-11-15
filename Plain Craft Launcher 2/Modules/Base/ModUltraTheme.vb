@@ -21,7 +21,7 @@ Public Module ModUltraTheme
         _Loaded = True
         Try
             If File.Exists(CfgPath) Then
-                Dim J = FileUtils.ReadAsJson(CfgPath)
+                Dim J = UltraJsonStore.ReadObject(CfgPath)
                 If J IsNot Nothing AndAlso J("Theme") IsNot Nothing Then CurrentTheme = J("Theme").ToString.ToLower
             End If
         Catch ex As Exception
@@ -29,36 +29,29 @@ Public Module ModUltraTheme
         End Try
     End Sub
 
-    Public Sub Save()
+    Public Function Save() As Boolean
         _Loaded = True
         Try
             Dim J As New JObject
             J("Theme") = CurrentTheme
-            FileUtils.Write(CfgPath, J.ToString)
+            UltraJsonStore.WriteObject(CfgPath, J)
+            Return True
         Catch ex As Exception
             Logger.Warn(ex, "保存主题配置失败")
+            Return False
         End Try
-    End Sub
+    End Function
 
 #End Region
 
 #Region "色相表"
 
     ' 色相 / 饱和度 / 亮度偏移：交给 PCL 的 FromHSL2 统一生成 8 级色阶
-    Private ReadOnly Palettes As New Dictionary(Of String, Integer()) From {
-        {"default", {210, 85, 0}},
-        {"cool", {174, 52, 0}},
-        {"warm", {28, 82, 0}},
-        {"mono", {210, 10, 0}}
-    }
+    Private ReadOnly Palettes As Dictionary(Of String, Integer()) = UltraThemeCatalog.Presets.ToDictionary(Function(p) p.Key, Function(p) New Integer() {p.Hue, p.Saturation, 0})
 
     Public Function ThemeName(Key As String) As String
-        Select Case Key
-            Case "cool" : Return "冷青"
-            Case "warm" : Return "暖橙"
-            Case "mono" : Return "中性"
-            Case Else : Return "默认蓝"
-        End Select
+        Dim Preset = UltraThemeCatalog.Find(Key)
+        Return If(Preset Is Nothing, "默认蓝", Preset.Name)
     End Function
 
 #End Region

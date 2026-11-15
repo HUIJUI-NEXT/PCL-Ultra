@@ -195,7 +195,15 @@ Public Class Settings
         New Setting("VersionServerAuthRegister", "", Source:=Sources.Instance),
         New Setting("VersionServerAuthName", "", Source:=Sources.Instance),
         New Setting("VersionServerAuthServer", "", Source:=Sources.Instance),
-        New Setting("UltraIntroShown", False)
+        New Setting("UltraMotionPreset", 13),
+        New Setting("UltraReducedMotion", False, OnChanged:=Sub(v) UltraMotion.ReducedMotion = CBool(v)),
+        New Setting("UltraIntroShown", False),
+        New Setting("UltraUpdateEnabled", True),
+        New Setting("UltraUpdateLastCheckUtc", ""),
+        New Setting("UltraUpdateRetryAfterUtc", ""),
+        New Setting("UltraUpdateLastPromptVersion", ""),
+        New Setting("UltraUpdateRemindAfterUtc", ""),
+        New Setting("UltraUpdateSkippedVersion", "")
     }).ToDictionary(Function(e) e.Key)
 
     Public Enum Sources

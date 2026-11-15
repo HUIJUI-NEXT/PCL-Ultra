@@ -495,6 +495,9 @@
       <DependentUpon>MyRadioButton.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\UltraDock.vb" />
+    <Compile Include="Controls\UltraHomeCard.vb" />
+    <Compile Include="Controls\UltraTaskCard.vb" />
+    <Compile Include="Modules\Ultra\*.vb" />
     <Compile Include="FormMain.xaml.vb">
       <DependentUpon>FormMain.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -769,6 +772,8 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resources\Font.ttf" />
+    <Resource Include="Resources\Fonts\NotoSansCJKsc-Regular.otf" />
+    <None Include="Resources\Fonts\OFL.txt" />
     <None Include="Resources\Help.zip" />
     <None Include="Resources\NAudio.dll" />
   </ItemGroup>

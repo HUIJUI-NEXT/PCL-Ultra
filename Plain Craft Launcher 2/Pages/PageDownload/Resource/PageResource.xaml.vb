@@ -248,10 +248,10 @@ Public Class PageResource
     Private Sub UpdateSearchLoaderVisibility() Handles TextSearchVersion.DropDownClosed
         If PageType = ResourceTypes.Mod AndAlso (TextSearchVersion.Text.Contains(".") OrElse TextSearchVersion.Text.Contains("w")) Then
             ComboSearchLoader.Visibility = Visibility.Visible
-            Grid.SetColumnSpan(TextSearchVersion, 1)
+            Grid.SetColumnSpan(TextSearchVersion, 2)
         Else
             ComboSearchLoader.Visibility = Visibility.Collapsed
-            Grid.SetColumnSpan(TextSearchVersion, 2)
+            Grid.SetColumnSpan(TextSearchVersion, 5)
             ComboSearchLoader.SelectedIndex = 0
         End If
     End Sub

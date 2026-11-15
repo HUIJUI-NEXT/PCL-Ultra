@@ -434,11 +434,20 @@ Refresh:
     ''' 更新功能隐藏带来的显示变化。
     ''' </summary>
     Public Shared Sub HiddenRefresh() Handles Me.Loaded
-        If FrmMain.PanTitleSelect Is Nothing OrElse Not FrmMain.PanTitleSelect.IsLoaded Then Return
-        ' Ultra：Dock 接管顶部导航后，不再让「功能隐藏」把原生导航放回来
-        If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then Return
+        If FrmMain Is Nothing OrElse FrmMain.PanTitleSelect Is Nothing OrElse Not FrmMain.PanTitleSelect.IsLoaded Then Return
         Try
-            '顶部栏
+            '顶部栏：原生导航与玻璃 Dock 使用同一组可见性状态
+            Dim DockVisible As Boolean() = {
+                True,
+                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageDownload"),
+                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageLink"),
+                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageSetup"),
+                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageOther"),
+                True
+            }
+            If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then
+                FrmMain.TitleDock.SetVisibleItems(DockVisible)
+            End If
             If Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageDownload") AndAlso Settings.Get(Of Boolean)("UiHiddenPageLink") AndAlso Settings.Get(Of Boolean)("UiHiddenPageSetup") AndAlso Settings.Get(Of Boolean)("UiHiddenPageOther") Then
                 '顶部栏已被全部隐藏
                 FrmMain.PanTitleSelect.Visibility = Visibility.Collapsed
@@ -446,12 +455,15 @@ Refresh:
                 '顶部栏未被全部隐藏
                 FrmMain.PanTitleSelect.Visibility = Visibility.Visible
                 FrmMain.BtnTitleSelect1.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageDownload"), Visibility.Collapsed, Visibility.Visible)
-                FrmMain.BtnTitleSelect2.Visibility = Visibility.Collapsed 'If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageLink"), Visibility.Collapsed, Visibility.Visible)
+                FrmMain.BtnTitleSelect2.Visibility = If(DockVisible(2), Visibility.Visible, Visibility.Collapsed)
                 FrmMain.BtnTitleSelect3.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageSetup"), Visibility.Collapsed, Visibility.Visible)
                 FrmMain.BtnTitleSelect4.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageOther"), Visibility.Collapsed, Visibility.Visible)
             End If
+            If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then
+                FrmMain.PanTitleSelect.Visibility = Visibility.Collapsed
+            End If
             '功能
-            FrmLaunchLeft.RefreshButtonsUI()
+            FrmLaunchLeft?.RefreshButtonsUI()
             If FrmSetupUI IsNot Nothing Then
                 FrmSetupUI.CardSwitch.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenFunctionHidden"), Visibility.Collapsed, Visibility.Visible)
             End If
@@ -500,6 +512,7 @@ Refresh:
             Else
                 FrmMain.BtnTitleSelect4.Text = "更多"
             End If
+            If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then FrmMain.TitleDock.SetItemText(4, FrmMain.BtnTitleSelect4.Text)
             '各个页面的入口
             If FrmMain.PageCurrent = FormMain.PageType.InstanceSelect Then FrmSelectRight.BtnEmptyDownload_Loaded()
             If FrmMain.PageCurrent = FormMain.PageType.Launch Then FrmLaunchLeft.RefreshButtonsUI()

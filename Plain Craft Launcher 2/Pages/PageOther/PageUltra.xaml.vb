@@ -11,7 +11,7 @@ Public Class PageUltra
 
     Private ReadOnly Axes As String() = {"启动", "版本", "模组", "整合", "Java", "外观"}
     Private Values As Double() = New Double(5) {}
-    Private LastStats As UltraStats
+    Private LastStats As UltraEnvironmentSnapshot
 
     Private GridBrush As Brush
     Private AccentBrush As Brush
@@ -32,18 +32,8 @@ Public Class PageUltra
     Private _Built As Boolean = False
     Private _BuiltMcKey As String = ""
 
-    Private Structure UltraStats
-        Public McPath As String
-        Public VersionCount As Integer
-        Public Launchable As Integer
-        Public ModEnabled As Integer
-        Public ModTotal As Integer
-        Public ModdedInstances As Integer
-        Public JavaCount As Integer
-        Public ModernJava As Integer
-        Public Profiles As Boolean
-        Public PclIni As Boolean
-    End Structure
+    Private RefreshGeneration As Integer
+    Private BuiltTheme As String = ""
 
 #Region "初始化与入口"
 
@@ -58,28 +48,37 @@ Public Class PageUltra
         UpdateDownloadState()
         UpdateThemeState()
         UpdatePerfState()
-        AnimateCards()
+        '卡片入场由 MyPageRight 统一调度，避免两套动画同时覆盖 RenderTransform。
     End Sub
 
     Private Sub BtnUltraRefresh_Click(sender As Object, e As RoutedEventArgs) Handles BtnUltraRefresh.Click
         ModUltra.InvalidateCache()
         Refresh()
-        Hint("Ultra 面板已重新扫描本地环境", HintType.Green)
+        Hint("正在扫描本地环境……")
     End Sub
 
-    Public Sub Refresh()
+    Public Async Sub Refresh()
+        RefreshGeneration += 1
+        Dim Generation = RefreshGeneration
+        BtnUltraRefresh.IsEnabled = False
         Dim SwAll As Stopwatch = Stopwatch.StartNew()
         Try
             Dim McKey As String = ""
             Try : McKey = McFolderSelected : Catch : End Try
             Dim Sw As Stopwatch = Stopwatch.StartNew()
-            LastStats = ModUltra.GetCached(Of UltraStats)(McKey, 10000, AddressOf Collect)
+            Dim JavaEntries = Configs.JavaList.Get().ToList()
+            Dim JavaCount = JavaEntries.Count
+            Dim ModernCount = JavaEntries.Where(Function(j) j.Version IsNot Nothing AndAlso j.Version.Major >= 17).Count()
+            Dim CacheKey = McKey & "|" & JavaCount & "|" & ModernCount
+            Dim Result = Await System.Threading.Tasks.Task.Run(Function() ModUltra.GetCached(Of UltraEnvironmentSnapshot)(CacheKey, 10000, Function() UltraEnvironmentService.Collect(McKey, JavaCount, ModernCount)))
+            If Generation <> RefreshGeneration OrElse Not IsLoaded Then Return
+            LastStats = Result
             Sw.Stop()
             Values = Score(LastStats)
             ResolveBrushes()
 
             ' 缓存命中时复用已构建的视觉树，只重放动效：切页近乎零成本
-            Dim NeedRebuild As Boolean = (Not _Built) OrElse (_BuiltMcKey <> McKey) OrElse (Not ModUltra.LastCacheHit)
+            Dim NeedRebuild As Boolean = (Not _Built) OrElse (_BuiltMcKey <> McKey) OrElse (Not ModUltra.LastCacheHit) OrElse BuiltTheme <> ModUltraTheme.CurrentTheme
             If NeedRebuild Then
                 DrawEmblem()
                 BuildHero()
@@ -89,6 +88,7 @@ Public Class PageUltra
                 BuildSummary(LastStats)
                 _Built = True
                 _BuiltMcKey = McKey
+                BuiltTheme = ModUltraTheme.CurrentTheme
             End If
             AnimateRadar()
             AnimateHero()
@@ -97,7 +97,9 @@ Public Class PageUltra
             SwAll.Stop()
             Logger.Info($"Ultra 面板就绪：数据 {Sw.ElapsedMilliseconds} ms（{(If(ModUltra.LastCacheHit, "缓存命中", "磁盘扫描"))}），渲染 {SwAll.ElapsedMilliseconds - Sw.ElapsedMilliseconds} ms，重建={NeedRebuild}")
         Catch ex As Exception
-            Logger.Error(ex, "刷新 Ultra 面板失败")
+            Logger.Warn(ex, "刷新 Ultra 面板失败")
+        Finally
+            If Generation = RefreshGeneration Then BtnUltraRefresh.IsEnabled = True
         End Try
     End Sub
 
@@ -121,65 +123,7 @@ Public Class PageUltra
 
 #Region "数据采集"
 
-    Private Function Collect() As UltraStats
-        Dim st As New UltraStats
-        Dim mcPath As String = ""
-        Try
-            mcPath = McFolderSelected
-        Catch
-        End Try
-
-        st.McPath = If(mcPath, "")
-        If st.McPath.Length > 0 AndAlso Not st.McPath.EndsWith("\") Then st.McPath &= "\"
-
-        If st.McPath.Length > 0 AndAlso Directory.Exists(st.McPath) Then
-            st.PclIni = File.Exists(st.McPath & "PCL.ini")
-            st.Profiles = File.Exists(st.McPath & "launcher_profiles.json")
-
-            Dim verRoot As String = st.McPath & "versions\"
-            If Directory.Exists(verRoot) Then
-                For Each folder As String In Directory.GetDirectories(verRoot)
-                    Dim name As String = IO.Path.GetFileName(folder)
-                    If File.Exists(IO.Path.Combine(folder, name & ".json")) Then st.VersionCount += 1
-                    If File.Exists(IO.Path.Combine(folder, name & ".jar")) Then st.Launchable += 1
-
-                    Dim modsRoot As String = IO.Path.Combine(folder, "mods")
-                    If Directory.Exists(modsRoot) Then
-                        Dim enabledJars = Directory.GetFiles(modsRoot, "*.jar")
-                        Dim disabledJars = Directory.GetFiles(modsRoot, "*.jar.disabled")
-                        st.ModEnabled += enabledJars.Length
-                        st.ModTotal += enabledJars.Length + disabledJars.Length
-                        If enabledJars.Length + disabledJars.Length > 0 Then st.ModdedInstances += 1
-                    End If
-                Next
-            End If
-
-            Dim globalMods As String = IO.Path.Combine(st.McPath, "mods")
-            If Directory.Exists(globalMods) Then
-                Dim enabledJars = Directory.GetFiles(globalMods, "*.jar")
-                Dim disabledJars = Directory.GetFiles(globalMods, "*.jar.disabled")
-                st.ModEnabled += enabledJars.Length
-                st.ModTotal += enabledJars.Length + disabledJars.Length
-                If enabledJars.Length + disabledJars.Length > 0 Then st.ModdedInstances += 1
-            End If
-        End If
-
-        Try
-            Dim javas = Configs.JavaList.Get()
-            st.JavaCount = javas.Count
-            For Each j In javas
-                Try
-                    If j.Version IsNot Nothing AndAlso j.Version.Major >= 17 Then st.ModernJava += 1
-                Catch
-                End Try
-            Next
-        Catch
-        End Try
-
-        Return st
-    End Function
-
-    Private Function Score(st As UltraStats) As Double()
+    Private Function Score(st As UltraEnvironmentSnapshot) As Double()
         Dim v As Double() = New Double(5) {}
 
         Dim launch As Double = 0
@@ -498,7 +442,7 @@ Public Class PageUltra
 
 #Region "绘制：指标列表"
 
-    Private Sub BuildMetrics(st As UltraStats)
+    Private Sub BuildMetrics(st As UltraEnvironmentSnapshot)
         PanMetrics.Children.Clear()
 
         Dim details As String() = {
@@ -578,7 +522,7 @@ Public Class PageUltra
         AddHandler wrap.MouseLeave, Sub(s, e) AnimateOpacity(overlay, 0, 220)
     End Sub
 
-    Private Sub BuildSummary(st As UltraStats)
+    Private Sub BuildSummary(st As UltraEnvironmentSnapshot)
         PanSummary.Children.Clear()
 
         Dim keyState As String
@@ -619,27 +563,38 @@ Public Class PageUltra
 #Region "动效"
 
     Private Sub AnimateOpacity(el As UIElement, target As Double, ms As Integer, Optional delayMs As Integer = 0)
-        Dim anim As New DoubleAnimation(target, TimeSpan.FromMilliseconds(ms)) With {
-            .EasingFunction = New CubicEase With {.EasingMode = EasingMode.EaseOut},
-            .BeginTime = TimeSpan.FromMilliseconds(delayMs)
-        }
-        el.BeginAnimation(UIElement.OpacityProperty, anim)
+        UltraMotion.ApplyOpacity(el, target, ms, delayMs)
     End Sub
 
     Private Sub AnimateCards()
         Dim cards As FrameworkElement() = {CardHero, PanStats, CardRadar, CardNet, CardProxy, CardPersonal, CardKey, CardInfo}
-        Dim anis As New List(Of AniData)
+        AniStop("PageUltra Cards")
         For i As Integer = 0 To cards.Length - 1
-            Dim c = cards(i)
-            c.Opacity = 0
-            c.RenderTransform = New TranslateTransform(0, 18)
-            anis.Add(AaOpacity(c, 1, 240, i * 70, New AniEaseOutFluent(AniEasePower.Weak)))
-            anis.Add(AaTranslateY(c, 0, 340, i * 70, New AniEaseOutBack(AniEasePower.Weak)))
+            UltraMotionCatalog.Play(cards(i), Settings.Get(Of Integer)("UltraMotionPreset"), Math.Min(160, i * 25))
         Next
-        AniStart(anis, "PageUltra Cards")
     End Sub
 
     Private Sub AnimateRadar()
+        If Not UltraMotion.Enabled Then
+            If HexPoly IsNot Nothing Then
+                HexPoly.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                HexPoly.Opacity = 1
+                HexPoly.RenderTransform = Transform.Identity
+            End If
+            For Each Dot In Dots
+                Dot.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                Dot.Opacity = 1
+            Next
+            For Each Label In AxisLabels
+                Label.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                Label.Opacity = 1
+            Next
+            For Each Bar In BarFills
+                Bar.RenderTransform = Transform.Identity
+            Next
+            AnimateHalo()
+            Return
+        End If
         Try
             If HexPoly IsNot Nothing Then
                 Dim st As New ScaleTransform(0.18, 0.18) With {.CenterX = Cx, .CenterY = Cy}
@@ -692,31 +647,40 @@ Public Class PageUltra
             Hint("先填代理地址，例如 127.0.0.1", HintType.Red)
             Return
         End If
-        ModUltra.SaveProxyConfig(True, Host, Port)
+        If Not ModUltra.SaveProxyConfig(True, Host, Port) Then
+            Hint("代理配置未保存，请检查地址、端口或文件夹权限。", HintType.Red)
+            Return
+        End If
         UpdateProxyState()
-        Hint($"已启用代理 {Host}:{Port}，之后的网络请求都会走它", HintType.Green)
+        Hint($"已启用代理 {Host}:{Port}，已应用到启动器的默认网络请求", HintType.Green)
     End Sub
 
     Private Sub BtnProxyOff_Click(sender As Object, e As RoutedEventArgs) Handles BtnProxyOff.Click
-        ModUltra.SaveProxyConfig(False, "", 0)
+        If Not ModUltra.SaveProxyConfig(False, "", 0) Then
+            Hint("代理配置未保存，请检查文件夹权限。", HintType.Red)
+            Return
+        End If
         UpdateProxyState()
-        Hint("已关闭代理，恢复直连")
+        Hint("已关闭自定义代理，恢复系统默认设置")
     End Sub
 
     Private Sub BtnProxyTest_Click(sender As Object, e As RoutedEventArgs) Handles BtnProxyTest.Click
+        If Not BtnProxyTest.IsEnabled Then Return
         Dim Host As String = If(TextProxyHost.Text, "").Trim
         Dim Port As Integer
-        If Not Integer.TryParse(If(TextProxyPort.Text, "").Trim, Port) OrElse Port <= 0 Then
+        If Not Integer.TryParse(If(TextProxyPort.Text, "").Trim, Port) OrElse Not ModUltra.IsValidProxy(Host, Port) Then
             Hint("先填好地址和端口再测试", HintType.Red)
             Return
         End If
+        BtnProxyTest.IsEnabled = False
         LabProxyTip.Text = "正在通过代理测试……"
         RunInNewThread(Sub()
                            Dim R1 As String = ModUltra.TestProxy(Host, Port, "https://www.google.com/generate_204", 10000)
                            Dim R2 As String = ModUltra.TestProxy(Host, Port, "https://console.curseforge.com/", 10000)
                            RunInUi(Sub()
                                        LabProxyTip.Text = $"Google：{R1}　|　CurseForge 控制台：{R2}"
-                                       If R1.StartsWithF("HTTP") Then
+                                       BtnProxyTest.IsEnabled = True
+                                       If R1 = "HTTP 204" OrElse R1 = "HTTP 200" Then
                                            Hint("代理可用，Google 能通！现在可以去申请 Key 了", HintType.Green)
                                        Else
                                            Hint("代理没通，检查地址端口或代理软件是否在运行", HintType.Red)
@@ -731,7 +695,7 @@ Public Class PageUltra
                 LabProxyState.Text = $"当前状态：已启用 → {ModUltra.UltraProxyHost}:{ModUltra.UltraProxyPort}"
                 LabProxyState.SetValue(TextBlock.ForegroundProperty, New SolidColorBrush(Color.FromRgb(46, 160, 96)))
             Else
-                LabProxyState.Text = "当前状态：未启用（直连）"
+                LabProxyState.Text = "当前状态：未启用（系统默认）"
                 LabProxyState.SetValue(TextBlock.ForegroundProperty, TextBrush)
             End If
             TextProxyHost.Text = ModUltra.UltraProxyHost
@@ -746,32 +710,32 @@ Public Class PageUltra
 #End Region
 #Region "网络诊断"
 
-    Private Sub BtnNetCheck_Click(sender As Object, e As RoutedEventArgs) Handles BtnNetCheck.Click
+    Private Async Sub BtnNetCheck_Click(sender As Object, e As RoutedEventArgs) Handles BtnNetCheck.Click
+        If Not BtnNetCheck.IsEnabled Then Return
+        BtnNetCheck.IsEnabled = False
         LabCfState.Text = "CurseForge API：检测中……"
         LabMdState.Text = "Modrinth API：检测中……"
         LabLauncherState.Text = "启动器源（Mojang）：检测中……"
         LabMirrorState.Text = "镜像源（BMCLAPI）：检测中……"
-        RunInNewThread(Sub()
-                           Dim cf As String = ProbeEndpoint("https://api.curseforge.com/v1/games?pageSize=1")
-                           Dim md As String = ProbeEndpoint("https://api.modrinth.com/v2/search?limit=1")
-                           Dim lm As String = ProbeEndpoint("https://launchermeta.mojang.com/mc/game/version_manifest.json")
-                           Dim mm As String = ProbeEndpoint("https://bmclapi2.bangbang93.com/mc/game/version_manifest.json")
-                           RunInUi(Sub()
-                                       LabCfState.Text = "CurseForge API：" & cf
-                                       LabMdState.Text = "Modrinth API：" & md
-                                       LabLauncherState.Text = "启动器源（Mojang）：" & lm
-                                       LabMirrorState.Text = "镜像源（BMCLAPI）：" & mm
-                                       If cf.StartsWithF("不可达") AndAlso Not String.IsNullOrWhiteSpace(CurseForgeAPIKey) Then
-                                           Hint("CurseForge 网络不通，Key 再对也用不了；建议先修网络或改用 Modrinth 源", HintType.Red)
-                                       End If
-                                   End Sub)
-                       End Sub, "Ultra Net Check")
+        Try
+            Dim Urls = {"https://api.curseforge.com/v1/games?pageSize=1", "https://api.modrinth.com/v2/search?limit=1", "https://launchermeta.mojang.com/mc/game/version_manifest.json", "https://bmclapi2.bangbang93.com/mc/game/version_manifest.json"}
+            Dim Results = Await System.Threading.Tasks.Task.WhenAll(Urls.Select(Function(url) System.Threading.Tasks.Task.Run(Function() ProbeEndpoint(url))))
+            LabCfState.Text = "CurseForge API：" & Results(0)
+            LabMdState.Text = "Modrinth API：" & Results(1)
+            LabLauncherState.Text = "启动器源（Mojang）：" & Results(2)
+            LabMirrorState.Text = "镜像源（BMCLAPI）：" & Results(3)
+        Catch ex As Exception
+            Logger.Warn(ex, "网络诊断失败")
+            LabCfState.Text = "检测未完成，请重试。"
+        Finally
+            BtnNetCheck.IsEnabled = True
+        End Try
     End Sub
 
     Private Function ProbeEndpoint(url As String) As String
         Try
             NetRequestByLoader(url, 12000, True)
-            Return "可达（已授权）"
+            Return "可达（请求成功）"
         Catch ex As Exception
             Dim msg As String = If(ex.Message, "")
             Dim inner As Exception = ex.InnerException
@@ -804,6 +768,14 @@ Public Class PageUltra
     End Sub
 
     Private Sub AnimateHero()
+        If Not UltraMotion.Enabled Then
+            For Each El As FrameworkElement In {PanEmblem, LabHeroTitle, LabHeroSub, LabHeroHint, BadgeGrade}
+                El.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                El.Opacity = 1
+                El.RenderTransform = Transform.Identity
+            Next
+            Return
+        End If
         Try
             ' 徽章：缩放 + 微旋转 + 淡入
             Dim St As New ScaleTransform(0.72, 0.72) With {.CenterX = 80, .CenterY = 80}
@@ -843,6 +815,14 @@ Public Class PageUltra
     End Sub
 
     Private Sub AnimateStats()
+        If Not UltraMotion.Enabled Then
+            For Each Cell In StatCells
+                Cell.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                Cell.Opacity = 1
+                Cell.RenderTransform = Transform.Identity
+            Next
+            Return
+        End If
         Try
             For i As Integer = 0 To StatCells.Count - 1
                 Dim Cell = StatCells(i)
@@ -856,9 +836,18 @@ Public Class PageUltra
         End Try
     End Sub
 
+    Private Sub PageUltra_Unloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        RefreshGeneration += 1
+        If HaloEl IsNot Nothing Then HaloEl.RenderTransform = Transform.Identity
+    End Sub
+
     Private Sub AnimateHalo()
         Try
             If HaloEl Is Nothing Then Return
+            If Not UltraMotion.Enabled Then
+                HaloEl.RenderTransform = Transform.Identity
+                Return
+            End If
             Dim St As New ScaleTransform(1, 1) With {.CenterX = R * 0.95, .CenterY = R * 0.95}
             HaloEl.RenderTransform = St
             Dim Pulse As New DoubleAnimation(1, 1.06, TimeSpan.FromMilliseconds(2400)) With {
@@ -928,8 +917,53 @@ Public Class PageUltra
 #End Region
 #Region "主题"
 
+    Private Sub MotionPresetChanged(sender As Object, e As SelectionChangedEventArgs)
+        If Not IsLoaded OrElse ComboMotionPreset.SelectedIndex < 0 Then Return
+        Settings.Set("UltraMotionPreset", ComboMotionPreset.SelectedIndex)
+        UltraMotionCatalog.Play(MotionPreview, ComboMotionPreset.SelectedIndex)
+    End Sub
+
+    Private Sub ReducedMotionChanged(sender As Object, e As RoutedEventArgs)
+        If Not IsLoaded Then Return
+        Settings.Set("UltraReducedMotion", CheckReducedMotion.IsChecked.GetValueOrDefault())
+        If UltraMotion.ReducedMotion Then
+            UltraMotionCatalog.Play(MotionPreview, 0)
+            AnimateHero()
+            AnimateStats()
+            AnimateRadar()
+        End If
+    End Sub
+
     Private Sub UpdateThemeState()
         Try
+            CheckReducedMotion.IsChecked = Settings.Get(Of Boolean)("UltraReducedMotion")
+            If ComboMotionPreset.Items.Count = 0 Then
+                For i = 0 To UltraMotionCatalog.Count - 1
+                    ComboMotionPreset.Items.Add(UltraMotionCatalog.PresetName(i))
+                Next
+                ComboMotionPreset.SelectedIndex = Math.Max(0, Math.Min(UltraMotionCatalog.Count - 1, Settings.Get(Of Integer)("UltraMotionPreset")))
+            End If
+            If PanThemePalette.Children.Count = 0 Then
+                For Each Preset In UltraThemeCatalog.Presets.Skip(4)
+                    Dim Key = Preset.Key
+                    Dim Button As New MyButton With {.Text = Preset.Name, .Width = 92, .Height = 32, .Margin = New Thickness(0, 0, 8, 8), .ToolTip = Preset.Name & " · H" & Preset.Hue, .Tag = Key}
+                    AddHandler Button.Click, Sub(sender, e) SetTheme(Key)
+                    Dim Swatch As New Border With {.Width = 92, .Height = 4, .CornerRadius = New CornerRadius(2), .Background = New SolidColorBrush(CType(New MyColor().FromHSL2(Preset.Hue, Preset.Saturation, 48), Color)), .Margin = New Thickness(0, 0, 8, 5)}
+                    Dim Tile As New StackPanel
+                    Tile.Children.Add(Swatch)
+                    Tile.Children.Add(Button)
+                    PanThemePalette.Children.Add(Tile)
+                Next
+            End If
+            For Each Tile As StackPanel In PanThemePalette.Children
+                Dim Button = DirectCast(Tile.Children(1), MyButton)
+                Button.ColorType = If(CStr(Button.Tag) = ModUltraTheme.CurrentTheme, MyButton.ColorState.Highlight, MyButton.ColorState.Normal)
+            Next
+            Dim Defaults = {BtnThemeDefault, BtnThemeCool, BtnThemeWarm, BtnThemeMono}
+            Dim Keys = {"default", "cool", "warm", "mono"}
+            For i = 0 To Defaults.Length - 1
+                Defaults(i).ColorType = If(Keys(i) = ModUltraTheme.CurrentTheme, MyButton.ColorState.Highlight, MyButton.ColorState.Normal)
+            Next
             LabThemeState.Text = "当前主题：" & ModUltraTheme.ThemeName(ModUltraTheme.CurrentTheme)
         Catch ex As Exception
             Logger.Warn(ex, "读取主题状态失败")
@@ -938,10 +972,15 @@ Public Class PageUltra
 
     Private Sub SetTheme(Key As String)
         ModUltraTheme.ApplyTheme(Key)
-        ModUltraTheme.Save()
+        Dim Saved As Boolean = ModUltraTheme.Save()
         UpdateThemeState()
         UpdatePerfState()
-        Hint("主题已切换：" & ModUltraTheme.ThemeName(Key), HintType.Green)
+        Refresh()
+        If Saved Then
+            Hint("主题已保存：" & ModUltraTheme.ThemeName(Key), HintType.Green)
+        Else
+            Hint("主题已预览，但保存失败；请检查启动器目录权限。", HintType.Red)
+        End If
     End Sub
 
     Private Sub BtnThemeDefault_Click(sender As Object, e As RoutedEventArgs) Handles BtnThemeDefault.Click
