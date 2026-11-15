@@ -26,7 +26,11 @@
 
 </div>
 
-![顶栏玻璃 Dock · 滑块盖到哪里，哪一段文字才变色](docs/screenshots/screenshot-06-dock-cover.png)
+![1.1 导航控件渲染](docs/screenshots/v1.1/navigation.png)
+
+**1.1.0 Preview** · [详细更新说明](docs/RELEASE-1.1.0.md) · [下载预览版](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v1.1.0-preview.1)
+
+160套全局配色、120个动效组合、内嵌中文字体与核心服务重构。预览版尚未完成全部业务及视觉验收。
 
 ---
 
@@ -42,7 +46,19 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 - **字体**：内嵌 Noto Sans CJK SC，许可随程序分发
 - **更新服务**：启动及每 10 分钟查询正式 Release，支持稍后提醒和跳过版本；确认后打开官方发布页
 
-## 截图
+## 1.1 界面预览
+
+本节是新版真实WPF控件离屏渲染，使用编译资源；不是联网业务操作截图。
+
+![外观工作室：160套配色与动效](docs/screenshots/v1.1/appearance-studio.png)
+
+| 默认主页卡片 | 资源搜索布局 |
+|---|---|
+| ![主页](docs/screenshots/v1.1/home-card.png) | ![搜索](docs/screenshots/v1.1/resource-search.png) |
+
+![150%字体渲染样张](docs/screenshots/v1.1/typography-150.png)
+
+## 1.0 历史截图（不代表新版外观）
 
 | 启动页 | 下载页 |
 |---|---|
@@ -63,7 +79,7 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 | 能力 | 说明 |
 |---|---|
 | 玻璃胶囊 | 顶栏内嵌半透明玻璃长条，圆角胶囊，带描边、顶部高光与冷色投影 |
-| 三层滑块 | 渐变底 + 顶部高光 + 细描边 + 冷色投影，能透出底色 |
+| 轻半透明滑块 | 双段浅色表面 + 细描边 + 轻阴影，不再叠加亮白高光条 |
 | 逐像素覆盖高亮 | 滑块盖住哪一段文字/图标，哪一段才变深色；不是整项提前变色 |
 | 点击切换 | 点任意项切到对应页面 |
 | 拖动跟手 | 按住滑块左右拖动，滑块中心跟随鼠标 |
