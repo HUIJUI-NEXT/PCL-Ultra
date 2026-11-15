@@ -34,6 +34,14 @@ try {
         if (-not $preview.RenderTransform) { throw "Missing transform: $i" }
         if ([string]::IsNullOrWhiteSpace([PCL.UltraMotionCatalog]::PresetName($i))) { throw "Missing label: $i" }
     }
+    [PCL.UltraMotionCatalog]::Play($preview,60,0)
+    $frame=[Windows.Threading.DispatcherFrame]::new()
+    $timer=[Windows.Threading.DispatcherTimer]::new()
+    $timer.Interval=[TimeSpan]::FromMilliseconds(750)
+    $timer.add_Tick({ $timer.Stop(); $frame.Continue=$false })
+    $timer.Start()
+    [Windows.Threading.Dispatcher]::PushFrame($frame)
+    if (-not $preview.RenderTransform.Value.IsIdentity -or $preview.HasAnimatedProperties) { throw 'Completed motion retained transform or animation clock' }
     [PCL.UltraMotion]::ReducedMotion=$true
     [PCL.UltraMotionCatalog]::Play($preview,0,0)
     if ($preview.Opacity -ne 1 -or $preview.HasAnimatedProperties) { throw 'Reduced-motion reset left animation attached' }

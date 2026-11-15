@@ -38,6 +38,14 @@ Public Module UltraMotionCatalog
         Fade.KeyFrames.Add(New DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)))
         Fade.KeyFrames.Add(New DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DelayMs))))
         Fade.KeyFrames.Add(New EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DelayMs) + Duration)) With {.EasingFunction = UltraMotion.EaseOut()})
+        AddHandler Fade.Completed,
+            Sub(sender, e)
+                '只清理这一轮仍持有的变换；旧动画回调不能覆盖新入场或退出动画。
+                If Not Object.ReferenceEquals(Target.RenderTransform, Group) Then Return
+                Target.RenderTransform = Transform.Identity
+                Target.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                Target.Opacity = 1
+            End Sub
         Target.BeginAnimation(UIElement.OpacityProperty, Fade)
         Select Case Style
             Case 1 : Animate(Move, TranslateTransform.YProperty, 12, 0)
