@@ -22,7 +22,7 @@ Public Class UltraDock
     Private ReadOnly CanvasHost As Canvas
     Private ReadOnly Thumb As Border
     Private ReadOnly ItemList As New List(Of ItemVisual)
-    Private ReadOnly SelectedBrush As Brush = New SolidColorBrush(Color.FromRgb(&H17, &H3F, &H6E))
+    Private ReadOnly SelectedBrush As Brush = New SolidColorBrush(Color.FromRgb(31, 38, 48))
     Private ReadOnly NormalBrush As Brush = New SolidColorBrush(Color.FromArgb(&HEE, 255, 255, 255))
     Private ReadOnly HoverFill As Brush = New SolidColorBrush(Color.FromArgb(&H1C, 255, 255, 255))
     Private _Selected As Integer = 0
@@ -65,7 +65,7 @@ Public Class UltraDock
         CanvasHost = New Canvas With {.Height = DockHeight - 2, .IsHitTestVisible = False}
         Child = CanvasHost
 
-        ' 滑块：多层玻璃（底色渐变 + 顶部高光 + 细描边 + 冷色投影）
+        ' 滑块：低反差半透明表面，细描边和轻阴影，不叠加亮白高光条。
         Dim ThumbFill As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
         ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(198, 255, 255, 255), 0))
         ThumbFill.GradientStops.Add(New GradientStop(Color.FromArgb(170, 248, 251, 255), 1))

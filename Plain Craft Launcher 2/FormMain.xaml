@@ -7,6 +7,8 @@
     AllowDrop="True" Topmost="True" Title="PCL Ultra　" AllowsTransparency="True" MinHeight="470" MinWidth="810" 
     ScrollViewer.VerticalScrollBarVisibility="Disabled" Icon="/PCL Ultra;component/Images/UltraIcon.ico" WindowStyle="None" 
     ResizeMode="CanMinimize" Background="{x:Null}" d:DesignWidth="870" d:DesignHeight="520" Width="850" Height="500" 
+    TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale"
+    UseLayoutRounding="True" SnapsToDevicePixels="True"
     RenderTransformOrigin="0.5,0.5">
     <Window.TaskbarItemInfo>
         <TaskbarItemInfo ThumbnailClipMargin="{Binding Margin, ElementName=PanForm}" />

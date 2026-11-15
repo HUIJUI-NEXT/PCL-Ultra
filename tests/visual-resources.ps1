@@ -4,8 +4,9 @@ if (-not $Root) { $Root=Split-Path -Parent $PSScriptRoot }
 Add-Type -AssemblyName PresentationFramework
 [Reflection.Assembly]::LoadFrom((Join-Path $Root 'Plain Craft Launcher 2\bin\PCL Ultra.exe')) | Out-Null
 $themes=[PCL.UltraThemeCatalog]::Presets
-if ($themes.Count -ne 52) { throw 'Expected 52 themes' }
+if ($themes.Count -ne 160) { throw 'Expected 160 themes' }
 if (($themes | Group-Object Key | Where-Object Count -gt 1).Count) { throw 'Duplicate theme keys' }
+if (($themes | Group-Object { "$($_.Hue):$($_.Saturation)" } | Where-Object Count -gt 1).Count) { throw 'Duplicate theme color values' }
 foreach($t in $themes) { if ($t.Hue -lt 0 -or $t.Hue -gt 360 -or $t.Saturation -lt 0 -or $t.Saturation -gt 100) { throw 'Invalid theme color' } }
 $packBase=[Windows.Navigation.BaseUriHelper]::GetBaseUri([Windows.Controls.Border]::new())
 $font=[Windows.Media.FontFamily]::new([Uri]::new('pack://application:,,,/'), '/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC')
@@ -37,4 +38,4 @@ try {
     [PCL.UltraMotionCatalog]::Play($preview,0,0)
     if ($preview.Opacity -ne 1 -or $preview.HasAnimatedProperties) { throw 'Reduced-motion reset left animation attached' }
 } finally { $window.Close() }
-Write-Output 'PASS: 52 themes, embedded CJK glyphs, creation of all 120 motion presets, reduced-motion reset'
+Write-Output 'PASS: 160 themes, embedded CJK glyphs, creation of all 120 motion presets, reduced-motion reset'

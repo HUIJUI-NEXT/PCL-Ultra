@@ -11,6 +11,11 @@ $asm=[Reflection.Assembly]::LoadFrom((Join-Path $bin 'PCL Ultra.exe'))
 $app=[Activator]::CreateInstance($asm.GetType('PCL.Application'),$true)
 $app.InitializeComponent()
 [PCL.UltraMotion]::ReducedMotion=$true
+$sample=[Windows.Controls.TextBlock]::new()
+$sample.Style=$app.Resources[[Windows.Controls.TextBlock]]
+if ([Windows.Media.TextOptions]::GetTextFormattingMode($sample).ToString() -ne 'Display') { throw 'Text formatting style not applied' }
+if ([Windows.Media.TextOptions]::GetTextRenderingMode($sample).ToString() -ne 'Grayscale') { throw 'Text antialiasing style not applied' }
+if (-not $sample.UseLayoutRounding -or -not $sample.SnapsToDevicePixels) { throw 'Text pixel alignment not applied' }
 foreach($preset in [PCL.UltraThemeCatalog]::Presets) {
     [PCL.ModUltraTheme]::ApplyTheme($preset.Key)
     if ([PCL.ModUltraTheme]::CurrentTheme -ne $preset.Key) { throw 'Theme key not applied' }
@@ -71,7 +76,7 @@ foreach($pageName in @('PageUltra','PageOtherAbout','PageSetupUI','PageSetupLaun
     if ($pageName -eq 'PageUltra') {
         $page.GetType().GetMethod('UpdateThemeState',$flags).Invoke($page,@()) | Out-Null
         $palette=$page.FindName('PanThemePalette')
-        if ($palette.Children.Count -ne 48) { throw 'Theme palette controls missing' }
+        if ($palette.Children.Count -ne 156) { throw 'Theme palette controls missing' }
         $motion=$page.FindName('ComboMotionPreset')
         if ($motion.Items.Count -ne 120) { throw 'Motion selector controls missing' }
     }

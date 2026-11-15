@@ -23,6 +23,15 @@ Public Module UltraThemeCatalog
         For i = 0 To Names.Length - 1
             Result.Add(New UltraThemePreset("palette-" & (i + 1).ToString("00"), Names(i), Hues(i), If(i >= 42, 22, 62)))
         Next
+        '保留前52套的键和值；新增36色相×3档饱和度，共160套全局强调配色。
+        Dim Families = {"红", "朱", "橘", "杏", "金", "黄", "柠", "芽", "叶", "竹", "苔", "林", "翠", "玉", "薄荷", "松", "青", "湖", "碧", "冰", "天", "海", "蓝", "钴", "靛", "鸢", "藤", "紫", "兰", "葡", "莓", "品红", "蔷", "玫", "樱", "胭"}
+        Dim Levels = {32, 48, 76}
+        Dim LevelNames = {"雾", "柔", "澄"}
+        For family = 0 To Families.Length - 1
+            For level = 0 To Levels.Length - 1
+                Result.Add(New UltraThemePreset("spectrum-" & family.ToString("00") & "-" & level, LevelNames(level) & Families(family), family * 10, Levels(level)))
+            Next
+        Next
         Return Result
     End Function
     Public Function Find(Key As String) As UltraThemePreset

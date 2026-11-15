@@ -70,14 +70,18 @@
                         <local:MyButton x:Name="BtnThemeWarm" Text="暖橙" MinWidth="100" Margin="0,0,8,8" />
                         <local:MyButton x:Name="BtnThemeMono" Text="中性" MinWidth="100" Margin="0,0,8,8" />
                     </WrapPanel>
-                    <Expander Header="展开全部 52 套配色" Margin="0,8,0,0"><WrapPanel x:Name="PanThemePalette" Margin="0,12,0,0" /></Expander>
+                    <Expander Header="浏览 160 套全局配色" Margin="0,8,0,0">
+                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <WrapPanel x:Name="PanThemePalette" Margin="0,12,8,0" />
+                        </ScrollViewer>
+                    </Expander>
                     <TextBlock Text="动效工作室 · 12 种运动方式 × 10 档节奏" Margin="0,16,0,6" />
                     <local:MyComboBox x:Name="ComboMotionPreset" MinWidth="220" HorizontalAlignment="Left" SelectionChanged="MotionPresetChanged" />
                     <Border x:Name="MotionPreview" Background="{DynamicResource ColorBrush7}" CornerRadius="10" Padding="16" Margin="0,10,0,0">
                         <TextBlock Text="动画预览 · 切换预设即可播放" Foreground="{DynamicResource ColorBrush1}" />
                     </Border>
                     <CheckBox x:Name="CheckReducedMotion" Content="减少动画（保留即时状态反馈）" Margin="0,12,0,0" Checked="ReducedMotionChanged" Unchecked="ReducedMotionChanged" />
-                    <TextBlock Text="52 套强调色与浅色底纹，点击即预览并保存；所有页面共用同一套语义色阶。" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <TextBlock Text="160 套全局强调色与浅色底纹，点击即预览并保存；所有页面共用同一套语义色阶。" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </local:MyCard>
 
