@@ -184,6 +184,16 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 - [繁體中文](README.zh-TW.md)
 - [Русский](README.ru.md)
 
+## 项目团队
+
+| 角色 | 成员 |
+|---|---|
+| 作者 / 项目负责人 | [Huijui12325](https://github.com/Huijui12325) |
+| 副作者 / 联合维护者 | [Yuyan9178345](https://github.com/Yuyan9178345) |
+| 所属组织 | [HuiJui-forge](https://github.com/HuiJui-forge) |
+
+[团队职责说明](MAINTAINERS.md)。以上为 PCL Ultra 分支的团队角色；上游作者及许可声明保持不变。
+
 ## 来源与授权
 
 - 上游：[Meloong-Git/PCL](https://github.com/Meloong-Git/PCL)（含 [LICENCE](LICENCE)）
