@@ -380,6 +380,10 @@ Public Class UltraDock
             Return
         End If
         Dim Tf = CType(Thumb.RenderTransform, TranslateTransform)
+        If Not UltraMotion.Enabled Then
+            MoveThumb(False)
+            Return
+        End If
         Dim Tx As Double = Tf.X
         Dim Tw As Double = Thumb.Width
         If Double.IsNaN(_LastTx) OrElse Math.Abs(Tx - _LastTx) >= 0.01 OrElse Math.Abs(Tw - _LastTw) >= 0.01 Then

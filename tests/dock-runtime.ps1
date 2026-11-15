@@ -31,6 +31,10 @@ $window.Width=700; $window.Height=90; $window.Content=$dock
 try {
     $window.Show()
     $dock.SelectItem(0,$false)
+    [PCL.UltraMotion]::ReducedMotion=$true
+    $dock.GetType().GetMethod('OnRendering',$flags).Invoke($dock,@($null,[EventArgs]::Empty)) | Out-Null
+    if ($thumb.RenderTransform.HasAnimatedProperties -or $thumb.HasAnimatedProperties) { throw 'Reduced motion did not stop active dock transition' }
+    [PCL.UltraMotion]::ReducedMotion=$false
     $window.Content=$null
     $dock.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::UnloadedEvent))
     $attached=$dock.GetType().GetField('_RenderingAttached',$flags).GetValue($dock)
