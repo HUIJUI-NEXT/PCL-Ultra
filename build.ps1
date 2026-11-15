@@ -17,6 +17,7 @@ try {
             & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root "tests\$test") -Root $root
             if ($LASTEXITCODE -ne 0) { throw "Runtime test failed: $test" }
         }
+        & "$root\tests\settings-persistence.ps1" -Root $root
     }
     $bin = Join-Path $root 'Plain Craft Launcher 2\bin'
     $exe = Join-Path $bin 'PCL Ultra.exe'
