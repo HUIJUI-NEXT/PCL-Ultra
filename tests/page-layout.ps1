@@ -19,6 +19,11 @@ if (-not $sample.UseLayoutRounding -or -not $sample.SnapsToDevicePixels) { throw
 foreach($preset in [PCL.UltraThemeCatalog]::Presets) {
     [PCL.ModUltraTheme]::ApplyTheme($preset.Key)
     if ([PCL.ModUltraTheme]::CurrentTheme -ne $preset.Key) { throw 'Theme key not applied' }
+    foreach($lightness in @(48,54)) {
+        $color=[PCL.UltraContrast]::TitleColor($preset.Hue,$preset.Saturation,$lightness)
+        $overlay=[Windows.Media.Color]::FromRgb([byte][Math]::Round($color.R*231.0/255+24),[byte][Math]::Round($color.G*231.0/255+24),[byte][Math]::Round($color.B*231.0/255+24))
+        if ([PCL.UltraContrast]::WhiteRatio($overlay) -lt 5.0) { throw 'Title bar contrast below threshold' }
+    }
     foreach($key in @('ColorBrush1','ColorBrush3','ColorBrush7','ColorObject4')) {
         if (-not $app.Resources.Contains($key)) { throw "Missing theme resource: $key" }
     }
