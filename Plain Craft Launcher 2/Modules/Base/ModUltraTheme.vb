@@ -22,7 +22,7 @@ Public Module ModUltraTheme
         Try
             If File.Exists(CfgPath) Then
                 Dim J = UltraJsonStore.ReadObject(CfgPath)
-                If J IsNot Nothing AndAlso J("Theme") IsNot Nothing Then CurrentTheme = J("Theme").ToString.ToLower
+                If J IsNot Nothing AndAlso J("Theme") IsNot Nothing Then CurrentTheme = J("Theme").ToString.ToLowerInvariant()
             End If
         Catch ex As Exception
             Logger.Warn(ex, "读取主题配置失败")
@@ -60,6 +60,7 @@ Public Module ModUltraTheme
 
     Public Sub ApplyTheme(Key As String)
         Try
+            Key = If(Key, "default").Trim().ToLowerInvariant()
             If Not Palettes.ContainsKey(Key) Then Key = "default"
             CurrentTheme = Key
             Dim P = Palettes(Key)

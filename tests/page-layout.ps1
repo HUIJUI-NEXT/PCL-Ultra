@@ -85,13 +85,45 @@ foreach($pageName in @('PageUltra','PageOtherAbout','PageSetupUI','PageSetupLaun
         $versionBox.Text='all'
         $page.GetType().GetMethod('UpdateSearchLoaderVisibility',$flags).Invoke($page,@()) | Out-Null
         if ([Windows.Controls.Grid]::GetColumnSpan($versionBox) -ne 5) { throw 'Version field did not reclaim full row' }
+        $search=$page.FindName('TextSearchName')
+        $source=$page.FindName('ComboSearchSource')
+        foreach($w in @($search,$source,$versionBox)) {
+            $w.Measure([Windows.Size]::new(220,100)); if ([double]::IsNaN($w.DesiredSize.Width)) { throw 'Search control invalid size' }
+        }
     }
     foreach($width in @(560,900)) {
         $page.Measure([Windows.Size]::new($width,700))
         $page.Arrange([Windows.Rect]::new(0,0,$width,700))
         if ([double]::IsNaN($page.DesiredSize.Width)) { throw "Invalid layout: $pageName" }
+        $page.UpdateLayout()
+        $namesToCheck=@()
+        if ($pageName -eq 'PageUltra') { $namesToCheck=@('CardTheme','ComboMotionPreset','MotionPreview') }
+        if ($pageName -eq 'PageResource') { $namesToCheck=@('TextSearchName','TextSearchVersion','ComboSearchSource','ComboSearchTag','BtnSearchRun') }
+        foreach($controlName in $namesToCheck) {
+            $control=$page.FindName($controlName)
+            if ($control.Visibility -ne [Windows.Visibility]::Visible) { continue }
+            if ($control.ActualWidth -le 0) { throw "Unmeasured control: $pageName/$controlName at width $width" }
+            $bounds=$control.TransformToAncestor($page).TransformBounds([Windows.Rect]::new(0,0,$control.ActualWidth,$control.ActualHeight))
+            if ($bounds.Left -lt -1 -or $bounds.Right -gt ($width+1)) { throw "Horizontal clipping: $pageName/$controlName at width $width ($bounds)" }
+        }
     }
     Write-Output ('Layout loaded: '+$pageName)
 }
 Write-Output 'PASS: compiled resources, home narrow layout, task failure/retry and sixteen page constructors/layouts'
+foreach($dialogName in @('MyMsgText','MyMsgInput','MyMsgSelect')) {
+    $converter=New-Object PCL.ModMain+MyMsgBoxConverter
+    $converter.Title='Dialog layout test'; $converter.Text='Readable body text for dialog regression.'
+    $converter.Button1='Continue'; $converter.Button2='Cancel'
+    if ($dialogName -eq 'MyMsgSelect') { $converter.Content=@() } else { $converter.Content='' }
+    $constructor=$asm.GetType('PCL.'+$dialogName).GetConstructors()[0]
+    $arguments=New-Object object[] 1
+    $arguments[0]=$converter.PSObject.BaseObject
+    $dialog=$constructor.Invoke($arguments)
+    $dialog.Measure([Windows.Size]::new(760,600))
+    $dialog.Arrange([Windows.Rect]::new(0,0,$dialog.DesiredSize.Width,$dialog.DesiredSize.Height))
+    $border=$dialog.FindName('PanBorder')
+    if ($border.CornerRadius.TopLeft -ne 14) { throw "Dialog surface not updated: $dialogName" }
+    if ($dialog.FindName('LabTitle').Text -ne $converter.Title) { throw "Dialog initialization incomplete: $dialogName" }
+}
+Write-Output 'PASS: text, input and selection dialog construction and surface layout'
 $app.Shutdown()
