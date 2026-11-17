@@ -28,9 +28,19 @@
 
 ![1.1 导航控件渲染](docs/screenshots/v1.1/navigation.png)
 
-**1.1.0 Preview** · [详细更新说明](docs/RELEASE-1.1.0.md) · [下载预览版](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v1.1.0-preview.1)
+**2.0.0** · [详细更新说明](docs/RELEASE-2.0.0.md) · [下载正式版](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v2.0.0) · [使用说明](docs/QUICKSTART-2.0.md)
 
-160套全局配色、120个动效组合、内嵌中文字体与核心服务重构。预览版尚未完成全部业务及视觉验收。
+PNG/JPG/GIF/MP4壁纸、卡片/侧栏/顶栏材质、自动保存外观、160配色搜索、120动效组合、Modrinth批量模组匹配与下载、诊断摘要及模组哈希清单。功能边界和未完整验收项见[验证范围](docs/VALIDATION-2.0.md)。
+
+## V2 界面
+
+图片为真实WPF控件离屏渲染，不是完整桌面操作截图。
+
+![动态壁纸与全局材质设置](docs/screenshots/v2/wallpaper-material.png)
+
+| 批量模组下载 | 可预览诊断摘要 |
+|---|---|
+| ![批量下载](docs/screenshots/v2/batch-mods.png) | ![诊断](docs/screenshots/v2/diagnostics.png) |
 
 ---
 
@@ -43,10 +53,12 @@ PCL Ultra 是 [PCL](https://github.com/Meloong-Git/PCL)（Plain Craft Launcher�
 - **新增 Ultra 面板**：主题、性能、代理、个性化背景、账号、网络体检、下载加速
 - **全局视觉重制**：卡片、列表、按钮、输入框、下拉框、滚动条
 - **外观工作室**：160 套全局浅色强调配色、120 个入场预设组合、减少动画选项
-- **字体**：内嵌 Noto Sans CJK SC，许可随程序分发
+- **壁纸材质**：PNG/JPG/GIF/MP4，卡片/侧栏/顶栏透明度，描边/阴影/圆角，自动保存与方案分享
+- **批量模组**：Modrinth精确匹配、required依赖预览、暂存哈希验证，不覆盖已有文件
+- **字体**：内嵌 Noto Sans CJK SC或系统UI可选，许可随程序分发
 - **更新服务**：启动及每 10 分钟查询正式 Release，支持稍后提醒和跳过版本；确认后打开官方发布页
 
-## 1.1 界面预览
+## 1.1 基础控件图集（历史版本）
 
 本节是新版真实WPF控件离屏渲染，使用编译资源；不是联网业务操作截图。
 

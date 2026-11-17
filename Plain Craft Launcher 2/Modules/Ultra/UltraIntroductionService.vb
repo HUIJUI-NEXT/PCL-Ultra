@@ -42,6 +42,9 @@ Public Module UltraIntroductionService
                 "• 下载任务：查看下载进度，调整下载源、并发与限速。" & vbCrLf &
                 "• Java 与启动设置：识别 Java，配置内存和游戏启动参数。" & vbCrLf &
                 "• Ultra 面板：查看环境信息，设置主题、代理和背景，运行网络检测。" & vbCrLf &
+                "• 动态壁纸：PNG/JPG/GIF/MP4，卡片、侧栏与顶栏透明度，外观自动保存。" & vbCrLf &
+                "• 批量模组：Modrinth项目清单匹配、必需依赖预览、下载哈希校验，不覆盖原有文件。" & vbCrLf &
+                "• 诊断与清单：预览环境摘要，导出模组文件哈希清单。" & vbCrLf &
                 "• 玻璃 Dock：点击或拖动顶部导航切换页面。" & vbCrLf & vbCrLf &
                 "更新检查：启动时及运行中每 10 分钟查询官方 GitHub 正式版；这是轮询，并非即时推送。" & vbCrLf &
                 "是否下载由你决定；启动器只打开官方发布页，不会自动安装。"

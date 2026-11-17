@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,14 @@ Not a reskin — recompiled and modified at the source level.
 <a href="https://github.com/Meloong-Git/PCL">Upstream PCL</a> · <a href="../../issues">Report a bug</a> · <a href="../../issues/new">Request a feature</a> · <a href="../../releases">Changelog</a>
 
 </div>
+
+## Version 2.0.0
+
+[Release and download](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v2.0.0) · [Detailed notes](docs/RELEASE-2.0.0.md)
+
+Local PNG/JPEG/GIF/MP4 wallpapers, persistent card/sidebar/title-bar opacity, material controls, embedded/system body fonts, portable appearance schemes, 160 searchable accent palettes, 120 entrance combinations, privacy-scoped diagnostics and hashed mod manifests. Modrinth batch downloads preview exact game/loader versions and required pinned dependencies, stage and verify hashes, then install without overwriting files.
+
+The interface remains mainly Chinese. Full dark mode, live desktop blur, all-page redesign and complete game/login validation are not included. Screens below are historical; [current V2 control renders](docs/screenshots/v2) and [validation boundaries](docs/VALIDATION-2.0.md) take precedence.
 
 ![Glass dock — the text only turns dark where the slider covers it](docs/screenshots/screenshot-06-dock-cover.png)
 

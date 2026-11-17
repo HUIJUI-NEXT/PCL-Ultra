@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,14 @@
 <a href="https://github.com/Meloong-Git/PCL">上流 PCL</a> · <a href="../../issues">不具合報告</a> · <a href="../../issues/new">機能要望</a> · <a href="../../releases">変更履歴</a>
 
 </div>
+
+## バージョン 2.0.0
+
+[リリース・ダウンロード](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v2.0.0) · [詳細](docs/RELEASE-2.0.0.md)
+
+PNG/JPEG/GIF/MP4のローカル壁紙、カード・サイドバー・タイトルバーの透明度、自動保存、フォント切替、外観設定の入出力を追加。160色の検索、120種類の動作組合せ、環境診断のプレビュー、Modファイルのハッシュ一覧にも対応します。Modrinthの一括取得はゲーム版・ローダー・必須依存を確認し、一覧確認後に一時保存とハッシュ検証を行います。既存ファイルは上書きしません。
+
+UIは主に中国語です。完全なダークモード、デスクトップ背景のリアルタイムぼかし、全画面再設計、全ログイン・ゲーム起動の検証は未完了です。以下の画像は旧版です。[V2描画画像](docs/screenshots/v2)と[検証範囲](docs/VALIDATION-2.0.md)をご覧ください。
 
 ![トップバーのガラス Dock — スライダーが覆った範囲だけ文字が濃くなる](docs/screenshots/screenshot-06-dock-cover.png)
 

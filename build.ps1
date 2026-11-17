@@ -39,8 +39,8 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $root 'LICENCE') -Destination $output
     Copy-Item -LiteralPath (Join-Path $root 'Plain Craft Launcher 2\Resources\Fonts\OFL.txt') -Destination (Join-Path $output 'FONT-LICENSE.txt')
-    Copy-Item -LiteralPath (Join-Path $root 'docs\QUICKSTART-1.1.md') -Destination (Join-Path $output '使用说明.md')
-    Copy-Item -LiteralPath (Join-Path $root 'docs\VISUAL-COVERAGE.md') -Destination (Join-Path $output '验证范围.md')
+    Copy-Item -LiteralPath (Join-Path $root 'docs\QUICKSTART-2.0.md') -Destination (Join-Path $output '使用说明.md')
+    Copy-Item -LiteralPath (Join-Path $root 'docs\VALIDATION-2.0.md') -Destination (Join-Path $output '验证范围.md')
     Get-ChildItem -LiteralPath $output -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { $_.Hash + '  ' + (Split-Path $_.Path -Leaf) } | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding UTF8
     Compress-Archive -Path (Join-Path $output '*') -DestinationPath ($output + '.zip')
     Write-Output ('PACKAGE=' + $output + '.zip')

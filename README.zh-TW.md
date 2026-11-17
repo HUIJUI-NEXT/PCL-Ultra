@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,14 @@
 <a href="https://github.com/Meloong-Git/PCL">上游 PCL</a> · <a href="../../issues">回報問題</a> · <a href="../../issues/new">功能建議</a> · <a href="../../releases">更新日誌</a>
 
 </div>
+
+## 版本 2.0.0
+
+[發行與下載](https://github.com/HuiJui-forge/PCL-Ultra/releases/tag/v2.0.0) · [詳細更新](docs/RELEASE-2.0.0.md)
+
+新增PNG/JPEG/GIF/MP4本機桌布、卡片/側欄/頂欄透明度、外觀自動儲存、字型切換與方案匯入匯出。提供160套強調配色搜尋、120個動效組合、診斷摘要預覽和模組雜湊清單。Modrinth批次下載會精確比對遊戲版本、載入器及必要依賴，先預覽、暫存和驗證雜湊，不覆蓋既有檔案。
+
+介面仍以簡體中文為主。完整深色模式、桌面即時模糊、全部頁面重排與完整登入/遊戲啟動驗收尚未完成。下方為歷史圖片，請以[V2控制項渲染圖](docs/screenshots/v2)與[驗證範圍](docs/VALIDATION-2.0.md)為準。
 
 ![頂欄玻璃 Dock · 滑塊蓋到哪裡，哪一段文字才變色](docs/screenshots/screenshot-06-dock-cover.png)
 
