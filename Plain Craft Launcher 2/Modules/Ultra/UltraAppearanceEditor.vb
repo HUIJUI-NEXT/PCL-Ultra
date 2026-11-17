@@ -1,0 +1,166 @@
+''' <summary>壁纸和卡片材质的统一设置面板。</summary>
+Public Class UltraAppearanceEditor
+    Inherits StackPanel
+    Private ReadOnly Wallpaper As New TextBlock With {.TextWrapping = TextWrapping.Wrap}
+    Private ReadOnly CardAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly ShadeAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly CardLabel As New TextBlock
+    Private ReadOnly ShadeLabel As New TextBlock
+    Private ReadOnly Fit As New ComboBox With {.MinWidth = 180, .HorizontalAlignment = HorizontalAlignment.Left}
+    Private ReadOnly Inactive As New CheckBox With {.Content = "窗口不活动时暂停动态壁纸"}
+    Private ReadOnly DuringGame As New CheckBox With {.Content = "游戏运行时暂停动态壁纸", .Margin = New Thickness(0, 8, 0, 0)}
+    Private ReadOnly Volume As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly VolumeLabel As New TextBlock With {.Margin = New Thickness(0, 12, 0, 4)}
+    Private ReadOnly Status As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 12, 0, 0)}
+    Private Draft As UltraAppearanceOptions
+    Private Loading As Boolean
+    Private StatusAttached As Boolean
+    Private ReadOnly PlaybackStatus As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 8, 0, 0)}
+
+    Private Sub RefreshPlaybackStatus(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() RefreshPlaybackStatus(sender, e)))
+            Return
+        End If
+        PlaybackStatus.Text = UltraWallpaperStatus.Message
+    End Sub
+
+    Private Sub AttachStatus(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not StatusAttached Then
+            AddHandler UltraWallpaperStatus.StatusChanged, AddressOf RefreshPlaybackStatus
+            StatusAttached = True
+        End If
+        RefreshPlaybackStatus(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub DetachStatus(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If Not StatusAttached Then Return
+        RemoveHandler UltraWallpaperStatus.StatusChanged, AddressOf RefreshPlaybackStatus
+        StatusAttached = False
+    End Sub
+
+    Public Sub New()
+        Margin = New Thickness(25, 45, 25, 25)
+        Children.Add(Wallpaper)
+        Dim Buttons As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 12)}
+        AddButton(Buttons, "选择壁纸", AddressOf ChooseWallpaper)
+        AddButton(Buttons, "清除壁纸", Sub()
+                                      If Draft Is Nothing Then LoadValues()
+                                      Draft.WallpaperPath = ""
+                                      SaveDraft()
+                                  End Sub)
+        AddButton(Buttons, "暂停 / 继续", Sub() UltraWallpaperStatus.ManuallyPaused = Not UltraWallpaperStatus.ManuallyPaused)
+        AddButton(Buttons, "恢复外观默认", AddressOf RestoreDefaults)
+        Children.Add(Buttons)
+        Children.Add(CardLabel)
+        Children.Add(CardAlpha)
+        Children.Add(ShadeLabel)
+        Children.Add(ShadeAlpha)
+        For Each Item In {"填充并裁切", "完整适应", "拉伸", "原始尺寸"}
+            Fit.Items.Add(Item)
+        Next
+        Children.Add(New TextBlock With {.Text = "壁纸布局", .Margin = New Thickness(0, 12, 0, 6)})
+        Children.Add(Fit)
+        Inactive.Margin = New Thickness(0, 12, 0, 0)
+        Children.Add(Inactive)
+        Children.Add(DuringGame)
+        Children.Add(VolumeLabel)
+        Children.Add(Volume)
+        AddHandler Volume.ValueChanged, Sub(sender, e) VolumeLabel.Text = "视频音量：" & CInt(Volume.Value) & "%（默认静音）"
+        Dim Apply As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 0)}
+        AddButton(Apply, "应用外观设置", AddressOf SaveDraft)
+        AddButton(Apply, "撤销未保存修改", Sub()
+                                             UltraAppearance.RevertPreview()
+                                             LoadValues()
+                                             Status.Text = "已恢复上次保存的外观。"
+                                         End Sub)
+        Children.Add(Apply)
+        Children.Add(Status)
+        Children.Add(PlaybackStatus)
+        AddHandler Loaded, Sub(sender, e) LoadValues()
+        AddHandler Unloaded, Sub(sender, e) UltraAppearance.RevertPreview()
+        AddHandler CardAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
+        AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
+        AddHandler Volume.ValueChanged, Sub(sender, e) PreviewDraft()
+        AddHandler Fit.SelectionChanged, Sub(sender, e) PreviewDraft()
+        AddHandler Inactive.Checked, Sub(sender, e) PreviewDraft()
+        AddHandler Inactive.Unchecked, Sub(sender, e) PreviewDraft()
+        AddHandler DuringGame.Checked, Sub(sender, e) PreviewDraft()
+        AddHandler DuringGame.Unchecked, Sub(sender, e) PreviewDraft()
+        AddHandler CardAlpha.ValueChanged, Sub(sender, e) CardLabel.Text = "卡片背景不透明度：" & CInt(CardAlpha.Value) & "%（文字不变淡）"
+        AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) ShadeLabel.Text = "壁纸暗色遮罩：" & CInt(ShadeAlpha.Value) & "%"
+    End Sub
+
+    Private Sub AddButton(Panel As Panel, Text As String, Action As Action)
+        Dim Button As New MyButton With {.Text = Text, .Height = 34, .MinWidth = 120, .Margin = New Thickness(0, 0, 8, 8)}
+        AddHandler Button.Click, Sub(sender, e) Action()
+        Panel.Children.Add(Button)
+    End Sub
+
+    Private Sub LoadValues()
+        Loading = True
+        Try
+            Draft = UltraAppearance.Current
+            Wallpaper.Text = If(String.IsNullOrWhiteSpace(Draft.WallpaperPath), "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
+            CardAlpha.Value = Draft.CardOpacity * 100
+            ShadeAlpha.Value = Draft.WallpaperShade * 100
+            CardLabel.Text = "卡片背景不透明度：" & CInt(CardAlpha.Value) & "%（文字不变淡）"
+            ShadeLabel.Text = "壁纸暗色遮罩：" & CInt(ShadeAlpha.Value) & "%"
+            Fit.SelectedIndex = Array.IndexOf({"UniformToFill", "Uniform", "Fill", "None"}, Draft.WallpaperFit)
+            Inactive.IsChecked = Draft.PauseWhenInactive
+            DuringGame.IsChecked = Draft.PauseDuringGame
+            Volume.Value = Draft.WallpaperVolume * 100
+            VolumeLabel.Text = "视频音量：" & CInt(Volume.Value) & "%（默认静音）"
+        Finally
+            Loading = False
+        End Try
+    End Sub
+
+    Private Sub ChooseWallpaper()
+        If Draft Is Nothing Then LoadValues()
+        Dim Dialog As New Microsoft.Win32.OpenFileDialog With {.Title = "选择本地壁纸", .Filter = "壁纸文件|*.png;*.jpg;*.jpeg;*.gif;*.mp4|图片和动图|*.png;*.jpg;*.jpeg;*.gif|MP4 视频|*.mp4", .CheckFileExists = True}
+        If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
+        Draft.WallpaperPath = Dialog.FileName
+        SaveDraft()
+    End Sub
+
+    Private Sub RestoreDefaults()
+        Try
+            UltraAppearance.Save(New UltraAppearanceOptions)
+            LoadValues()
+            Status.Text = "已恢复默认外观。"
+        Catch ex As Exception
+            Status.Text = "恢复失败：" & ex.Message
+        End Try
+    End Sub
+
+    Private Sub ReadControls()
+        Draft.CardOpacity = CardAlpha.Value / 100
+        Draft.WallpaperShade = ShadeAlpha.Value / 100
+        Draft.WallpaperFit = {"UniformToFill", "Uniform", "Fill", "None"}(Math.Max(0, Math.Min(3, Fit.SelectedIndex)))
+        Draft.PauseWhenInactive = Inactive.IsChecked.GetValueOrDefault(True)
+        Draft.PauseDuringGame = DuringGame.IsChecked.GetValueOrDefault(True)
+        Draft.WallpaperVolume = Volume.Value / 100
+    End Sub
+
+    Private Sub PreviewDraft()
+        If Loading OrElse Draft Is Nothing OrElse Not IsLoaded Then Return
+        ReadControls()
+        UltraAppearance.Preview(Draft)
+        Status.Text = "正在预览，点击应用保存；离开页面会撤销未保存修改。"
+    End Sub
+
+    Private Sub SaveDraft()
+        If Loading Then Return
+        If Draft Is Nothing Then LoadValues()
+        Try
+            ReadControls()
+            UltraAppearance.Save(Draft)
+            Wallpaper.Text = If(Draft.WallpaperPath = "", "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
+            Status.Text = "已保存。视频默认静音；MP4 是否可播放取决于系统解码器。"
+        Catch ex As Exception
+            Status.Text = "保存失败：" & ex.Message
+            Logger.Warn(ex, "保存外观设置失败")
+        End Try
+    End Sub
+End Class

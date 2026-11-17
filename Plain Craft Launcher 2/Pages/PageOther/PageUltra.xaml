@@ -61,6 +61,9 @@
                 </Grid>
             </local:MyCard>
 
+            <local:MyCard Margin="0,0,0,15" Title="壁纸与透明度">
+                <local:UltraAppearanceEditor />
+            </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="外观工作室 · 配色与动效" x:Name="CardTheme">
                 <StackPanel Margin="25,45,25,25">
                     <TextBlock x:Name="LabThemeState" Text="当前主题：默认蓝" FontSize="13" />
@@ -183,7 +186,7 @@
                     <TextBlock x:Name="LabProxyTip" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0" Opacity="0.72" />
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="个性化 · 自定义背景" x:Name="CardPersonal">
+            <local:MyCard Margin="0,0,0,15" Title="旧版图片库 · 兼容入口" x:Name="CardPersonal">
                 <StackPanel Margin="25,45,25,20">
                     <TextBlock x:Name="LabBackState" Text="当前背景：未设置" TextWrapping="Wrap" FontSize="13" />
                     <WrapPanel Margin="0,12,0,0">

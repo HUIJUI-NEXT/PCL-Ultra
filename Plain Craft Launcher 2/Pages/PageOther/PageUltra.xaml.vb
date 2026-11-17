@@ -1167,7 +1167,7 @@ Public Class PageUltra
                 LabBackState.Text = "当前背景：未设置"
                 LabBackState.SetValue(TextBlock.ForegroundProperty, TextBrush)
             End If
-            LabBackTip.Text = "背景图存放在 PCL\Pictures\，支持 png / jpg / webp / gif；透明度与模糊在「设置 → 界面」里调。"
+            LabBackTip.Text = "这是旧版静态图片库。动态 GIF、MP4 和卡片透明度请使用上方「壁纸与透明度」；V2 壁纸优先显示，清除后恢复旧图库。"
         Catch ex As Exception
             Logger.Warn(ex, "刷新背景状态失败")
         End Try

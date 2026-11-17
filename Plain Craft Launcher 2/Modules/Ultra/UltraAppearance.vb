@@ -1,0 +1,95 @@
+Imports System.Globalization
+Imports Newtonsoft.Json.Linq
+
+''' <summary>V2 外观设置；透明度仅用于表面，不影响文字及交互控件。</summary>
+Public NotInheritable Class UltraAppearanceOptions
+    Public Property WallpaperPath As String = ""
+    Public Property CardOpacity As Double = 0.94
+    Public Property WallpaperShade As Double = 0.25
+    Public Property WallpaperVolume As Double = 0
+    Public Property WallpaperFit As String = "UniformToFill"
+    Public Property PauseWhenInactive As Boolean = True
+    Public Property PauseDuringGame As Boolean = True
+
+    Public Function Copy() As UltraAppearanceOptions
+        Return DirectCast(MemberwiseClone(), UltraAppearanceOptions)
+    End Function
+End Class
+
+Public NotInheritable Class UltraAppearance
+    Private Shared ReadOnly Gate As New Object
+    Private Shared CurrentValue As New UltraAppearanceOptions
+    Private Shared Loaded As Boolean
+    Private Shared SavedValue As New UltraAppearanceOptions
+    Public Shared Event Changed As EventHandler
+
+    Public Shared ReadOnly Property Current As UltraAppearanceOptions
+        Get
+            EnsureLoaded()
+            SyncLock Gate
+                Return CurrentValue.Copy()
+            End SyncLock
+        End Get
+    End Property
+
+    Private Shared Function Unit(Value As Double, Fallback As Double) As Double
+        If Double.IsNaN(Value) OrElse Double.IsInfinity(Value) Then Return Fallback
+        Return Math.Max(0, Math.Min(1, Value))
+    End Function
+
+    Public Shared Function Normalize(Value As UltraAppearanceOptions) As UltraAppearanceOptions
+        If Value Is Nothing Then Throw New ArgumentNullException(NameOf(Value))
+        Dim Result = Value.Copy()
+        Result.WallpaperPath = If(Result.WallpaperPath, "").Trim()
+        Result.CardOpacity = Unit(Result.CardOpacity, 0.94)
+        Result.WallpaperShade = Unit(Result.WallpaperShade, 0.25)
+        Result.WallpaperVolume = Unit(Result.WallpaperVolume, 0)
+        If Not {"Uniform", "UniformToFill", "Fill", "None"}.Contains(Result.WallpaperFit) Then Result.WallpaperFit = "UniformToFill"
+        Return Result
+    End Function
+
+    Private Shared Sub EnsureLoaded()
+        SyncLock Gate
+            If Loaded Then Return
+            Try
+                Dim Json = UltraJsonStore.ReadObject(IO.Path.Combine(Paths.BaseThenName, "UltraAppearance.json"))
+                CurrentValue = Normalize(Json.ToObject(Of UltraAppearanceOptions)())
+            Catch ex As Exception
+                Logger.Warn(ex, "读取外观配置失败，使用默认外观")
+                CurrentValue = New UltraAppearanceOptions
+            End Try
+            SavedValue = CurrentValue.Copy()
+            Loaded = True
+        End SyncLock
+    End Sub
+
+    Public Shared Sub Preview(Value As UltraAppearanceOptions)
+        EnsureLoaded()
+        Dim NextValue = Normalize(Value)
+        SyncLock Gate
+            CurrentValue = NextValue
+        End SyncLock
+        RaiseEvent Changed(Nothing, EventArgs.Empty)
+    End Sub
+
+    Public Shared Sub RevertPreview()
+        EnsureLoaded()
+        SyncLock Gate
+            CurrentValue = SavedValue.Copy()
+        End SyncLock
+        RaiseEvent Changed(Nothing, EventArgs.Empty)
+    End Sub
+
+    Public Shared Sub Save(Value As UltraAppearanceOptions)
+        Dim NextValue = Normalize(Value)
+        SyncLock Gate
+            Dim Json = JObject.FromObject(NextValue)
+            Json("SchemaVersion") = 1
+            UltraJsonStore.WriteObject(IO.Path.Combine(Paths.BaseThenName, "UltraAppearance.json"), Json)
+            CurrentValue = NextValue
+            SavedValue = NextValue.Copy()
+            Loaded = True
+        End SyncLock
+        RaiseEvent Changed(Nothing, EventArgs.Empty)
+    End Sub
+End Class

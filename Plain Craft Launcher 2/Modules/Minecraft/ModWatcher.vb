@@ -4,6 +4,7 @@ Public Module ModWatcher
     Public McWatcherList As New List(Of Watcher)
     Private IsWatcherRunning As Boolean = False
     Public HasRunningMinecraft As Boolean = False
+    Public Event MinecraftRunningChanged As EventHandler
     Private Sub WatcherStateChanged()
         Dim IsRunning As Boolean = False
         Dim TriggerLauncherShutdown As Boolean = True
@@ -27,11 +28,13 @@ Public Module ModWatcher
     Private Sub MinecraftStart()
         McLaunchLog("[全局] 出现运行中的 Minecraft")
         HasRunningMinecraft = True
+        RaiseEvent MinecraftRunningChanged(Nothing, EventArgs.Empty)
         FrmMain.BtnExtraShutdown.ShowRefresh()
     End Sub
     Private Sub MinecraftStop(TriggerLauncherShutdown As Boolean)
         McLaunchLog("[全局] 已无运行中的 Minecraft")
         HasRunningMinecraft = False
+        RaiseEvent MinecraftRunningChanged(Nothing, EventArgs.Empty)
         FrmMain.BtnExtraShutdown.ShowRefresh()
         '音乐播放
         If Settings.Get(Of Boolean)("UiMusicStop") Then

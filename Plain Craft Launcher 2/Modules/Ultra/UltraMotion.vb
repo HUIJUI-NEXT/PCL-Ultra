@@ -4,7 +4,18 @@ Imports System.Windows.Media.Animation
 
 ''' <summary>全局动效令牌。单一入口控制所有新控件动画，关闭动画时仍保持最终状态。</summary>
 Public Module UltraMotion
+    Private ReducedMotionValue As Boolean
+    Public Event MotionPreferenceChanged As EventHandler
     Public Property ReducedMotion As Boolean
+        Get
+            Return ReducedMotionValue
+        End Get
+        Set(Value As Boolean)
+            If ReducedMotionValue = Value Then Return
+            ReducedMotionValue = Value
+            RaiseEvent MotionPreferenceChanged(Nothing, EventArgs.Empty)
+        End Set
+    End Property
     Public Property Intensity As Double = 1.0
 
     Public ReadOnly Property Enabled As Boolean

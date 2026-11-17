@@ -68,8 +68,8 @@ Public Class MyCard
         MainChrome.SetResourceReference(MyDropShadow.ColorProperty, "ColorObject1")
         Children.Insert(0, MainChrome)
         Dim Surface As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0, 1)}
-        Surface.GradientStops.Add(New GradientStop(Color.FromArgb(250, 255, 255, 255), 0))
-        Surface.GradientStops.Add(New GradientStop(Color.FromArgb(244, 247, 249, 253), 1))
+        Surface.GradientStops.Add(New GradientStop(Color.FromRgb(255, 255, 255), 0))
+        Surface.GradientStops.Add(New GradientStop(Color.FromRgb(247, 249, 253), 1))
         MainBorder = New Border With {.Background = Surface, .CornerRadius = New CornerRadius(14), .BorderThickness = New Thickness(1), .BorderBrush = New SolidColorBrush(Color.FromArgb(32, 85, 105, 140)), .IsHitTestVisible = False}
         Children.Insert(1, MainBorder)
         MainGrid = New Grid
@@ -77,6 +77,30 @@ Public Class MyCard
         '卡片整体入场由 MyPageRight 负责，避免背景、标题和正文分别移动。
 
     End Sub
+    Private AppearanceSubscribed As Boolean
+    Private Sub AttachAppearance(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not AppearanceSubscribed Then
+            AddHandler UltraAppearance.Changed, AddressOf RefreshAppearance
+            AppearanceSubscribed = True
+        End If
+        RefreshAppearance(Me, EventArgs.Empty)
+    End Sub
+    Private Sub DetachAppearance(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If Not AppearanceSubscribed Then Return
+        RemoveHandler UltraAppearance.Changed, AddressOf RefreshAppearance
+        AppearanceSubscribed = False
+    End Sub
+    Private Sub RefreshAppearance(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() RefreshAppearance(sender, e)))
+            Return
+        End If
+        '只修改背景笔刷，不降低正文、图标、按钮或自定义 BorderChild 的不透明度。
+        If MainBorder.Background Is Nothing Then Return
+        If MainBorder.Background.IsFrozen Then MainBorder.Background = MainBorder.Background.Clone()
+        MainBorder.Background.Opacity = UltraAppearance.Current.CardOpacity
+    End Sub
+
     Private IsLoad As Boolean = False
     Private Sub Init() Handles Me.Loaded
         If IsLoad Then Return
