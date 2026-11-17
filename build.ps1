@@ -18,6 +18,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "Runtime test failed: $test" }
         }
         & "$root\tests\settings-persistence.ps1" -Root $root
+        & "$root\tests\media-host-test.ps1" -Root $root
         if ($Mp4Fixture -and -not (Test-Path -LiteralPath $Mp4Fixture)) { throw 'Requested MP4 fixture was not found.' }
         if ($Mp4Fixture) {
             & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'tests\wallpaper-runtime.ps1') -Root $root -Mp4Path $Mp4Fixture

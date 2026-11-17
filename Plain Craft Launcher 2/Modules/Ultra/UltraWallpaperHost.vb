@@ -5,7 +5,7 @@ Imports System.Windows.Media.Imaging
 Public Class UltraWallpaperHost
     Inherits Grid
     Private ReadOnly Still As New Image
-    Private ReadOnly Video As New MediaElement With {.LoadedBehavior = MediaState.Manual, .UnloadedBehavior = MediaState.Manual, .Volume = 0, .Visibility = Visibility.Collapsed}
+    Private Video As MediaElement
     Private ReadOnly Shade As New Border With {.Background = Brushes.Black}
     Private OwnerWindow As Window
     Private Attached As Boolean
@@ -39,17 +39,21 @@ Public Class UltraWallpaperHost
         GifIndex = 0
         PlayingVideo = False
         VideoOpened = False
-        Video.Close()
-        Video.Source = Nothing
-        Video.Visibility = Visibility.Collapsed
+        If Video IsNot Nothing Then
+            Dim Previous = Video
+            Video = Nothing
+            Previous.Close()
+            Previous.Source = Nothing
+            Children.Remove(Previous)
+        End If
         Still.Source = Nothing
     End Sub
 
     Public Sub New()
         IsHitTestVisible = False
         ClipToBounds = True
+        Background = New SolidColorBrush(Color.FromRgb(25, 29, 38))
         Children.Add(Still)
-        Children.Add(Video)
         Children.Add(Shade)
         AddHandler GifTimer.Tick, Sub(sender, e)
                                       If Gif Is Nothing OrElse Gif.Frames.Count = 0 Then Return
@@ -60,27 +64,6 @@ Public Class UltraWallpaperHost
         AddHandler Loaded, AddressOf Attach
         AddHandler Unloaded, AddressOf Detach
         AddHandler IsVisibleChanged, Sub(sender, e) UpdatePlayback()
-        AddHandler Video.MediaEnded, Sub(sender, e)
-                                         If Not PlayingVideo Then Return
-                                         Video.Position = TimeSpan.Zero
-                                         UpdatePlayback()
-                                     End Sub
-        AddHandler Video.MediaOpened, Sub(sender, e)
-                                          If PlayingVideo Then
-                                              VideoOpened = True
-                                              UltraWallpaperStatus.Report("动态壁纸已加载")
-                                              UpdatePlayback()
-                                          End If
-                                      End Sub
-        AddHandler Video.MediaFailed, Sub(sender, e)
-                                          If Not PlayingVideo Then Return
-                                          PlayingVideo = False
-                                          Video.Close()
-                                          Visibility = Visibility.Collapsed
-                                          SourcePath = Nothing
-                                          UltraWallpaperStatus.Report("视频解码失败，已恢复默认背景；请使用系统支持的H.264 MP4。")
-                                          Logger.Warn("动态壁纸无法解码，已回退到默认背景。")
-                                      End Sub
     End Sub
 
     Private Sub Attach(sender As Object, e As RoutedEventArgs)
@@ -121,12 +104,24 @@ Public Class UltraWallpaperHost
             Dim PendingReload = Dispatcher.BeginInvoke(New Action(Sub() Reload(sender, e)))
             Return
         End If
+        If Not TypeOf Threading.SynchronizationContext.Current Is System.Windows.Threading.DispatcherSynchronizationContext Then
+            Dim PreviousContext = Threading.SynchronizationContext.Current
+            Try
+                Threading.SynchronizationContext.SetSynchronizationContext(New System.Windows.Threading.DispatcherSynchronizationContext(Dispatcher))
+                Reload(sender, e)
+            Finally
+                Threading.SynchronizationContext.SetSynchronizationContext(PreviousContext)
+            End Try
+            Return
+        End If
         If Not Attached Then Return
         Options = UltraAppearance.Current
         Dim Fit = CType([Enum].Parse(GetType(Stretch), Options.WallpaperFit), Stretch)
         Still.Stretch = Fit
-        Video.Stretch = Fit
-        Video.Volume = Options.WallpaperVolume
+        If Video IsNot Nothing Then
+            Video.Stretch = Fit
+            Video.Volume = Options.WallpaperVolume
+        End If
         Shade.Opacity = Options.WallpaperShade
         If SourcePath = Options.WallpaperPath Then
             UpdatePlayback()
@@ -164,10 +159,7 @@ Public Class UltraWallpaperHost
                     GifTimer.Interval = TimeSpan.FromMilliseconds(Gif.Delays(0))
                     UpdatePlayback()
                 Case ".mp4"
-                    PlayingVideo = True
-                    Video.Visibility = Visibility.Visible
-                    Video.Source = New Uri(Path.GetFullPath(SourcePath))
-                    UpdatePlayback()
+                    OpenVideo(SourcePath, Generation, Fit)
                 Case Else
                     Throw New NotSupportedException("该壁纸格式尚未接入播放。")
             End Select
@@ -185,6 +177,43 @@ Public Class UltraWallpaperHost
             If Object.ReferenceEquals(DecodeCancellation, Cancellation) Then DecodeCancellation = Nothing
             Cancellation.Dispose()
         End Try
+    End Sub
+
+    Private Sub OpenVideo(FilePath As String, Generation As Integer, Fit As Stretch)
+        Using Input As New FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)
+            Dim Header(11) As Byte
+            If Input.Read(Header, 0, Header.Length) <> Header.Length OrElse System.Text.Encoding.ASCII.GetString(Header, 4, 4) <> "ftyp" Then Throw New InvalidDataException("无效或不受支持的MP4文件头。")
+        End Using
+        Dim Player As New MediaElement With {.LoadedBehavior = MediaState.Manual, .UnloadedBehavior = MediaState.Manual, .Volume = Options.WallpaperVolume, .Stretch = Fit}
+        Video = Player
+        PlayingVideo = True
+        Children.Insert(1, Player)
+        AddHandler Player.MediaOpened, Sub(sender, e)
+                                          If Not Attached OrElse Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(Video, Player) Then Return
+                                          VideoOpened = True
+                                          UpdatePlayback()
+                                      End Sub
+        AddHandler Player.MediaEnded, Sub(sender, e)
+                                         If Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(Video, Player) Then Return
+                                         Player.Position = TimeSpan.Zero
+                                         UpdatePlayback()
+                                     End Sub
+        AddHandler Player.MediaFailed, Sub(sender, e)
+                                          e.Handled = True
+                                          If Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(Video, Player) Then Return
+                                          '等媒体事件返回后释放原生播放器，避免在失败回调内重入Close。
+                                          PlayingVideo = False
+                                          VideoOpened = False
+                                          Visibility = Visibility.Collapsed
+                                          UltraWallpaperStatus.Report("视频解码失败，已恢复默认背景；请使用系统支持的H.264 MP4。")
+                                          Dispatcher.BeginInvoke(New Action(Sub()
+                                                                               If Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(Video, Player) Then Return
+                                                                               ClearMedia()
+                                                                               SourcePath = Nothing
+                                                                           End Sub))
+                                      End Sub
+        Player.Source = New Uri(Path.GetFullPath(FilePath))
+        UpdatePlayback()
     End Sub
 
     Private Sub UpdatePlayback(Optional sender As Object = Nothing, Optional e As EventArgs = Nothing)

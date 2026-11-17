@@ -1,0 +1,83 @@
+Imports System
+Imports System.IO
+Imports System.Reflection
+Imports System.Windows
+Imports System.Windows.Threading
+Imports PCL
+
+Module MediaHostTest
+    Private Failure As Exception
+    <STAThread>
+    Sub Main(Args As String())
+        Try
+            Dim App As New System.Windows.Application With {.ShutdownMode = ShutdownMode.OnExplicitShutdown}
+            AddHandler App.DispatcherUnhandledException, Sub(sender, e)
+                                                            Failure = e.Exception
+                                                            Console.Error.WriteLine(e.Exception.ToString())
+                                                            e.Handled = True
+                                                        End Sub
+            Dim Folder = Path.Combine(Path.GetTempPath(), "ultra-native-media-" & Guid.NewGuid().ToString("N"))
+            Directory.CreateDirectory(Folder)
+            Dim Hex = "47494638396101000100800000000000FFFFFF21F904000A0000002C000000000100010000020244010021F90400190000002C00000000010001000002024C01003B"
+            Dim Bytes(Hex.Length \ 2 - 1) As Byte
+            For i = 0 To Bytes.Length - 1
+                Bytes(i) = Convert.ToByte(Hex.Substring(i * 2, 2), 16)
+            Next
+            Dim GifPath = Path.Combine(Folder, "test.gif")
+            File.WriteAllBytes(GifPath, Bytes)
+            Dim Host As New UltraWallpaperHost
+            Dim Window As New Window With {.Width = 320, .Height = 200, .Left = -10000, .Top = -10000, .ShowInTaskbar = False, .Content = Host}
+            Dim Options As New UltraAppearanceOptions With {.WallpaperPath = GifPath, .PauseWhenInactive = False, .PauseDuringGame = False}
+            UltraMotion.ReducedMotion = False
+            UltraAppearance.Preview(Options)
+            Window.Show()
+            Pump(500)
+            If GetField(Host, "Gif") Is Nothing Then Throw New Exception("Initial GIF failed: " & UltraWallpaperStatus.Message)
+            Console.WriteLine("PASS initial GIF")
+            Dim Bad = Path.Combine(Folder, "bad.mp4")
+            File.WriteAllText(Bad, "invalid")
+            Options.WallpaperPath = Bad
+            UltraAppearance.Preview(Options)
+            Pump(200)
+            Console.WriteLine("Fallback: " & UltraWallpaperStatus.Message)
+            If Host.Visibility <> Visibility.Collapsed Then Throw New Exception("Invalid header did not fall back")
+            Options.WallpaperPath = GifPath
+            UltraAppearance.Preview(Options)
+            Pump(500)
+            If GetField(Host, "Gif") Is Nothing Then Throw New Exception("GIF recovery failed: " & UltraWallpaperStatus.Message)
+            Console.WriteLine("PASS GIF recovery after invalid MP4")
+            'Reach actual native decoder failure with a container signature but no media tracks.
+            File.WriteAllBytes(Bad, New Byte() {0, 0, 0, 24, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0, 105, 115, 111, 109, 109, 112, 52, 50})
+            Options.WallpaperPath = Bad
+            UltraAppearance.Preview(Options)
+            Pump(3000)
+            If CBool(GetField(Host, "PlayingVideo")) Then Throw New Exception("Decoder failure unresolved")
+            Options.WallpaperPath = GifPath
+            UltraAppearance.Preview(Options)
+            Pump(500)
+            If GetField(Host, "Gif") Is Nothing Then Throw New Exception("GIF recovery after native failure failed")
+            Window.Close()
+            UltraAppearance.RevertPreview()
+            If Failure IsNot Nothing Then Throw New Exception("Unhandled WPF exception", Failure)
+            Console.WriteLine("PASS native failure fallback and GIF recovery without production startup")
+            App.Shutdown()
+        Catch Ex As Exception
+            Console.Error.WriteLine(Ex.ToString())
+            Environment.ExitCode = 1
+        End Try
+    End Sub
+    Private Function GetField(Host As Object, Name As String) As Object
+        Return Host.GetType().GetField(Name, BindingFlags.Instance Or BindingFlags.NonPublic).GetValue(Host)
+    End Function
+    Private Sub Pump(Milliseconds As Integer)
+        Dim Frame As New DispatcherFrame
+        Dim Timer As New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(Milliseconds)}
+        AddHandler Timer.Tick, Sub(sender, e)
+                                   Timer.Stop()
+                                   Frame.Continue = False
+                               End Sub
+        Timer.Start()
+        Dispatcher.PushFrame(Frame)
+        If Failure IsNot Nothing Then Throw Failure
+    End Sub
+End Module

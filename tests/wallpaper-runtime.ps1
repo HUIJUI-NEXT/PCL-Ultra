@@ -12,7 +12,7 @@ $script:dispatcherErrors=New-Object 'System.Collections.Generic.List[string]'
 $app=[Windows.Application]::new()
 $app.ShutdownMode=[Windows.ShutdownMode]::OnExplicitShutdown
 [Windows.Application]::ResourceAssembly=$asm
-$app.add_DispatcherUnhandledException({param($sender,$eventArgs) $script:dispatcherErrors.Add($eventArgs.Exception.ToString());$eventArgs.Handled=$true})
+$app.add_DispatcherUnhandledException({param($sender,$eventArgs) [Console]::Error.WriteLine($eventArgs.Exception.ToString());$script:dispatcherErrors.Add($eventArgs.Exception.ToString());$eventArgs.Handled=$true})
 Write-Output 'Stage: isolated WPF host ready (no launcher Startup)'
 function Pump([int]$ms){
  $frame=[Windows.Threading.DispatcherFrame]::new();$timer=[Windows.Threading.DispatcherTimer]::new();$timer.Interval=[TimeSpan]::FromMilliseconds($ms)
@@ -97,8 +97,29 @@ try{
   if((Field 'Attached') -or (Field 'PlayingVideo') -or $null -ne $video.Source){throw 'MP4 unload retained media'}
   $exclusive=[IO.File]::Open($mp4Fixture,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$exclusive.Dispose()
   Write-Output 'PASS: MP4 unload and exclusive file reopen'
+  Write-Output 'Stage: reattach before corrupt media'
+  $window.Content=$wallpaper;Pump 50
+  Write-Output 'Stage: prepare corrupt media'
+  $bad=Join-Path $dir 'invalid.mp4';[IO.File]::WriteAllText($bad,'invalid media')
+  $options.WallpaperPath=$bad;[PCL.UltraAppearance]::Preview($options)
+  Write-Output 'Stage: await corrupt media callback'
+  Write-Output ('Corrupt state: playing='+(Field 'PlayingVideo')+' visible='+$wallpaper.Visibility+' status='+[PCL.UltraWallpaperStatus]::Message)
+  for($i=0;$i -lt 100 -and (Field 'PlayingVideo');$i++){Pump 100}
+  Write-Output 'Stage: corrupt wait complete'
+  if((Field 'PlayingVideo') -or $wallpaper.Visibility -ne [Windows.Visibility]::Collapsed){throw 'Corrupt MP4 did not fall back'}
+  Write-Output 'Stage: preview recovery GIF'
+  $options.WallpaperPath=$gifPath;[PCL.UltraAppearance]::Preview($options)
+  Write-Output 'Stage: await recovery GIF'
+  for($i=0;$i -lt 60 -and $null -eq (Field 'Gif');$i++){Pump 50}
+  if($null -eq (Field 'Gif') -or -not (Field 'GifTimer').IsEnabled){throw 'Valid GIF failed after corrupt video'}
+  $window.Content=$null;Pump 100
+  Write-Output 'PASS: corrupt MP4 fallback and subsequent GIF recovery'
  }
  Write-Output 'PASS: real window GIF load, pause/resume, reduced motion, hidden state, missing file fallback, stale decode rejection and unload cleanup'
+}catch{
+ [Console]::Error.WriteLine($_.Exception.ToString())
+ [Console]::Error.WriteLine($_.ScriptStackTrace)
+ throw
 }finally{
  $window.Close();[PCL.UltraAppearance]::RevertPreview();[PCL.UltraWallpaperStatus]::ManuallyPaused=$false;$app.Shutdown()
 }

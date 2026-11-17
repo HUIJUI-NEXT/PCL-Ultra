@@ -59,13 +59,13 @@ Public Class UltraAppearanceEditor
         AddButton(Buttons, "暂停 / 继续", Sub() UltraWallpaperStatus.ManuallyPaused = Not UltraWallpaperStatus.ManuallyPaused)
         AddButton(Buttons, "恢复外观默认", AddressOf RestoreDefaults)
         Children.Add(Buttons)
-        Children.Add(CardLabel)
-        Children.Add(CardAlpha)
-        Children.Add(ShadeLabel)
-        Children.Add(ShadeAlpha)
-        For Each Element As UIElement In {ShadowLabel, ShadowStrength, BorderLabel, BorderStrength, RadiusLabel, Radius}
-            Children.Add(Element)
+        Dim Material As New StackPanel
+        For Each Element As FrameworkElement In {CardLabel, CardAlpha, ShadeLabel, ShadeAlpha, ShadowLabel, ShadowStrength, BorderLabel, BorderStrength, RadiusLabel, Radius}
+            Element.Margin = New Thickness(0, 4, 0, 4)
+            Material.Children.Add(Element)
         Next
+        AddSection("卡片材质与背景遮罩", Material, True)
+        Dim Typography As New StackPanel
         AddHandler ShadowStrength.ValueChanged, Sub(sender, e)
                                                      ShadowLabel.Text = "卡片阴影强度：" & CInt(ShadowStrength.Value) & "%"
                                                      PreviewDraft()
@@ -81,12 +81,13 @@ Public Class UltraAppearanceEditor
         For Each Item In {"填充并裁切", "完整适应", "拉伸", "原始尺寸"}
             Fit.Items.Add(Item)
         Next
-        Children.Add(New TextBlock With {.Text = "壁纸布局", .Margin = New Thickness(0, 12, 0, 6)})
-        Children.Add(Fit)
-        Children.Add(New TextBlock With {.Text = "正文字体", .Margin = New Thickness(0, 12, 0, 6)})
+        Typography.Children.Add(New TextBlock With {.Text = "壁纸布局", .Margin = New Thickness(0, 12, 0, 6)})
+        Typography.Children.Add(Fit)
+        Typography.Children.Add(New TextBlock With {.Text = "正文字体", .Margin = New Thickness(0, 12, 0, 6)})
         BodyFont.Items.Add("Noto Sans CJK · 内嵌")
         BodyFont.Items.Add("系统 UI 字体")
-        Children.Add(BodyFont)
+        Typography.Children.Add(BodyFont)
+        AddSection("字体与壁纸布局", Typography, False)
         Dim Presets As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 0)}
         AddButton(Presets, "清晰实色", Sub() PreviewMaterial(1, 0.35))
         AddButton(Presets, "舒适轻透", Sub() PreviewMaterial(0.88, 0.3))
@@ -95,10 +96,12 @@ Public Class UltraAppearanceEditor
         AddButton(Presets, "导出外观方案", AddressOf ExportScheme)
         Children.Add(Presets)
         Inactive.Margin = New Thickness(0, 12, 0, 0)
-        Children.Add(Inactive)
-        Children.Add(DuringGame)
-        Children.Add(VolumeLabel)
-        Children.Add(Volume)
+        Dim Playback As New StackPanel
+        Playback.Children.Add(Inactive)
+        Playback.Children.Add(DuringGame)
+        Playback.Children.Add(VolumeLabel)
+        Playback.Children.Add(Volume)
+        AddSection("播放与节能", Playback, False)
         AddHandler Volume.ValueChanged, Sub(sender, e) VolumeLabel.Text = "视频音量：" & CInt(Volume.Value) & "%（默认静音）"
         Dim Apply As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 0)}
         AddButton(Apply, "应用外观设置", AddressOf SaveDraft)
@@ -123,6 +126,10 @@ Public Class UltraAppearanceEditor
         AddHandler DuringGame.Unchecked, Sub(sender, e) PreviewDraft()
         AddHandler CardAlpha.ValueChanged, Sub(sender, e) CardLabel.Text = "卡片背景不透明度：" & CInt(CardAlpha.Value) & "%（文字不变淡）"
         AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) ShadeLabel.Text = "壁纸暗色遮罩：" & CInt(ShadeAlpha.Value) & "%"
+    End Sub
+
+    Private Sub AddSection(Title As String, Content As UIElement, Expanded As Boolean)
+        Children.Add(New Expander With {.Header = Title, .Content = Content, .IsExpanded = Expanded, .Margin = New Thickness(0, 10, 0, 4), .HorizontalContentAlignment = HorizontalAlignment.Stretch})
     End Sub
 
     Private Sub AddButton(Panel As Panel, Text As String, Action As Action)
