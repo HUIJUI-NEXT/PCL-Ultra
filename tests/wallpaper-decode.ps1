@@ -15,6 +15,8 @@ foreach($ext in @('png','jpg')){
  if(-not $frame.IsFrozen -or $frame.PixelWidth -ne 24 -or $frame.PixelHeight -ne 12){throw 'Static image unexpectedly resized or unfrozen'}
  $file=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$file.Dispose()
 }
+$oriented=[PCL.UltraWallpaperImage]::Load((Join-Path $PSScriptRoot 'fixtures\orientation-6.jpg'),[Threading.CancellationToken]::None)
+if($oriented.PixelWidth -ne 12 -or $oriented.PixelHeight -ne 24 -or -not $oriented.IsFrozen){throw 'JPEG EXIF orientation not applied'}
 $gifPath=Join-Path $dir 'fixture.gif'
 # Deterministic GIF89a fixture: two 1x1 black/white frames, 100ms and 250ms.
 $hex='47494638396101000100800000000000FFFFFF21F904000A0000002C000000000100010000020244010021F90400190000002C00000000010001000002024C01003B'

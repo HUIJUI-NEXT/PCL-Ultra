@@ -70,6 +70,8 @@ Public Class UltraAppearanceEditor
         AddButton(Presets, "清晰实色", Sub() PreviewMaterial(1, 0.35))
         AddButton(Presets, "舒适轻透", Sub() PreviewMaterial(0.88, 0.3))
         AddButton(Presets, "壁纸通透", Sub() PreviewMaterial(0.65, 0.45))
+        AddButton(Presets, "导入外观方案", AddressOf ImportScheme)
+        AddButton(Presets, "导出外观方案", AddressOf ExportScheme)
         Children.Add(Presets)
         Inactive.Margin = New Thickness(0, 12, 0, 0)
         Children.Add(Inactive)
@@ -143,6 +145,33 @@ Public Class UltraAppearanceEditor
             Status.Text = "正在预览默认外观，点击应用保存。"
         Catch ex As Exception
             Status.Text = "恢复失败：" & ex.Message
+        End Try
+    End Sub
+
+    Private Sub ImportScheme()
+        Try
+            Dim Dialog As New Microsoft.Win32.OpenFileDialog With {.Title = "导入外观方案", .Filter = "Ultra外观方案|*.json", .CheckFileExists = True}
+            If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
+            If New IO.FileInfo(Dialog.FileName).Length > 65536 Then Throw New FormatException("外观方案超过64 KiB。")
+            Dim Imported = UltraAppearanceScheme.Import(IO.File.ReadAllText(Dialog.FileName, System.Text.Encoding.UTF8), UltraAppearance.Current)
+            UltraAppearance.Preview(Imported)
+            LoadValues()
+            Status.Text = "外观方案已预览，保留原壁纸；点击应用保存。"
+        Catch ex As Exception
+            Status.Text = "导入失败：" & ex.Message
+        End Try
+    End Sub
+
+    Private Sub ExportScheme()
+        Try
+            If Draft Is Nothing Then LoadValues()
+            ReadControls()
+            Dim Dialog As New Microsoft.Win32.SaveFileDialog With {.Title = "导出外观方案（不含壁纸路径）", .Filter = "Ultra外观方案|*.json", .FileName = "Ultra-appearance.json", .OverwritePrompt = True}
+            If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
+            IO.File.WriteAllText(Dialog.FileName, UltraAppearanceScheme.Export(Draft), New System.Text.UTF8Encoding(False))
+            Status.Text = "已导出；不含壁纸文件、路径或账号设置。"
+        Catch ex As Exception
+            Status.Text = "导出失败：" & ex.Message
         End Try
     End Sub
 

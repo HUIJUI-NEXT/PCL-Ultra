@@ -9,9 +9,9 @@ Public NotInheritable Class UltraGifFrames
 
     Public Shared Sub ValidateBudget(Width As Integer, Height As Integer, Count As Integer)
         If Width <= 0 OrElse Height <= 0 OrElse Count <= 0 Then Throw New InvalidDataException("GIF尺寸或帧数无效。")
-        Dim BytesPerFrame As Long = CLng(Width) * Height * 8L + CLng(Width) * Height * 4L
-        Dim PeakEstimate As Long = BytesPerFrame * Count
-        If Count > 120 OrElse Width > 2560 OrElse Height > 2560 OrElse PeakEstimate > 64L * 1024 * 1024 Then Throw New InvalidDataException("GIF预计解码峰值超过64 MiB、120帧或2560像素边长限制，请改用MP4。")
+        If Count > 120 OrElse Width > 2560 OrElse Height > 2560 Then Throw New InvalidDataException("GIF超过120帧或2560像素边长限制，请改用MP4。")
+        Dim PeakEstimate As Long = CLng(Width) * Height * 12L * Count
+        If PeakEstimate > 64L * 1024 * 1024 Then Throw New InvalidDataException("GIF预计解码预算超过64 MiB，请改用MP4。")
     End Sub
 
     Private Shared Function MetadataInteger(Metadata As BitmapMetadata, Query As String, DefaultValue As Integer) As Integer
@@ -63,6 +63,12 @@ Public NotInheritable Class UltraGifFrames
             If Stream.Length > 64L * 1024 * 1024 Then Throw New InvalidDataException("GIF 文件超过64 MiB限制。")
             Dim Header(12) As Byte
             If Stream.Read(Header, 0, Header.Length) <> Header.Length Then Throw New InvalidDataException("GIF文件头不完整。")
+            Dim Signature = System.Text.Encoding.ASCII.GetString(Header, 0, 6)
+            If Signature <> "GIF87a" AndAlso Signature <> "GIF89a" Then Throw New InvalidDataException("不是有效的GIF文件。")
+            Dim LogicalWidth As Integer = CInt(Header(6)) Or (CInt(Header(7)) << 8)
+            Dim LogicalHeight As Integer = CInt(Header(8)) Or (CInt(Header(9)) << 8)
+            ValidateBudget(LogicalWidth, LogicalHeight, 1)
+            Token.ThrowIfCancellationRequested()
             Dim Background(3) As Byte
             Dim BackgroundIndex As Integer = Header(11)
             If (Header(10) And &H80) <> 0 Then
@@ -75,13 +81,8 @@ Public NotInheritable Class UltraGifFrames
             Dim Decoder = GifBitmapDecoder.Create(Stream, BitmapCreateOptions.PreservePixelFormat Or BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad)
             Dim Count = Decoder.Frames.Count
             If Count = 0 Then Throw New InvalidDataException("GIF没有可显示帧。")
-            Dim CanvasWidth = Decoder.Frames(0).PixelWidth
-            Dim CanvasHeight = Decoder.Frames(0).PixelHeight
-            Dim Logical = Decoder.Frames(0).Metadata
-            If TypeOf Logical Is BitmapMetadata Then
-                CanvasWidth = MetadataInteger(DirectCast(Logical, BitmapMetadata), "/logscrdesc/Width", CanvasWidth)
-                CanvasHeight = MetadataInteger(DirectCast(Logical, BitmapMetadata), "/logscrdesc/Height", CanvasHeight)
-            End If
+            Dim CanvasWidth = LogicalWidth
+            Dim CanvasHeight = LogicalHeight
             ValidateBudget(CanvasWidth, CanvasHeight, Count)
             Dim FirstMetadata = TryCast(Decoder.Frames(0).Metadata, BitmapMetadata)
             If MetadataInteger(FirstMetadata, "/grctlext/TransparencyFlag", 0) <> 0 AndAlso MetadataInteger(FirstMetadata, "/grctlext/TransparentColorIndex", -1) = BackgroundIndex Then Background = New Byte(3) {}
@@ -114,6 +115,8 @@ Public NotInheritable Class UltraGifFrames
                 Dim Height = MetadataInteger(Metadata, "/imgdesc/Height", Frame.PixelHeight)
                 Dim Disposal = MetadataInteger(Metadata, "/grctlext/Disposal", 0)
                 Dim Delay = MetadataInteger(Metadata, "/grctlext/Delay", 10)
+                If Left < 0 OrElse Top < 0 OrElse Width <= 0 OrElse Height <= 0 OrElse CLng(Left) + Width > CanvasWidth OrElse CLng(Top) + Height > CanvasHeight Then Throw New InvalidDataException("GIF局部帧超出逻辑画布。")
+                ValidateBudget(Frame.PixelWidth, Frame.PixelHeight, 1)
                 Dim Restore = If(Disposal = 3, DirectCast(Canvas.Clone(), Byte()), Nothing)
                 Dim Pixels = ToBgra(Frame)
                 If Frame.PixelWidth <> Width OrElse Frame.PixelHeight <> Height Then

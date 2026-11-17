@@ -17,6 +17,18 @@ Public NotInheritable Class UltraWallpaperImage
             Dim Width = Header.Frames(0).PixelWidth
             Dim Height = Header.Frames(0).PixelHeight
             If Width <= 0 OrElse Height <= 0 OrElse CLng(Width) * Height > 100000000L Then Throw New InvalidDataException("壁纸像素尺寸超过安全解码限制。")
+            Dim Orientation As Integer = 1
+            Dim Metadata = TryCast(Header.Frames(0).Metadata, BitmapMetadata)
+            If Metadata IsNot Nothing Then
+                For Each Query In {"/app1/ifd/{ushort=274}", "/ifd/{ushort=274}"}
+                    Try
+                        Dim Value = Metadata.GetQuery(Query)
+                        If Value IsNot Nothing Then Orientation = Convert.ToInt32(Value) : Exit For
+                    Catch ex As NotSupportedException
+                        'PNGなど、EXIFを持たない形式では既定方向を使う。
+                    End Try
+                Next
+            End If
             Token.ThrowIfCancellationRequested()
             Stream.Position = 0
             Dim Result As New BitmapImage
@@ -33,7 +45,20 @@ Public NotInheritable Class UltraWallpaperImage
             Result.EndInit()
             Token.ThrowIfCancellationRequested()
             Result.Freeze()
-            Return Result
+            Dim Transform As System.Windows.Media.Matrix
+            Select Case Orientation
+                Case 2 : Transform = New System.Windows.Media.Matrix(-1, 0, 0, 1, 0, 0)
+                Case 3 : Transform = New System.Windows.Media.Matrix(-1, 0, 0, -1, 0, 0)
+                Case 4 : Transform = New System.Windows.Media.Matrix(1, 0, 0, -1, 0, 0)
+                Case 5 : Transform = New System.Windows.Media.Matrix(0, 1, 1, 0, 0, 0)
+                Case 6 : Transform = New System.Windows.Media.Matrix(0, 1, -1, 0, 0, 0)
+                Case 7 : Transform = New System.Windows.Media.Matrix(0, -1, -1, 0, 0, 0)
+                Case 8 : Transform = New System.Windows.Media.Matrix(0, -1, 1, 0, 0, 0)
+                Case Else : Return Result
+            End Select
+            Dim Oriented As New TransformedBitmap(Result, New System.Windows.Media.MatrixTransform(Transform))
+            Oriented.Freeze()
+            Return Oriented
         End Using
     End Function
 End Class
