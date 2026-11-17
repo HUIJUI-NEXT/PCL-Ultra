@@ -1,6 +1,38 @@
 Public Class PageInstanceMod
     Implements IRefreshable
 
+    Private ManifestCancellation As Threading.CancellationTokenSource
+
+    Private Sub CancelManifest(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If ManifestCancellation IsNot Nothing Then ManifestCancellation.Cancel()
+    End Sub
+
+    Private Async Sub ExportManifest(sender As Object, e As RoutedEventArgs)
+        If ManifestCancellation IsNot Nothing OrElse PageInstanceLeft.Instance Is Nothing Then Return
+        Dim Dialog As New Microsoft.Win32.SaveFileDialog With {.Title = "导出当前实例模组清单", .Filter = "JSON文件|*.json", .FileName = "mods-manifest.json", .OverwritePrompt = True}
+        If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
+        Dim Folder = IO.Path.Combine(PageInstanceLeft.Instance.PathIndie, "mods")
+        Dim Cancellation As New Threading.CancellationTokenSource
+        ManifestCancellation = Cancellation
+        BtnExportManifest.IsEnabled = False
+        Try
+            Dim Manifest = Await System.Threading.Tasks.Task.Run(Function() UltraModManifest.Collect(Folder, Cancellation.Token), Cancellation.Token)
+            Cancellation.Token.ThrowIfCancellationRequested()
+            '目标仅在哈希收集成功后写入，失败不会留下半份清单。
+            UltraJsonStore.WriteObject(Dialog.FileName, Manifest)
+            Hint("模组文件清单已导出；文件哈希不代表兼容性检测。", HintType.Green)
+        Catch ex As OperationCanceledException
+            '离页取消只读扫描。
+        Catch ex As Exception
+            Logger.Warn(ex, "导出模组文件清单失败")
+            Hint("导出失败：" & ex.Message, HintType.Red)
+        Finally
+            If Object.ReferenceEquals(ManifestCancellation, Cancellation) Then ManifestCancellation = Nothing
+            Cancellation.Dispose()
+            BtnExportManifest.IsEnabled = True
+        End Try
+    End Sub
+
 #Region "初始化"
 
     Private IsLoad As Boolean = False

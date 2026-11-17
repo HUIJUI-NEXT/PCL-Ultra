@@ -48,7 +48,20 @@ Module SettingsPersistenceTest
                 Next
                 Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.UnloadedEvent))
                 UltraAppearance.RevertPreview()
-                Console.WriteLine("PASS: appearance preview, card alpha endpoints, opaque content and settings persistence")
+                Dim ModFolder As String = IO.Path.Combine(IO.Path.GetTempPath(), "ultra-mod-manifest-" & Guid.NewGuid().ToString("N"))
+                IO.Directory.CreateDirectory(ModFolder)
+                IO.File.WriteAllText(IO.Path.Combine(ModFolder, "enabled.jar"), "abc", New System.Text.UTF8Encoding(False))
+                IO.File.WriteAllText(IO.Path.Combine(ModFolder, "disabled.jar.disabled"), "abc", New System.Text.UTF8Encoding(False))
+                IO.File.WriteAllText(IO.Path.Combine(ModFolder, "ignore.txt"), "ignored")
+                Dim Manifest As Newtonsoft.Json.Linq.JObject = UltraModManifest.Collect(ModFolder, Threading.CancellationToken.None)
+                Dim Files As Newtonsoft.Json.Linq.JArray = DirectCast(Manifest("Files"), Newtonsoft.Json.Linq.JArray)
+                If Files.Count <> 2 Then Throw New Exception("Mod manifest file filter failed")
+                For Each Entry As Newtonsoft.Json.Linq.JToken In Files
+                    If CStr(Entry("SHA256")) <> "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" Then Throw New Exception("Mod manifest SHA256 mismatch")
+                    If CBool(Entry("Enabled")) <> CStr(Entry("File")).EndsWith(".jar") Then Throw New Exception("Mod enabled state mismatch")
+                Next
+                If Manifest.ToString().Contains(ModFolder) Then Throw New Exception("Manifest leaked absolute path")
+                Console.WriteLine("PASS: appearance persistence, font reuse, private diagnostics, schemes and mod manifest hashes")
             Else
                 ModUltraTheme.Load()
                 If ModUltraTheme.CurrentTheme <> "spectrum-35-2" Then Throw New Exception("Theme key did not survive restart")
