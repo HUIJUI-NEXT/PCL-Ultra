@@ -22,6 +22,11 @@ Module SettingsPersistenceTest
                 UltraAppearance.Preview(Preview)
                 If UltraAppearance.Current.CardOpacity <> 0.1 Then Throw New Exception("Appearance preview failed")
                 If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.Contains("Noto Sans") Then Throw New Exception("Embedded font preview failed")
+                Preview.WallpaperPath = "C:\PrivateUser\token-secret\wallpaper.mp4"
+                UltraAppearance.Preview(Preview)
+                Dim Diagnostic As String = UltraDiagnostics.CreateReport()
+                If Diagnostic.Contains("PrivateUser") OrElse Diagnostic.Contains("token-secret") OrElse Diagnostic.Contains(Preview.WallpaperPath) Then Throw New Exception("Diagnostic leaked wallpaper path")
+                If Not Diagnostic.Contains(".mp4") Then Throw New Exception("Diagnostic omitted media kind")
                 UltraAppearance.RevertPreview()
                 If UltraAppearance.Current.CardOpacity <> 0.42 Then Throw New Exception("Appearance revert failed")
                 If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("System font revert failed")

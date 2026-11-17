@@ -233,6 +233,9 @@
                 </StackPanel>
             </local:MyCard>
 
+            <local:MyCard Margin="0,0,0,15" Title="诊断摘要">
+                <local:UltraDiagnosticsPanel />
+            </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="Ultra 构建信息" x:Name="CardInfo">
                 <StackPanel x:Name="PanSummary" Margin="25,45,25,20" />
             </local:MyCard>
