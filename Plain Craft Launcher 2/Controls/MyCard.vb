@@ -103,7 +103,7 @@ Public Class MyCard
         MainBorder.BorderThickness = New Thickness(Appearance.CardBorder)
         CornerRadius = New CornerRadius(Appearance.CardRadius)
         AniStop("MyCard Mouse " & Uuid)
-        MainChrome.Opacity = If(IsMouseOver AndAlso HasMouseAnimation, DropShadowHoverOpacity, DropShadowIdleOpacity) * Appearance.CardShadow
+        MainChrome.Opacity = If(IsMouseOver AndAlso HasMouseAnimation, DropShadowHoverOpacity, DropShadowIdleOpacity) * Appearance.CardShadow * Appearance.CardOpacity
     End Sub
 
     Private IsLoad As Boolean = False
@@ -183,7 +183,7 @@ Public Class MyCard
         If Not IsNothing(MainSwap) Then AniList.Add(AaColor(MainSwap, Shapes.Path.FillProperty, "ColorBrush2", 90))
         AniList.AddRange({
             AaColor(MainChrome, MyDropShadow.ColorProperty, "ColorObject4", 90),
-            AaOpacity(MainChrome, DropShadowHoverOpacity * UltraAppearance.Current.CardShadow - MainChrome.Opacity, 90)
+            AaOpacity(MainChrome, DropShadowHoverOpacity * UltraAppearance.Current.CardShadow * UltraAppearance.Current.CardOpacity - MainChrome.Opacity, 90)
         })
         AniStart(AniList, "MyCard Mouse " & Uuid)
     End Sub
@@ -194,7 +194,7 @@ Public Class MyCard
         If Not IsNothing(MainSwap) Then AniList.Add(AaColor(MainSwap, Shapes.Path.FillProperty, "ColorBrush1", 90))
         AniList.AddRange({
             AaColor(MainChrome, MyDropShadow.ColorProperty, "ColorObject1", 90),
-            AaOpacity(MainChrome, DropShadowIdleOpacity * UltraAppearance.Current.CardShadow - MainChrome.Opacity, 90)
+            AaOpacity(MainChrome, DropShadowIdleOpacity * UltraAppearance.Current.CardShadow * UltraAppearance.Current.CardOpacity - MainChrome.Opacity, 90)
         })
         AniStart(AniList, "MyCard Mouse " & Uuid)
     End Sub

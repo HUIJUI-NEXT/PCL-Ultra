@@ -82,12 +82,21 @@ Module MediaHostTest
             App.Resources("ColorBrushHalfWhite") = New System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(128, 255, 255, 255))
             ModUltraTheme.ApplyTheme("default")
             Dim Editor As New UltraAppearanceEditor
-            Window.Content = Editor
+            Dim Layout As New System.Windows.Controls.StackPanel
+            Dim Sidebar As New System.Windows.Shapes.Rectangle With {.Width = 80, .Height = 20}
+            Sidebar.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ColorBrushBackgroundTransparentSidebar")
+            Dim Auxiliary As New System.Windows.Controls.Border With {.Width = 80, .Height = 20}
+            Auxiliary.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "UltraAuxiliarySurface")
+            Layout.Children.Add(Sidebar)
+            Layout.Children.Add(Auxiliary)
+            Layout.Children.Add(Editor)
+            Window.Content = Layout
             Pump(100)
             DirectCast(GetField(Editor, "CardAlpha"), System.Windows.Controls.Slider).Value = 33
             DirectCast(GetField(Editor, "ShadeAlpha"), System.Windows.Controls.Slider).Value = 47
             Pump(600)
             If CBool(GetField(Editor, "Dirty")) Then Throw New Exception("Debounced appearance save did not finish")
+            If Sidebar.Fill.Opacity <> 0.33 OrElse Auxiliary.Background.Opacity <> 0.33 Then Throw New Exception("Mounted sidebar/material surface did not follow editor")
             UltraAppearance.RevertPreview()
             If UltraAppearance.Current.CardOpacity <> 0.33 OrElse UltraAppearance.Current.WallpaperShade <> 0.47 Then Throw New Exception("Auto-save did not persist adjusted values")
             DirectCast(GetField(Editor, "CardAlpha"), System.Windows.Controls.Slider).Value = 29

@@ -66,6 +66,22 @@ Public NotInheritable Class UltraAppearance
         Dim Font = If(Current.BodyFont = "system", "Segoe UI, Microsoft YaHei UI", "/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI")
         Dim Existing = TryCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily)
         If Existing Is Nothing OrElse Existing.Source <> Font Then App.Resources("UltraBodyFont") = New System.Windows.Media.FontFamily(Font)
+        SetSurfaceBrush(App, "ColorBrushBackgroundTransparentSidebar", Current.CardOpacity)
+        SetSurfaceBrush(App, "UltraAuxiliarySurface", Current.CardOpacity)
+    End Sub
+
+    Private Shared ReadOnly SurfaceState As New UltraSurfaceState
+    Private Shared ReadOnly SurfaceBrushes As New Dictionary(Of String, System.Windows.Media.SolidColorBrush)
+
+    Private Shared Sub SetSurfaceBrush(App As System.Windows.Application, Key As String, Opacity As Double)
+        SurfaceState.Value = Opacity
+        Dim Brush As System.Windows.Media.SolidColorBrush = Nothing
+        If Not SurfaceBrushes.TryGetValue(Key, Brush) Then
+            Brush = New System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.White)
+            System.Windows.Data.BindingOperations.SetBinding(Brush, System.Windows.Media.Brush.OpacityProperty, New System.Windows.Data.Binding("Value") With {.Source = SurfaceState, .Mode = System.Windows.Data.BindingMode.OneWay})
+            SurfaceBrushes.Add(Key, Brush)
+        End If
+        If Not Object.ReferenceEquals(App.Resources(Key), Brush) Then App.Resources(Key) = Brush
     End Sub
 
     Private Shared Sub EnsureLoaded()

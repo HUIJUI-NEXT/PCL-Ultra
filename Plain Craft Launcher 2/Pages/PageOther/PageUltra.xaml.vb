@@ -249,6 +249,7 @@ Public Class PageUltra
                 .Margin = New Thickness(If(i = 0, 0, 5), 0, If(i = Items.Length - 1, 0, 5), 0),
                 .Padding = New Thickness(16, 12, 16, 12)
             }
+            Cell.SetResourceReference(Border.BackgroundProperty, "UltraAuxiliarySurface")
             Dim Stack As New StackPanel()
             Dim T1 As New TextBlock With {.Text = Items(i).Item1, .FontSize = 11.5, .Opacity = 0.72}
             T1.SetValue(TextBlock.ForegroundProperty, DimBrush)

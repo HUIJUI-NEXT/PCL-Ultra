@@ -41,10 +41,18 @@ Module SettingsPersistenceTest
                 Card.Children.Add(Child)
                 Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.LoadedEvent))
                 Dim Surface As System.Windows.Controls.Border = DirectCast(Card.GetType().GetField("MainBorder", BindingFlags.Instance Or BindingFlags.NonPublic Or BindingFlags.Public).GetValue(Card), System.Windows.Controls.Border)
+                Dim Sidebar As New System.Windows.Shapes.Rectangle
+                Sidebar.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ColorBrushBackgroundTransparentSidebar")
+                Dim Auxiliary As New System.Windows.Controls.Border
+                Auxiliary.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "UltraAuxiliarySurface")
                 For Each Alpha As Double In New Double() {0, 0.5, 1}
                     Preview.CardOpacity = Alpha
                     UltraAppearance.Preview(Preview)
                     If Surface.Background.Opacity <> Alpha OrElse Child.Opacity <> 1 OrElse Card.Opacity <> 1 Then Throw New Exception("Card transparency affected content")
+                    Sidebar.InvalidateProperty(System.Windows.Shapes.Shape.FillProperty)
+                    Auxiliary.InvalidateProperty(System.Windows.Controls.Border.BackgroundProperty)
+                    If Sidebar.Fill.Opacity <> Alpha OrElse Auxiliary.Background.Opacity <> Alpha Then Throw New Exception("Sidebar or auxiliary card did not follow global opacity: target=" & Alpha & " sidebar=" & Sidebar.Fill.Opacity & " auxiliary=" & Auxiliary.Background.Opacity & " resource=" & DirectCast(App.Resources("UltraAuxiliarySurface"), System.Windows.Media.Brush).Opacity)
+                    If Alpha = 0 AndAlso Card.MainChrome.Opacity <> 0 Then Throw New Exception("Invisible card retained opaque shadow")
                 Next
                 Preview.CardShadow = 0
                 Preview.CardBorder = 0
