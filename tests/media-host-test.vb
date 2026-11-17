@@ -78,6 +78,24 @@ Module MediaHostTest
             Process.Refresh()
             Console.WriteLine("MEASUREMENT small GIF x20: managed baseline=" & BaselineManaged & " final=" & FinalManaged & " delta=" & (FinalManaged - BaselineManaged) & " bytes; handles baseline=" & BaselineHandles & " final=" & Process.HandleCount)
             If FinalManaged - BaselineManaged > 16L * 1024 * 1024 Then Throw New Exception("Small GIF stress retained more than 16 MiB managed memory")
+            App.Resources("ColorBrushSemiTransparent") = New System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 255, 255, 255))
+            App.Resources("ColorBrushHalfWhite") = New System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(128, 255, 255, 255))
+            ModUltraTheme.ApplyTheme("default")
+            Dim Editor As New UltraAppearanceEditor
+            Window.Content = Editor
+            Pump(100)
+            DirectCast(GetField(Editor, "CardAlpha"), System.Windows.Controls.Slider).Value = 33
+            DirectCast(GetField(Editor, "ShadeAlpha"), System.Windows.Controls.Slider).Value = 47
+            Pump(600)
+            If CBool(GetField(Editor, "Dirty")) Then Throw New Exception("Debounced appearance save did not finish")
+            UltraAppearance.RevertPreview()
+            If UltraAppearance.Current.CardOpacity <> 0.33 OrElse UltraAppearance.Current.WallpaperShade <> 0.47 Then Throw New Exception("Auto-save did not persist adjusted values")
+            DirectCast(GetField(Editor, "CardAlpha"), System.Windows.Controls.Slider).Value = 29
+            Window.Content = Nothing
+            Pump(50)
+            UltraAppearance.RevertPreview()
+            If UltraAppearance.Current.CardOpacity <> 0.29 Then Throw New Exception("Immediate page navigation discarded appearance values")
+            Console.WriteLine("PASS editor debounce auto-save and immediate page-leave flush")
             Window.Close()
             UltraAppearance.RevertPreview()
             If Failure IsNot Nothing Then Throw New Exception("Unhandled WPF exception", Failure)

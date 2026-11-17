@@ -53,6 +53,19 @@ Module SettingsPersistenceTest
                 If Card.MainChrome.Opacity <> 0 OrElse Surface.BorderThickness.Left <> 0 OrElse Surface.CornerRadius.TopLeft <> 24 Then Throw New Exception("Material preview endpoints failed")
                 Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.UnloadedEvent))
                 UltraAppearance.RevertPreview()
+                'Verify the page-unload flush before the debounce timer fires.
+                Dim Editor As New UltraAppearanceEditor
+                Editor.RaiseEvent(New RoutedEventArgs(FrameworkElement.LoadedEvent))
+                Dim EditorFlags As BindingFlags = BindingFlags.Instance Or BindingFlags.NonPublic
+                DirectCast(Editor.GetType().GetField("CardAlpha", EditorFlags).GetValue(Editor), System.Windows.Controls.Slider).Value = 37
+                DirectCast(Editor.GetType().GetField("ShadeAlpha", EditorFlags).GetValue(Editor), System.Windows.Controls.Slider).Value = 46
+                Editor.GetType().GetMethod("QueueSave", EditorFlags).Invoke(Editor, Nothing)
+                Editor.RaiseEvent(New RoutedEventArgs(FrameworkElement.UnloadedEvent))
+                If UltraAppearance.Current.CardOpacity <> 0.37 OrElse UltraAppearance.Current.WallpaperShade <> 0.46 Then Throw New Exception("Leaving appearance page discarded pending values")
+                UltraAppearance.RevertPreview()
+                If UltraAppearance.Current.CardOpacity <> 0.37 Then Throw New Exception("Unload flush did not persist the appearance")
+                Editor.GetType().GetMethod("UndoSession", EditorFlags).Invoke(Editor, Nothing)
+                If UltraAppearance.Current.CardOpacity <> 0.42 Then Throw New Exception("Explicit session undo failed")
                 Dim ModFolder As String = IO.Path.Combine(IO.Path.GetTempPath(), "ultra-mod-manifest-" & Guid.NewGuid().ToString("N"))
                 IO.Directory.CreateDirectory(ModFolder)
                 IO.File.WriteAllText(IO.Path.Combine(ModFolder, "enabled.jar"), "abc", New System.Text.UTF8Encoding(False))

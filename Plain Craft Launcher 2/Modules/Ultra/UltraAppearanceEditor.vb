@@ -21,6 +21,9 @@ Public Class UltraAppearanceEditor
     Private ReadOnly Status As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 12, 0, 0)}
     Private Draft As UltraAppearanceOptions
     Private Loading As Boolean
+    Private Dirty As Boolean
+    Private EntryAppearance As UltraAppearanceOptions
+    Private ReadOnly SaveTimer As New System.Windows.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(450)}
     Private StatusAttached As Boolean
     Private ReadOnly PlaybackStatus As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 8, 0, 0)}
 
@@ -105,16 +108,22 @@ Public Class UltraAppearanceEditor
         AddHandler Volume.ValueChanged, Sub(sender, e) VolumeLabel.Text = "视频音量：" & CInt(Volume.Value) & "%（默认静音）"
         Dim Apply As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 0)}
         AddButton(Apply, "应用外观设置", AddressOf SaveDraft)
-        AddButton(Apply, "撤销未保存修改", Sub()
-                                             UltraAppearance.RevertPreview()
-                                             LoadValues()
-                                             Status.Text = "已恢复上次保存的外观。"
-                                         End Sub)
+        AddButton(Apply, "撤销本次调整", AddressOf UndoSession)
         Children.Add(Apply)
         Children.Add(Status)
         Children.Add(PlaybackStatus)
-        AddHandler Loaded, Sub(sender, e) LoadValues()
-        AddHandler Unloaded, Sub(sender, e) UltraAppearance.RevertPreview()
+        AddHandler SaveTimer.Tick, Sub(sender, e)
+                                       SaveTimer.Stop()
+                                       If Dirty Then SaveDraft()
+                                   End Sub
+        AddHandler Loaded, Sub(sender, e)
+                               EntryAppearance = UltraAppearance.Current
+                               LoadValues()
+                           End Sub
+        AddHandler Unloaded, Sub(sender, e)
+                                 SaveTimer.Stop()
+                                 If Dirty Then SaveDraft()
+                             End Sub
         AddHandler CardAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler Volume.ValueChanged, Sub(sender, e) PreviewDraft()
@@ -172,11 +181,31 @@ Public Class UltraAppearanceEditor
         PreviewDraft()
     End Sub
 
+    Private Sub QueueSave()
+        Dirty = True
+        SaveTimer.Stop()
+        SaveTimer.Start()
+        Status.Text = "已应用，稍后自动保存；切换页面也会保留。"
+    End Sub
+
+    Private Sub UndoSession()
+        If EntryAppearance Is Nothing Then Return
+        SaveTimer.Stop()
+        Try
+            UltraAppearance.Save(EntryAppearance)
+            Dirty = False
+            LoadValues()
+            Status.Text = "已恢复进入本页前的外观设置。"
+        Catch ex As Exception
+            Status.Text = "撤销失败：" & ex.Message
+        End Try
+    End Sub
+
     Private Sub RestoreDefaults()
         Try
             UltraAppearance.Preview(New UltraAppearanceOptions)
             LoadValues()
-            Status.Text = "正在预览默认外观，点击应用保存。"
+            QueueSave()
         Catch ex As Exception
             Status.Text = "恢复失败：" & ex.Message
         End Try
@@ -190,7 +219,7 @@ Public Class UltraAppearanceEditor
             Dim Imported = UltraAppearanceScheme.Import(IO.File.ReadAllText(Dialog.FileName, System.Text.Encoding.UTF8), UltraAppearance.Current)
             UltraAppearance.Preview(Imported)
             LoadValues()
-            Status.Text = "外观方案已预览，保留原壁纸；点击应用保存。"
+            QueueSave()
         Catch ex As Exception
             Status.Text = "导入失败：" & ex.Message
         End Try
@@ -236,7 +265,7 @@ Public Class UltraAppearanceEditor
         ReadControls()
         UltraAppearance.Preview(Draft)
         Wallpaper.Text = If(Draft.WallpaperPath = "", "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
-        Status.Text = "正在预览，点击应用保存；离开页面会撤销未保存修改。"
+        QueueSave()
     End Sub
 
     Private Sub SaveDraft()
@@ -245,6 +274,8 @@ Public Class UltraAppearanceEditor
         Try
             ReadControls()
             UltraAppearance.Save(Draft)
+            Dirty = False
+            SaveTimer.Stop()
             Wallpaper.Text = If(Draft.WallpaperPath = "", "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
             Status.Text = "已保存。视频默认静音；MP4 是否可播放取决于系统解码器。"
         Catch ex As Exception
