@@ -47,7 +47,7 @@ Public Class UltraAppearanceEditor
         AddButton(Buttons, "清除壁纸", Sub()
                                       If Draft Is Nothing Then LoadValues()
                                       Draft.WallpaperPath = ""
-                                      SaveDraft()
+                                      PreviewDraft()
                                   End Sub)
         AddButton(Buttons, "暂停 / 继续", Sub() UltraWallpaperStatus.ManuallyPaused = Not UltraWallpaperStatus.ManuallyPaused)
         AddButton(Buttons, "恢复外观默认", AddressOf RestoreDefaults)
@@ -121,14 +121,14 @@ Public Class UltraAppearanceEditor
         Dim Dialog As New Microsoft.Win32.OpenFileDialog With {.Title = "选择本地壁纸", .Filter = "壁纸文件|*.png;*.jpg;*.jpeg;*.gif;*.mp4|图片和动图|*.png;*.jpg;*.jpeg;*.gif|MP4 视频|*.mp4", .CheckFileExists = True}
         If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
         Draft.WallpaperPath = Dialog.FileName
-        SaveDraft()
+        PreviewDraft()
     End Sub
 
     Private Sub RestoreDefaults()
         Try
-            UltraAppearance.Save(New UltraAppearanceOptions)
+            UltraAppearance.Preview(New UltraAppearanceOptions)
             LoadValues()
-            Status.Text = "已恢复默认外观。"
+            Status.Text = "正在预览默认外观，点击应用保存。"
         Catch ex As Exception
             Status.Text = "恢复失败：" & ex.Message
         End Try
@@ -147,6 +147,7 @@ Public Class UltraAppearanceEditor
         If Loading OrElse Draft Is Nothing OrElse Not IsLoaded Then Return
         ReadControls()
         UltraAppearance.Preview(Draft)
+        Wallpaper.Text = If(Draft.WallpaperPath = "", "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
         Status.Text = "正在预览，点击应用保存；离开页面会撤销未保存修改。"
     End Sub
 

@@ -22,7 +22,19 @@ Module SettingsPersistenceTest
                 If UltraAppearance.Current.CardOpacity <> 0.1 Then Throw New Exception("Appearance preview failed")
                 UltraAppearance.RevertPreview()
                 If UltraAppearance.Current.CardOpacity <> 0.42 Then Throw New Exception("Appearance revert failed")
-                Console.WriteLine("PASS: persisted theme, reduced motion and preset in isolated process")
+                Dim Card As New MyCard
+                Dim Child As New System.Windows.Controls.TextBlock With {.Text = "Opaque content"}
+                Card.Children.Add(Child)
+                Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.LoadedEvent))
+                Dim Surface As System.Windows.Controls.Border = DirectCast(Card.GetType().GetField("MainBorder", BindingFlags.Instance Or BindingFlags.NonPublic Or BindingFlags.Public).GetValue(Card), System.Windows.Controls.Border)
+                For Each Alpha As Double In New Double() {0, 0.5, 1}
+                    Preview.CardOpacity = Alpha
+                    UltraAppearance.Preview(Preview)
+                    If Surface.Background.Opacity <> Alpha OrElse Child.Opacity <> 1 OrElse Card.Opacity <> 1 Then Throw New Exception("Card transparency affected content")
+                Next
+                Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.UnloadedEvent))
+                UltraAppearance.RevertPreview()
+                Console.WriteLine("PASS: appearance preview, card alpha endpoints, opaque content and settings persistence")
             Else
                 ModUltraTheme.Load()
                 If ModUltraTheme.CurrentTheme <> "spectrum-35-2" Then Throw New Exception("Theme key did not survive restart")
