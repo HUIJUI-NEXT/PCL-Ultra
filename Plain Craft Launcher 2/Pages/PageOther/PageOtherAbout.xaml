@@ -25,6 +25,13 @@
                     <local:MyButton x:Name="BtnUltraGithub" Grid.Column="2" Text="GitHub 主页" Height="34" VerticalAlignment="Center" />
                 </Grid>
             </local:MyCard>
+            <local:MyCard Margin="0,15,0,0" Title="联合维护者">
+                <StackPanel Margin="21,44,21,16">
+                    <TextBlock Text="Yuyan9178345" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="PCL Ultra 副作者 / 联合维护者" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <local:MyButton Text="GitHub 主页" MinWidth="140" Height="34" HorizontalAlignment="Left" Margin="0,12,0,0" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/Yuyan9178345" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard Margin="0,15,0,0" Title="PCL Ultra 服务">
                 <StackPanel Margin="21,40,21,16">
                     <TextBlock Text="启动时及运行中每 10 分钟检查官方正式版；下载与安装始终由你决定。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush1}" />

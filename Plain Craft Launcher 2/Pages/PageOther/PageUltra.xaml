@@ -61,7 +61,7 @@
                 </Grid>
             </local:MyCard>
 
-            <local:MyCard Margin="0,0,0,15" Title="壁纸与透明度">
+            <local:MyCard x:Name="CardAppearance" Margin="0,0,0,15" Title="壁纸与透明度">
                 <local:UltraAppearanceEditor />
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="外观工作室 · 配色与动效" x:Name="CardTheme">

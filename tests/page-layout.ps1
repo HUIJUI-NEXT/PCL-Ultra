@@ -115,7 +115,7 @@ foreach($pageName in @('PageUltra','PageOtherAbout','PageSetupUI','PageSetupLaun
         if ([double]::IsNaN($page.DesiredSize.Width)) { throw "Invalid layout: $pageName" }
         $page.UpdateLayout()
         $namesToCheck=@()
-        if ($pageName -eq 'PageUltra') { $namesToCheck=@('CardTheme','ComboMotionPreset','MotionPreview') }
+        if ($pageName -eq 'PageUltra') { $namesToCheck=@('CardAppearance','CardTheme','ComboMotionPreset','MotionPreview') }
         if ($pageName -eq 'PageResource') { $namesToCheck=@('TextSearchName','TextSearchVersion','ComboSearchSource','ComboSearchTag','BtnSearchRun') }
         foreach($controlName in $namesToCheck) {
             $control=$page.FindName($controlName)
