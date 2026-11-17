@@ -1,4 +1,4 @@
-param([ValidateSet('Debug','Release')][string]$Configuration = 'Release', [switch]$SkipTests)
+param([ValidateSet('Debug','Release')][string]$Configuration = 'Release', [switch]$SkipTests, [string]$Mp4Fixture)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -13,11 +13,20 @@ try {
     if (-not $SkipTests) {
         & "$root\tests\update-policy.ps1" -MSBuildPath $msbuild
         if ($LASTEXITCODE -ne 0) { throw 'Update policy tests failed.' }
-        foreach ($test in @('dock-runtime.ps1','core-runtime.ps1','visual-resources.ps1','page-layout.ps1','page-transitions.ps1','wallpaper-decode.ps1')) {
+        foreach ($test in @('dock-runtime.ps1','core-runtime.ps1','visual-resources.ps1','page-layout.ps1','page-transitions.ps1','wallpaper-decode.ps1','gif-composition.ps1')) {
             & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root "tests\$test") -Root $root
             if ($LASTEXITCODE -ne 0) { throw "Runtime test failed: $test" }
         }
         & "$root\tests\settings-persistence.ps1" -Root $root
+        if ($Mp4Fixture -and -not (Test-Path -LiteralPath $Mp4Fixture)) { throw 'Requested MP4 fixture was not found.' }
+        if ($Mp4Fixture) {
+            & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'tests\wallpaper-runtime.ps1') -Root $root -Mp4Path $Mp4Fixture
+            if ($LASTEXITCODE -ne 0) { throw 'Wallpaper media runtime tests failed.' }
+        } else {
+            & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root 'tests\wallpaper-runtime.ps1') -Root $root
+            if ($LASTEXITCODE -ne 0) { throw 'GIF wallpaper runtime tests failed.' }
+            Write-Warning 'MP4 playback test skipped: pass -Mp4Fixture to test a local video.'
+        }
     }
     $bin = Join-Path $root 'Plain Craft Launcher 2\bin'
     $exe = Join-Path $bin 'PCL Ultra.exe'

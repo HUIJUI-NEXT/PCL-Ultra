@@ -1167,7 +1167,7 @@ Public Class PageUltra
                 LabBackState.Text = "当前背景：未设置"
                 LabBackState.SetValue(TextBlock.ForegroundProperty, TextBrush)
             End If
-            LabBackTip.Text = "这是旧版静态图片库。动态 GIF、MP4 和卡片透明度请使用上方「壁纸与透明度」；V2 壁纸优先显示，清除后恢复旧图库。"
+            LabBackTip.Text = "这是旧版静态图片库，保留在V2壁纸底层作为回退。清除V2壁纸或解码失败后可见。GIF/MP4和卡片透明度请使用上方「壁纸与透明度」。"
         Catch ex As Exception
             Logger.Warn(ex, "刷新背景状态失败")
         End Try

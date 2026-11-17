@@ -27,6 +27,10 @@ if(-not $gif.Frames[0].IsFrozen){throw 'GIF frame not frozen'}
 $cts=[Threading.CancellationTokenSource]::new();$cts.Cancel();$cancelled=$false
 try{[PCL.UltraGifFrames]::Load($gifPath,$cts.Token)|Out-Null}catch{$cancelled=$true}finally{$cts.Dispose()}
 if(-not $cancelled){throw 'Cancelled decode was accepted'}
+# A 240-frame 2560-square GIF must fail before any frame allocation.
+$overBudget=$false
+try{[PCL.UltraGifFrames]::ValidateBudget(2560,2560,240)|Out-Null}catch{$overBudget=$true}
+if(-not $overBudget){throw 'Oversized GIF passed the memory budget'}
 $input=New-Object PCL.UltraAppearanceOptions
 $input.CardOpacity=[double]::NaN;$input.WallpaperShade=9;$input.WallpaperVolume=-2;$input.WallpaperFit='invalid'
 $output=[PCL.UltraAppearance]::Normalize($input)

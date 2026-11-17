@@ -118,6 +118,7 @@ Public Class PageSetupUI
                 If Extension <> "ini" AndAlso Extension <> "db" Then Pic.Add(File) '文件夹可能会被加入 .ini 和 thumbs.db
             Next
             '加载
+            '旧图库保留在底层，V2清除或解码失败时可即时回退，不重新加载随机图片。
             If Not Pic.Any() Then
                 If Refresh Then
                     If FrmMain.ImgBack.Visibility = Visibility.Collapsed Then

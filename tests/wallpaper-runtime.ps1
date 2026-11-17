@@ -1,4 +1,4 @@
-param([string]$Root)
+param([string]$Root, [string]$Mp4Path)
 $ErrorActionPreference='Stop'
 if(-not $Root){$Root=Split-Path -Parent $PSScriptRoot}
 Add-Type -AssemblyName PresentationFramework
@@ -7,16 +7,23 @@ foreach($n in @('Newtonsoft.Json','ThrottleDebounce')){[Reflection.Assembly]::Lo
 foreach($n in @('MeloongCore','MeloongCore.Wpf','PCLCS')){[Reflection.Assembly]::LoadFrom((Join-Path $bin "$n.dll"))|Out-Null}
 $asm=[Reflection.Assembly]::LoadFrom((Join-Path $bin 'PCL Ultra.exe'))
 $script:dispatcherErrors=New-Object 'System.Collections.Generic.List[string]'
-Write-Output 'Stage: application resources'
-$app=[Activator]::CreateInstance($asm.GetType('PCL.Application'),$true)
+# A real Dispatcher pumps Startup: never instantiate PCL.Application here.
+# It registers production Startup/StartupUri and would treat powershell.exe as the launcher.
+$app=[Windows.Application]::new()
+$app.ShutdownMode=[Windows.ShutdownMode]::OnExplicitShutdown
+[Windows.Application]::ResourceAssembly=$asm
 $app.add_DispatcherUnhandledException({param($sender,$eventArgs) $script:dispatcherErrors.Add($eventArgs.Exception.ToString());$eventArgs.Handled=$true})
-$app.InitializeComponent()
-Write-Output 'Stage: resources ready'
+Write-Output 'Stage: isolated WPF host ready (no launcher Startup)'
 function Pump([int]$ms){
  $frame=[Windows.Threading.DispatcherFrame]::new();$timer=[Windows.Threading.DispatcherTimer]::new();$timer.Interval=[TimeSpan]::FromMilliseconds($ms)
  $timer.add_Tick({$timer.Stop();$frame.Continue=$false}.GetNewClosure());$timer.Start();[Windows.Threading.Dispatcher]::PushFrame($frame)
 }
 $dir=Join-Path $env:TEMP ('ultra-wallpaper-runtime-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory $dir|Out-Null
+$mp4Fixture=$null
+if($Mp4Path -and (Test-Path -LiteralPath $Mp4Path)){
+ $mp4Fixture=Join-Path $dir 'sample.mp4'
+ Copy-Item -LiteralPath $Mp4Path -Destination $mp4Fixture
+}
 $hex='47494638396101000100800000000000FFFFFF21F904000A0000002C000000000100010000020244010021F90400190000002C00000000010001000002024C01003B'
 $bytes=New-Object byte[] ($hex.Length/2);for($i=0;$i -lt $bytes.Length;$i++){$bytes[$i]=[Convert]::ToByte($hex.Substring($i*2,2),16)}
 $gifPath=Join-Path $dir 'animated.gif';[IO.File]::WriteAllBytes($gifPath,$bytes)
@@ -55,6 +62,31 @@ try{
  if($null -ne (Field 'Gif') -or $null -ne (Field 'Still').Source){throw 'Stale decode overwrote newer background'}
  $window.Content=$null;Pump 50
  if((Field 'Attached') -or $timer.IsEnabled -or $null -ne (Field 'DecodeCancellation')){throw 'Unload retained media resources'}
+ if($mp4Fixture){
+  $window.Content=$wallpaper;Pump 50
+  $options.WallpaperPath=$mp4Fixture
+  [PCL.UltraAppearance]::Preview($options)
+  for($i=0;$i -lt 150 -and -not (Field 'VideoOpened');$i++){
+   Pump 100
+   if(-not (Field 'PlayingVideo')){throw ('MP4 rejected: '+[PCL.UltraWallpaperStatus]::Message)}
+  }
+  if(-not (Field 'VideoOpened')){throw 'MP4 MediaOpened timeout'}
+  $video=Field 'Video'
+  Pump 500
+  $start=$video.Position.TotalMilliseconds;Pump 600
+  $end=$video.Position.TotalMilliseconds
+  if($end -le $start){throw 'MP4 position did not advance'}
+  [PCL.UltraWallpaperStatus]::ManuallyPaused=$true;Pump 150
+  $paused=$video.Position.TotalMilliseconds;Pump 400
+  if([Math]::Abs($video.Position.TotalMilliseconds-$paused) -gt 100){throw 'MP4 continued advancing while paused'}
+  [PCL.UltraWallpaperStatus]::ManuallyPaused=$false;Pump 500
+  if($video.Position.TotalMilliseconds -le $paused){throw 'MP4 failed to resume'}
+  Write-Output ('PASS: MP4 opened '+$video.NaturalVideoWidth+'x'+$video.NaturalVideoHeight+', position advanced '+$start+' -> '+$end+' ms, pause/resume')
+  $window.Content=$null;Pump 150
+  if((Field 'Attached') -or (Field 'PlayingVideo') -or $null -ne $video.Source){throw 'MP4 unload retained media'}
+  $exclusive=[IO.File]::Open($mp4Fixture,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$exclusive.Dispose()
+  Write-Output 'PASS: MP4 unload and exclusive file reopen'
+ }
  Write-Output 'PASS: real window GIF load, pause/resume, reduced motion, hidden state, missing file fallback, stale decode rejection and unload cleanup'
 }finally{
  $window.Close();[PCL.UltraAppearance]::RevertPreview();[PCL.UltraWallpaperStatus]::ManuallyPaused=$false;$app.Shutdown()

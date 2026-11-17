@@ -16,6 +16,7 @@ Public Class UltraWallpaperHost
     Private Gif As UltraGifFrames
     Private GifIndex As Integer
     Private DecodeCancellation As Threading.CancellationTokenSource
+    Private LoadGeneration As Integer
     Private ReadOnly GifTimer As New Threading.DispatcherTimer
     Private Shared ReadOnly DecodeGate As New Threading.SemaphoreSlim(1, 1)
 
@@ -30,6 +31,7 @@ Public Class UltraWallpaperHost
     End Function
 
     Private Sub ClearMedia()
+        LoadGeneration += 1
         If DecodeCancellation IsNot Nothing Then DecodeCancellation.Cancel()
         DecodeCancellation = Nothing
         GifTimer.Stop()
@@ -138,6 +140,8 @@ Public Class UltraWallpaperHost
             Return
         End If
         UltraWallpaperStatus.Report("正在加载壁纸……")
+        LoadGeneration += 1
+        Dim Generation = LoadGeneration
         Dim Cancellation As New Threading.CancellationTokenSource
         DecodeCancellation = Cancellation
         Try
@@ -146,13 +150,13 @@ Public Class UltraWallpaperHost
                 Case ".png", ".jpg", ".jpeg"
                     Dim FilePath = SourcePath
                     Dim Bitmap = Await DecodeAsync(Function() UltraWallpaperImage.Load(FilePath, Cancellation.Token), Cancellation.Token)
-                    If Cancellation.IsCancellationRequested OrElse Not Attached Then Return
+                    If Cancellation.IsCancellationRequested OrElse Not Attached OrElse Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(DecodeCancellation, Cancellation) Then Return
                     Still.Source = Bitmap
                     UltraWallpaperStatus.Report("静态壁纸已加载")
                 Case ".gif"
                     Dim FilePath = SourcePath
                     Dim Frames = Await DecodeAsync(Function() UltraGifFrames.Load(FilePath, Cancellation.Token), Cancellation.Token)
-                    If Cancellation.IsCancellationRequested OrElse Not Attached Then Return
+                    If Cancellation.IsCancellationRequested OrElse Not Attached OrElse Generation <> LoadGeneration OrElse Not Object.ReferenceEquals(DecodeCancellation, Cancellation) Then Return
                     Gif = Frames
                     GifIndex = 0
                     If Gif.Frames.Count = 0 Then Throw New InvalidDataException("GIF没有可显示帧。")
@@ -177,6 +181,7 @@ Public Class UltraWallpaperHost
             UltraWallpaperStatus.Report("加载失败：" & ex.Message)
             Logger.Warn(ex, "加载壁纸失败，使用默认背景")
         Finally
+            '只清空自己的活动引用；每轮始终释放自己持有的CTS。
             If Object.ReferenceEquals(DecodeCancellation, Cancellation) Then DecodeCancellation = Nothing
             Cancellation.Dispose()
         End Try
@@ -196,6 +201,12 @@ Public Class UltraWallpaperHost
             If PlayingVideo Then Video.Play()
             If Gif IsNot Nothing AndAlso Gif.Frames.Count > 1 Then GifTimer.Start()
         End If
-        If (PlayingVideo AndAlso VideoOpened) OrElse Gif IsNot Nothing Then UltraWallpaperStatus.Report(If(Pause, "动态壁纸已暂停", "动态壁纸播放中"))
+        If PlayingVideo AndAlso VideoOpened Then
+            UltraWallpaperStatus.Report(If(Pause, "动态壁纸已暂停", "动态壁纸播放中"))
+        ElseIf Gif IsNot Nothing AndAlso Gif.Frames.Count > 1 Then
+            UltraWallpaperStatus.Report(If(Pause, "动态壁纸已暂停", "动态壁纸播放中"))
+        ElseIf Gif IsNot Nothing Then
+            UltraWallpaperStatus.Report("单帧GIF已加载")
+        End If
     End Sub
 End Class
