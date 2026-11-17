@@ -276,8 +276,8 @@ Public Module ModJava
     ''' 根据版本或 Java 范围要求寻找适合的 Java。
     ''' 若指定了 <paramref name="TryFixOrHint"/>，则会在找不到时会尝试下载 Java 或提示用户下载，否则只会静默运行。
     ''' </summary>
-    ''' <returns>最适合的 Java。若找不到或失败则返回 null，除非取消否则不会抛出异常。</returns>
-    Public Function SelectOrDownloadJava(Target As OneOf(Of ValueRange(Of Version), McInstance), TryFixOrHint As Boolean, Optional c As CancellationToken = Nothing, Optional p As ProgressProvider = Nothing) As Java
+    ''' <returns>最适合的 Java。未找到或主动取消提示返回 null；ThrowOnFailure=True 时内部准备失败会传播为启动失败。</returns>
+    Public Function SelectOrDownloadJava(Target As OneOf(Of ValueRange(Of Version), McInstance), TryFixOrHint As Boolean, Optional c As CancellationToken = Nothing, Optional p As ProgressProvider = Nothing, Optional ThrowOnFailure As Boolean = False) As Java
         Try
             If Target.Is(Of McInstance) Then MigrateInstanceJavaSettings(Target.As(Of McInstance), c, p?.SplitTo(0.2)) '迁移
             Dim Instance As McInstance = If(Target.Is(Of McInstance), Target.As(Of McInstance), Nothing)
@@ -466,6 +466,13 @@ Public Module ModJava
             End Select
         Catch ex As Exception
             ex.ThrowIfCanceled()
+            If ThrowOnFailure Then
+                Logger.Error(ex, "选择 Java 时出现异常", LogBehavior.None)
+                Throw New Exception("$准备 Java 失败，游戏尚未启动。" & vbCrLf &
+                                    "如果正在自动下载 Java，请检查网络连接后重试。" & vbCrLf &
+                                    "也可以在【版本设置 → 启动选项】检查 Java 设置，或在【设置 → 启动 → 高级选项 → Java 列表】导入已安装的 Java。" & vbCrLf & vbCrLf &
+                                    "具体原因：" & ex.Message, ex)
+            End If
             Logger.Error(ex, "选择 Java 时出现异常")
             p?.Skip() : Return Nothing
         End Try

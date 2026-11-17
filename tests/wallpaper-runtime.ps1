@@ -81,7 +81,18 @@ try{
   if([Math]::Abs($video.Position.TotalMilliseconds-$paused) -gt 100){throw 'MP4 continued advancing while paused'}
   [PCL.UltraWallpaperStatus]::ManuallyPaused=$false;Pump 500
   if($video.Position.TotalMilliseconds -le $paused){throw 'MP4 failed to resume'}
-  Write-Output ('PASS: MP4 opened '+$video.NaturalVideoWidth+'x'+$video.NaturalVideoHeight+', position advanced '+$start+' -> '+$end+' ms, pause/resume')
+  $window.WindowState=[Windows.WindowState]::Minimized;Pump 150
+  $minimized=$video.Position.TotalMilliseconds;Pump 400
+  if([Math]::Abs($video.Position.TotalMilliseconds-$minimized) -gt 100){throw 'Minimized MP4 continued playing'}
+  $window.WindowState=[Windows.WindowState]::Normal;Pump 400
+  if($video.Position.TotalMilliseconds -le $minimized){throw 'MP4 failed to resume after minimize'}
+  if($video.NaturalDuration.HasTimeSpan -and $video.NaturalDuration.TimeSpan.TotalSeconds -gt 2){
+   $duration=$video.NaturalDuration.TimeSpan.TotalSeconds
+   $video.Position=[TimeSpan]::FromSeconds($duration-0.4)
+   Pump 1800
+   if($video.Position.TotalSeconds -gt ($duration-1)){throw 'MP4 did not loop after MediaEnded'}
+  }
+  Write-Output ('PASS: MP4 opened '+$video.NaturalVideoWidth+'x'+$video.NaturalVideoHeight+', position advanced '+$start+' -> '+$end+' ms, pause/resume, minimize and loop')
   $window.Content=$null;Pump 150
   if((Field 'Attached') -or (Field 'PlayingVideo') -or $null -ne $video.Source){throw 'MP4 unload retained media'}
   $exclusive=[IO.File]::Open($mp4Fixture,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$exclusive.Dispose()

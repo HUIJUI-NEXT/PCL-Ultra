@@ -58,7 +58,8 @@ Public NotInheritable Class UltraAppearance
             Return
         End If
         Dim Font = If(Current.BodyFont = "system", "Segoe UI, Microsoft YaHei UI", "/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI")
-        App.Resources("UltraBodyFont") = New System.Windows.Media.FontFamily(Font)
+        Dim Existing = TryCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily)
+        If Existing Is Nothing OrElse Existing.Source <> Font Then App.Resources("UltraBodyFont") = New System.Windows.Media.FontFamily(Font)
     End Sub
 
     Private Shared Sub EnsureLoaded()
