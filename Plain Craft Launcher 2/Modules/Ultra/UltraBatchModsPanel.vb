@@ -11,6 +11,7 @@ Public Class UltraBatchModsPanel
     Private Cancellation As CancellationTokenSource
     Private Planned As UltraBatchMods.Plan
     Private TargetFolder As String
+    Private ActiveDownload As Boolean
 
     Public Sub New()
         Margin = New Thickness(25, 45, 25, 25)
@@ -31,7 +32,7 @@ Public Class UltraBatchModsPanel
     End Sub
 
     Private Async Sub BuildPlan()
-        If Cancellation IsNot Nothing Then Return
+        If Cancellation IsNot Nothing OrElse ActiveDownload Then Return
         Dim Instance = McInstanceSelected
         If Instance Is Nothing OrElse Not Instance.Modable Then
             Preview.Text = "请先在启动页选择一个可安装模组的实例。"
@@ -82,9 +83,12 @@ Public Class UltraBatchModsPanel
     End Sub
 
     Private Sub StartDownload()
-        If Planned Is Nothing OrElse Not Planned.CanDownload Then Return
+        If ActiveDownload OrElse Planned Is Nothing OrElse Not Planned.CanDownload Then Return
         If McInstanceSelected Is Nothing OrElse Not String.Equals(IO.Path.Combine(McInstanceSelected.PathIndie, "mods"), TargetFolder, StringComparison.OrdinalIgnoreCase) Then
             Preview.Text = "所选实例已变化，请重新匹配。" : Download.IsEnabled = False : Return
+        End If
+        If McInstanceSelected.Version.VanillaName <> Planned.GameVersion OrElse Not McInstanceSelected.Version.ModLoaders.ToString().Split(","c).Any(Function(n) String.Equals(n.Trim(), Planned.Loader, StringComparison.OrdinalIgnoreCase)) Then
+            Preview.Text = "实例版本或加载器已变化，请重新匹配。" : Download.IsEnabled = False : Return
         End If
         If MyMsgBox("将为所选实例下载 " & Planned.Items.Count & " 个文件（含必需依赖）。已有同名文件不会覆盖。请先备份存档。", "确认批量下载", "开始下载", "取消") <> 1 Then Return
         Try
@@ -104,6 +108,7 @@ Public Class UltraBatchModsPanel
             Loader.OnStateChanged = Sub()
                                         If Loader.State <> LoadState.Finished AndAlso Loader.State <> LoadState.Failed AndAlso Loader.State <> LoadState.Canceled Then Return
                                         RunInUi(Sub()
+                                                    ActiveDownload = False
                                                     Analyze.IsEnabled = True
                                                     If Loader.State = LoadState.Finished Then
                                                         Preview.Text = "批量安装完成：" & Plan.Items.Count & " 个文件。请刷新实例模组列表。"
@@ -119,6 +124,7 @@ Public Class UltraBatchModsPanel
                                             End Try
                                         End If
                                     End Sub
+            ActiveDownload = True
             Analyze.IsEnabled = False
             Loader.Start()
             LoaderTaskbarAdd(Loader)
@@ -126,6 +132,8 @@ Public Class UltraBatchModsPanel
             Planned = Nothing : Download.IsEnabled = False
             Preview.Text = "已加入任务队列。下载先暂存，校验完成后安装；进度及取消请查看任务管理。"
         Catch ex As Exception
+            ActiveDownload = False
+            Analyze.IsEnabled = True
             Preview.Text = "无法开始下载：" & ex.Message
         End Try
     End Sub
