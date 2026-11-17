@@ -56,6 +56,28 @@ Module MediaHostTest
             UltraAppearance.Preview(Options)
             Pump(500)
             If GetField(Host, "Gif") Is Nothing Then Throw New Exception("GIF recovery after native failure failed")
+            Options.WallpaperPath = ""
+            UltraAppearance.Preview(Options)
+            Pump(200)
+            Dim Process As Diagnostics.Process = Diagnostics.Process.GetCurrentProcess()
+            Dim BaselineManaged As Long = GC.GetTotalMemory(True)
+            Process.Refresh()
+            Dim BaselineHandles As Integer = Process.HandleCount
+            For Cycle As Integer = 1 To 20
+                Options.WallpaperPath = GifPath
+                UltraAppearance.Preview(Options)
+                Pump(75)
+                Options.WallpaperPath = ""
+                UltraAppearance.Preview(Options)
+                Pump(25)
+                Dim PlaybackTimer = DirectCast(GetField(Host, "GifTimer"), DispatcherTimer)
+                If PlaybackTimer.IsEnabled OrElse GetField(Host, "Gif") IsNot Nothing OrElse GetField(Host, "DecodeCancellation") IsNot Nothing Then Throw New Exception("Media retained after clear cycle " & Cycle)
+            Next
+            Pump(200)
+            Dim FinalManaged As Long = GC.GetTotalMemory(True)
+            Process.Refresh()
+            Console.WriteLine("MEASUREMENT small GIF x20: managed baseline=" & BaselineManaged & " final=" & FinalManaged & " delta=" & (FinalManaged - BaselineManaged) & " bytes; handles baseline=" & BaselineHandles & " final=" & Process.HandleCount)
+            If FinalManaged - BaselineManaged > 16L * 1024 * 1024 Then Throw New Exception("Small GIF stress retained more than 16 MiB managed memory")
             Window.Close()
             UltraAppearance.RevertPreview()
             If Failure IsNot Nothing Then Throw New Exception("Unhandled WPF exception", Failure)

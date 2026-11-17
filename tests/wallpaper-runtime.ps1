@@ -93,6 +93,17 @@ try{
    if($video.Position.TotalSeconds -gt ($duration-1)){throw 'MP4 did not loop after MediaEnded'}
   }
   Write-Output ('PASS: MP4 opened '+$video.NaturalVideoWidth+'x'+$video.NaturalVideoHeight+', position advanced '+$start+' -> '+$end+' ms, pause/resume, minimize and loop')
+  $options.WallpaperPath=$gifPath;[PCL.UltraAppearance]::Preview($options)
+  $options.WallpaperPath=$mp4Fixture;[PCL.UltraAppearance]::Preview($options)
+  $replacement=Field 'Video'
+  if([Object]::ReferenceEquals($video,$replacement)){throw 'Video source change reused old event owner'}
+  $video.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.MediaElement]::MediaEndedEvent))
+  $video.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.MediaElement]::MediaOpenedEvent))
+  if(-not [Object]::ReferenceEquals((Field 'Video'),$replacement) -or -not (Field 'PlayingVideo')){throw 'Old video callback changed replacement'}
+  for($i=0;$i -lt 100 -and -not (Field 'VideoOpened');$i++){Pump 100}
+  if(-not (Field 'VideoOpened')){throw 'Replacement video did not open'}
+  $video=$replacement
+  Write-Output 'PASS: rapid media switch creates a distinct player and ignores old callbacks'
   $window.Content=$null;Pump 150
   if((Field 'Attached') -or (Field 'PlayingVideo') -or $null -ne $video.Source){throw 'MP4 unload retained media'}
   $exclusive=[IO.File]::Open($mp4Fixture,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$exclusive.Dispose()

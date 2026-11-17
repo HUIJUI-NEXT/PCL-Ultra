@@ -7,7 +7,7 @@ Public Class PageInstanceMod
         If ManifestCancellation IsNot Nothing Then ManifestCancellation.Cancel()
     End Sub
 
-    Private Async Sub ExportManifest(sender As Object, e As RoutedEventArgs)
+    Private Async Sub ExportManifest(sender As Object, e As MouseButtonEventArgs) Handles BtnExportManifest.Click
         If ManifestCancellation IsNot Nothing OrElse PageInstanceLeft.Instance Is Nothing Then Return
         Dim Dialog As New Microsoft.Win32.SaveFileDialog With {.Title = "导出当前实例模组清单", .Filter = "JSON文件|*.json", .FileName = "mods-manifest.json", .OverwritePrompt = True}
         If Dialog.ShowDialog(Window.GetWindow(Me)) <> True Then Return
