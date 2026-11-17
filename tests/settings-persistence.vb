@@ -46,6 +46,11 @@ Module SettingsPersistenceTest
                     UltraAppearance.Preview(Preview)
                     If Surface.Background.Opacity <> Alpha OrElse Child.Opacity <> 1 OrElse Card.Opacity <> 1 Then Throw New Exception("Card transparency affected content")
                 Next
+                Preview.CardShadow = 0
+                Preview.CardBorder = 0
+                Preview.CardRadius = 24
+                UltraAppearance.Preview(Preview)
+                If Card.MainChrome.Opacity <> 0 OrElse Surface.BorderThickness.Left <> 0 OrElse Surface.CornerRadius.TopLeft <> 24 Then Throw New Exception("Material preview endpoints failed")
                 Card.RaiseEvent(New RoutedEventArgs(FrameworkElement.UnloadedEvent))
                 UltraAppearance.RevertPreview()
                 Dim ModFolder As String = IO.Path.Combine(IO.Path.GetTempPath(), "ultra-mod-manifest-" & Guid.NewGuid().ToString("N"))

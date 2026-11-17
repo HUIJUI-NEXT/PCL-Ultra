@@ -11,6 +11,9 @@ Public NotInheritable Class UltraAppearanceOptions
     Public Property PauseWhenInactive As Boolean = True
     Public Property PauseDuringGame As Boolean = True
     Public Property BodyFont As String = "embedded"
+    Public Property CardShadow As Double = 1
+    Public Property CardBorder As Double = 1
+    Public Property CardRadius As Double = 14
 
     Public Function Copy() As UltraAppearanceOptions
         Return DirectCast(MemberwiseClone(), UltraAppearanceOptions)
@@ -45,6 +48,9 @@ Public NotInheritable Class UltraAppearance
         Result.CardOpacity = Unit(Result.CardOpacity, 0.94)
         Result.WallpaperShade = Unit(Result.WallpaperShade, 0.25)
         Result.WallpaperVolume = Unit(Result.WallpaperVolume, 0)
+        Result.CardShadow = Unit(Result.CardShadow, 1)
+        Result.CardBorder = Unit(Result.CardBorder, 1)
+        Result.CardRadius = If(Double.IsNaN(Result.CardRadius) OrElse Double.IsInfinity(Result.CardRadius), 14, Math.Max(0, Math.Min(24, Result.CardRadius)))
         If Not {"Uniform", "UniformToFill", "Fill", "None"}.Contains(Result.WallpaperFit) Then Result.WallpaperFit = "UniformToFill"
         If Not {"embedded", "system"}.Contains(Result.BodyFont) Then Result.BodyFont = "embedded"
         Return Result

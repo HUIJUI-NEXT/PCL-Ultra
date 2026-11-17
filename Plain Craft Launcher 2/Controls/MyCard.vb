@@ -98,7 +98,12 @@ Public Class MyCard
         '只修改背景笔刷，不降低正文、图标、按钮或自定义 BorderChild 的不透明度。
         If MainBorder.Background Is Nothing Then Return
         If MainBorder.Background.IsFrozen Then MainBorder.Background = MainBorder.Background.Clone()
-        MainBorder.Background.Opacity = UltraAppearance.Current.CardOpacity
+        Dim Appearance = UltraAppearance.Current
+        MainBorder.Background.Opacity = Appearance.CardOpacity
+        MainBorder.BorderThickness = New Thickness(Appearance.CardBorder)
+        CornerRadius = New CornerRadius(Appearance.CardRadius)
+        AniStop("MyCard Mouse " & Uuid)
+        MainChrome.Opacity = If(IsMouseOver AndAlso HasMouseAnimation, DropShadowHoverOpacity, DropShadowIdleOpacity) * Appearance.CardShadow
     End Sub
 
     Private IsLoad As Boolean = False
@@ -178,7 +183,7 @@ Public Class MyCard
         If Not IsNothing(MainSwap) Then AniList.Add(AaColor(MainSwap, Shapes.Path.FillProperty, "ColorBrush2", 90))
         AniList.AddRange({
             AaColor(MainChrome, MyDropShadow.ColorProperty, "ColorObject4", 90),
-            AaOpacity(MainChrome, DropShadowHoverOpacity - MainChrome.Opacity, 90)
+            AaOpacity(MainChrome, DropShadowHoverOpacity * UltraAppearance.Current.CardShadow - MainChrome.Opacity, 90)
         })
         AniStart(AniList, "MyCard Mouse " & Uuid)
     End Sub
@@ -189,7 +194,7 @@ Public Class MyCard
         If Not IsNothing(MainSwap) Then AniList.Add(AaColor(MainSwap, Shapes.Path.FillProperty, "ColorBrush1", 90))
         AniList.AddRange({
             AaColor(MainChrome, MyDropShadow.ColorProperty, "ColorObject1", 90),
-            AaOpacity(MainChrome, DropShadowIdleOpacity - MainChrome.Opacity, 90)
+            AaOpacity(MainChrome, DropShadowIdleOpacity * UltraAppearance.Current.CardShadow - MainChrome.Opacity, 90)
         })
         AniStart(AniList, "MyCard Mouse " & Uuid)
     End Sub

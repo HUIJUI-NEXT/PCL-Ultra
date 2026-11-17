@@ -6,6 +6,12 @@ Public Class UltraAppearanceEditor
     Private ReadOnly ShadeAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
     Private ReadOnly CardLabel As New TextBlock
     Private ReadOnly ShadeLabel As New TextBlock
+    Private ReadOnly ShadowStrength As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly BorderStrength As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly Radius As New Slider With {.Minimum = 0, .Maximum = 24, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly ShadowLabel As New TextBlock
+    Private ReadOnly BorderLabel As New TextBlock
+    Private ReadOnly RadiusLabel As New TextBlock
     Private ReadOnly BodyFont As New ComboBox With {.MinWidth = 180, .HorizontalAlignment = HorizontalAlignment.Left}
     Private ReadOnly Fit As New ComboBox With {.MinWidth = 180, .HorizontalAlignment = HorizontalAlignment.Left}
     Private ReadOnly Inactive As New CheckBox With {.Content = "窗口不活动时暂停动态壁纸"}
@@ -57,6 +63,21 @@ Public Class UltraAppearanceEditor
         Children.Add(CardAlpha)
         Children.Add(ShadeLabel)
         Children.Add(ShadeAlpha)
+        For Each Element As UIElement In {ShadowLabel, ShadowStrength, BorderLabel, BorderStrength, RadiusLabel, Radius}
+            Children.Add(Element)
+        Next
+        AddHandler ShadowStrength.ValueChanged, Sub(sender, e)
+                                                     ShadowLabel.Text = "卡片阴影强度：" & CInt(ShadowStrength.Value) & "%"
+                                                     PreviewDraft()
+                                                 End Sub
+        AddHandler BorderStrength.ValueChanged, Sub(sender, e)
+                                                     BorderLabel.Text = "卡片描边强度：" & CInt(BorderStrength.Value) & "%"
+                                                     PreviewDraft()
+                                                 End Sub
+        AddHandler Radius.ValueChanged, Sub(sender, e)
+                                            RadiusLabel.Text = "卡片圆角：" & CInt(Radius.Value) & " px"
+                                            PreviewDraft()
+                                        End Sub
         For Each Item In {"填充并裁切", "完整适应", "拉伸", "原始尺寸"}
             Fit.Items.Add(Item)
         Next
@@ -117,6 +138,12 @@ Public Class UltraAppearanceEditor
             Wallpaper.Text = If(String.IsNullOrWhiteSpace(Draft.WallpaperPath), "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
             CardAlpha.Value = Draft.CardOpacity * 100
             ShadeAlpha.Value = Draft.WallpaperShade * 100
+            ShadowStrength.Value = Draft.CardShadow * 100
+            BorderStrength.Value = Draft.CardBorder * 100
+            Radius.Value = Draft.CardRadius
+            ShadowLabel.Text = "卡片阴影强度：" & CInt(ShadowStrength.Value) & "%"
+            BorderLabel.Text = "卡片描边强度：" & CInt(BorderStrength.Value) & "%"
+            RadiusLabel.Text = "卡片圆角：" & CInt(Radius.Value) & " px"
             CardLabel.Text = "卡片背景不透明度：" & CInt(CardAlpha.Value) & "%（文字不变淡）"
             ShadeLabel.Text = "壁纸暗色遮罩：" & CInt(ShadeAlpha.Value) & "%"
             Fit.SelectedIndex = Array.IndexOf({"UniformToFill", "Uniform", "Fill", "None"}, Draft.WallpaperFit)
@@ -192,6 +219,9 @@ Public Class UltraAppearanceEditor
         Draft.PauseDuringGame = DuringGame.IsChecked.GetValueOrDefault(True)
         Draft.WallpaperVolume = Volume.Value / 100
         Draft.BodyFont = If(BodyFont.SelectedIndex = 1, "system", "embedded")
+        Draft.CardShadow = ShadowStrength.Value / 100
+        Draft.CardBorder = BorderStrength.Value / 100
+        Draft.CardRadius = Radius.Value
     End Sub
 
     Private Sub PreviewDraft()
