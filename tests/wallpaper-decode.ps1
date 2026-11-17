@@ -33,6 +33,20 @@ if(-not $cancelled){throw 'Cancelled decode was accepted'}
 $overBudget=$false
 try{[PCL.UltraGifFrames]::ValidateBudget(2560,2560,240)|Out-Null}catch{$overBudget=$true}
 if(-not $overBudget){throw 'Oversized GIF passed the memory budget'}
+# Container preflight must reject excess frames before the invalid LZW reaches WIC.
+$header=[byte[]]@(71,73,70,56,57,97,1,0,1,0,128,0,0,0,0,0,255,255,255)
+$block=[byte[]]@(44,0,0,0,0,1,0,1,0,0,2,1,255,0)
+$many=Join-Path $dir 'too-many-frames.gif'
+$buffer=[IO.MemoryStream]::new();$buffer.Write($header,0,$header.Length)
+for($i=0;$i -lt 121;$i++){$buffer.Write($block,0,$block.Length)}
+$buffer.WriteByte(59);[IO.File]::WriteAllBytes($many,$buffer.ToArray());$buffer.Dispose()
+$rejected=$false
+try{[PCL.UltraGifFrames]::Load($many,[Threading.CancellationToken]::None)|Out-Null}catch{
+ $cause=$_.Exception
+ while($cause.InnerException){$cause=$cause.InnerException}
+ $rejected=$cause.Message.Contains('120')
+}
+if(-not $rejected){throw 'Container frame budget was not rejected before pixel decoding'}
 $input=New-Object PCL.UltraAppearanceOptions
 $input.CardOpacity=[double]::NaN;$input.WallpaperShade=9;$input.WallpaperVolume=-2;$input.WallpaperFit='invalid'
 $output=[PCL.UltraAppearance]::Normalize($input)

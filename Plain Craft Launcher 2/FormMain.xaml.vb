@@ -783,6 +783,7 @@ Public Class FormMain
         LabTitleLogo.Text = "PCL Ultra"
         '标题栏文本是否居左
         PanTitleMain.ColumnDefinitions(0).Width = New GridLength(If(Settings.Get(Of Boolean)("UiLogoLeft") AndAlso Settings.Get(Of Integer)("UiLogoType") = 0, 0, 1), GridUnitType.Star)
+        UltraAppearance.ApplyResources()
     End Sub
 
 #End Region

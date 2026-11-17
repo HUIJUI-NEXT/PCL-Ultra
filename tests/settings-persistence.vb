@@ -15,7 +15,7 @@ Module SettingsPersistenceTest
                 If Not ModUltraTheme.Save() Then Throw New Exception("Theme save failed")
                 Settings.Set("UltraReducedMotion", True)
                 Settings.Set("UltraMotionPreset", 119)
-                UltraAppearance.Save(New UltraAppearanceOptions With {.CardOpacity = 0.42, .WallpaperShade = 0.31, .PauseDuringGame = True, .BodyFont = "system"})
+                UltraAppearance.Save(New UltraAppearanceOptions With {.CardOpacity = 0.42, .WallpaperShade = 0.31, .PauseDuringGame = True, .BodyFont = "system", .TitleOpacity = 0.6})
                 Dim Preview As UltraAppearanceOptions = UltraAppearance.Current
                 Preview.CardOpacity = 0.1
                 Preview.BodyFont = "embedded"
@@ -99,6 +99,7 @@ Module SettingsPersistenceTest
                 If Settings.Get(Of Integer)("UltraMotionPreset") <> 119 Then Throw New Exception("Preset did not survive restart")
                 If UltraAppearance.Current.CardOpacity <> 0.42 OrElse UltraAppearance.Current.WallpaperShade <> 0.31 Then Throw New Exception("Appearance did not survive restart")
                 UltraAppearance.ApplyResources()
+                If UltraAppearance.Current.TitleOpacity <> 0.6 Then Throw New Exception("Title opacity did not survive restart")
                 If UltraAppearance.Current.BodyFont <> "system" OrElse Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("Body font did not survive restart")
                 Console.WriteLine("PASS: second process restored theme, motion, font and V2 appearance settings")
             End If

@@ -99,7 +99,7 @@
                 </Grid.RowDefinitions>
                 <Canvas x:Name="ImgBack" IsHitTestVisible="False" Grid.Row="1" RenderOptions.BitmapScalingMode="LowQuality"
                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="0" />
-                <local:UltraWallpaperHost x:Name="UltraWallpaper" Grid.Row="1" Panel.ZIndex="1" />
+                <local:UltraWallpaperHost x:Name="UltraWallpaper" Grid.RowSpan="2" Panel.ZIndex="1" />
                 <Grid x:Name="PanTitle" Height="48" Panel.ZIndex="5">
                     <Grid.Background>
                         <LinearGradientBrush EndPoint="1,0" StartPoint="0,0">

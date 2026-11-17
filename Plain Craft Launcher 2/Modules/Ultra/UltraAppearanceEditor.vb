@@ -4,6 +4,8 @@ Public Class UltraAppearanceEditor
     Private ReadOnly Wallpaper As New TextBlock With {.TextWrapping = TextWrapping.Wrap}
     Private ReadOnly CardAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
     Private ReadOnly ShadeAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly TitleAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
+    Private ReadOnly TitleLabel As New TextBlock
     Private ReadOnly CardLabel As New TextBlock
     Private ReadOnly ShadeLabel As New TextBlock
     Private ReadOnly ShadowStrength As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
@@ -63,7 +65,7 @@ Public Class UltraAppearanceEditor
         AddButton(Buttons, "恢复外观默认", AddressOf RestoreDefaults)
         Children.Add(Buttons)
         Dim Material As New StackPanel
-        For Each Element As FrameworkElement In {CardLabel, CardAlpha, ShadeLabel, ShadeAlpha, ShadowLabel, ShadowStrength, BorderLabel, BorderStrength, RadiusLabel, Radius}
+        For Each Element As FrameworkElement In {CardLabel, CardAlpha, TitleLabel, TitleAlpha, ShadeLabel, ShadeAlpha, ShadowLabel, ShadowStrength, BorderLabel, BorderStrength, RadiusLabel, Radius}
             Element.Margin = New Thickness(0, 4, 0, 4)
             Material.Children.Add(Element)
         Next
@@ -124,6 +126,10 @@ Public Class UltraAppearanceEditor
                                  SaveTimer.Stop()
                                  If Dirty Then SaveDraft()
                              End Sub
+        AddHandler TitleAlpha.ValueChanged, Sub(sender, e)
+                                               TitleLabel.Text = "顶栏背景不透明度：" & CInt(TitleAlpha.Value) & "%"
+                                               PreviewDraft()
+                                           End Sub
         AddHandler CardAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler Volume.ValueChanged, Sub(sender, e) PreviewDraft()
@@ -153,6 +159,8 @@ Public Class UltraAppearanceEditor
             Draft = UltraAppearance.Current
             Wallpaper.Text = If(String.IsNullOrWhiteSpace(Draft.WallpaperPath), "当前使用默认背景", "壁纸：" & Draft.WallpaperPath)
             CardAlpha.Value = Draft.CardOpacity * 100
+            TitleAlpha.Value = Draft.TitleOpacity * 100
+            TitleLabel.Text = "顶栏背景不透明度：" & CInt(TitleAlpha.Value) & "%"
             ShadeAlpha.Value = Draft.WallpaperShade * 100
             ShadowStrength.Value = Draft.CardShadow * 100
             BorderStrength.Value = Draft.CardBorder * 100
@@ -249,6 +257,7 @@ Public Class UltraAppearanceEditor
 
     Private Sub ReadControls()
         Draft.CardOpacity = CardAlpha.Value / 100
+        Draft.TitleOpacity = TitleAlpha.Value / 100
         Draft.WallpaperShade = ShadeAlpha.Value / 100
         Draft.WallpaperFit = {"UniformToFill", "Uniform", "Fill", "None"}(Math.Max(0, Math.Min(3, Fit.SelectedIndex)))
         Draft.PauseWhenInactive = Inactive.IsChecked.GetValueOrDefault(True)

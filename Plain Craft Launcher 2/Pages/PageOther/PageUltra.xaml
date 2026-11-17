@@ -237,6 +237,9 @@
                 </StackPanel>
             </local:MyCard>
 
+            <local:MyCard Margin="0,0,0,15" Title="批量下载模组 · Modrinth">
+                <local:UltraBatchModsPanel />
+            </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="诊断摘要">
                 <local:UltraDiagnosticsPanel />
             </local:MyCard>

@@ -57,6 +57,55 @@ Public NotInheritable Class UltraGifFrames
         Next
     End Sub
 
+    Private Shared Sub SkipBytes(Input As Stream, Count As Integer)
+        If Count < 0 OrElse Input.Length - Input.Position < Count Then Throw New InvalidDataException("GIF数据块被截断。")
+        Input.Position += Count
+    End Sub
+
+    Private Shared Sub SkipSubBlocks(Input As Stream, Token As Threading.CancellationToken)
+        Do
+            Token.ThrowIfCancellationRequested()
+            Dim Size = Input.ReadByte()
+            If Size < 0 Then Throw New InvalidDataException("GIF数据块未结束。")
+            If Size = 0 Then Return
+            SkipBytes(Input, Size)
+        Loop
+    End Sub
+
+    '仅扫描容器，不调用WIC、不解压像素；先检查完整帧数和局部帧预算。
+    Private Shared Function Preflight(Input As Stream, Header As Byte(), Width As Integer, Height As Integer, Token As Threading.CancellationToken) As Integer
+        Input.Position = 13
+        If (Header(10) And &H80) <> 0 Then SkipBytes(Input, 3 * (1 << ((Header(10) And 7) + 1)))
+        Dim Count As Integer = 0
+        Do
+            Token.ThrowIfCancellationRequested()
+            Select Case Input.ReadByte()
+                Case &H3B
+                    If Count = 0 Then Throw New InvalidDataException("GIF没有图像帧。")
+                    Return Count
+                Case &H21
+                    If Input.ReadByte() < 0 Then Throw New InvalidDataException("GIF扩展块被截断。")
+                    SkipSubBlocks(Input, Token)
+                Case &H2C
+                    Dim Descriptor(8) As Byte
+                    If Input.Read(Descriptor, 0, 9) <> 9 Then Throw New InvalidDataException("GIF图像描述被截断。")
+                    Dim Left = CInt(Descriptor(0)) Or (CInt(Descriptor(1)) << 8)
+                    Dim Top = CInt(Descriptor(2)) Or (CInt(Descriptor(3)) << 8)
+                    Dim FrameWidth = CInt(Descriptor(4)) Or (CInt(Descriptor(5)) << 8)
+                    Dim FrameHeight = CInt(Descriptor(6)) Or (CInt(Descriptor(7)) << 8)
+                    If FrameWidth <= 0 OrElse FrameHeight <= 0 OrElse Left + FrameWidth > Width OrElse Top + FrameHeight > Height Then Throw New InvalidDataException("GIF局部帧超出逻辑画布。")
+                    Count += 1
+                    ValidateBudget(Width, Height, Count)
+                    If (Descriptor(8) And &H80) <> 0 Then SkipBytes(Input, 3 * (1 << ((Descriptor(8) And 7) + 1)))
+                    Dim CodeSize = Input.ReadByte()
+                    If CodeSize < 2 OrElse CodeSize > 8 Then Throw New InvalidDataException("GIF像素编码参数无效。")
+                    SkipSubBlocks(Input, Token)
+                Case Else
+                    Throw New InvalidDataException("GIF容器不完整或包含无效数据块。")
+            End Select
+        Loop
+    End Function
+
     Public Shared Function Load(FilePath As String, Token As Threading.CancellationToken) As UltraGifFrames
         Dim Result As New UltraGifFrames
         Using Stream As New FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)
@@ -68,6 +117,7 @@ Public NotInheritable Class UltraGifFrames
             Dim LogicalWidth As Integer = CInt(Header(6)) Or (CInt(Header(7)) << 8)
             Dim LogicalHeight As Integer = CInt(Header(8)) Or (CInt(Header(9)) << 8)
             ValidateBudget(LogicalWidth, LogicalHeight, 1)
+            Dim ExpectedCount = Preflight(Stream, Header, LogicalWidth, LogicalHeight, Token)
             Token.ThrowIfCancellationRequested()
             Dim Background(3) As Byte
             Dim BackgroundIndex As Integer = Header(11)

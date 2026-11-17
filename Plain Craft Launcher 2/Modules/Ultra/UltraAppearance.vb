@@ -5,6 +5,7 @@ Imports Newtonsoft.Json.Linq
 Public NotInheritable Class UltraAppearanceOptions
     Public Property WallpaperPath As String = ""
     Public Property CardOpacity As Double = 0.94
+    Public Property TitleOpacity As Double = 1
     Public Property WallpaperShade As Double = 0.25
     Public Property WallpaperVolume As Double = 0
     Public Property WallpaperFit As String = "UniformToFill"
@@ -46,6 +47,7 @@ Public NotInheritable Class UltraAppearance
         Dim Result = Value.Copy()
         Result.WallpaperPath = If(Result.WallpaperPath, "").Trim()
         Result.CardOpacity = Unit(Result.CardOpacity, 0.94)
+        Result.TitleOpacity = Unit(Result.TitleOpacity, 1)
         Result.WallpaperShade = Unit(Result.WallpaperShade, 0.25)
         Result.WallpaperVolume = Unit(Result.WallpaperVolume, 0)
         Result.CardShadow = Unit(Result.CardShadow, 1)
@@ -68,6 +70,15 @@ Public NotInheritable Class UltraAppearance
         If Existing Is Nothing OrElse Existing.Source <> Font Then App.Resources("UltraBodyFont") = New System.Windows.Media.FontFamily(Font)
         SetSurfaceBrush(App, "ColorBrushBackgroundTransparentSidebar", Current.CardOpacity)
         SetSurfaceBrush(App, "UltraAuxiliarySurface", Current.CardOpacity)
+        If FrmMain IsNot Nothing AndAlso FrmMain.PanTitle IsNot Nothing AndAlso FrmMain.PanTitle.Background IsNot Nothing Then
+            Dim TitleBrush = FrmMain.PanTitle.Background
+            If TitleBrush.Opacity <> Current.TitleOpacity Then
+                If TitleBrush.IsFrozen Then TitleBrush = TitleBrush.Clone()
+                TitleBrush.Opacity = Current.TitleOpacity
+                FrmMain.PanTitle.Background = TitleBrush
+            End If
+            If FrmMain.ImgTitle IsNot Nothing Then FrmMain.ImgTitle.Opacity = Current.TitleOpacity
+        End If
     End Sub
 
     Private Shared ReadOnly SurfaceState As New UltraSurfaceState

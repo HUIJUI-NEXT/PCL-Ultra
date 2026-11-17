@@ -116,6 +116,7 @@ Friend Module ModSecret
             Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = UltraContrast.TitleColor(ColorHue + Deltas(0), ColorSat, 48 + ColorLightAdjust)})
             Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = UltraContrast.TitleColor(ColorHue + Deltas(1), ColorSat, 54 + ColorLightAdjust)})
             Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = UltraContrast.TitleColor(ColorHue + Deltas(2), ColorSat, 48 + ColorLightAdjust)})
+            Brush.Opacity = UltraAppearance.Current.TitleOpacity
             FrmMain.PanTitle.Background = Brush
             FrmMain.PanTitle.Background.Freeze()
             '主页面背景
