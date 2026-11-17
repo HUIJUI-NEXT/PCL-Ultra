@@ -949,7 +949,7 @@ Public Class PageUltra
                     Dim Button As New MyButton With {.Text = Preset.Name, .Width = 92, .Height = 32, .Margin = New Thickness(0, 0, 8, 8), .ToolTip = Preset.Name & " · H" & Preset.Hue, .Tag = Key}
                     AddHandler Button.Click, Sub(sender, e) SetTheme(Key)
                     Dim Swatch As New Border With {.Width = 92, .Height = 4, .CornerRadius = New CornerRadius(2), .Background = New SolidColorBrush(CType(New MyColor().FromHSL2(Preset.Hue, Preset.Saturation, 48), Color)), .Margin = New Thickness(0, 0, 8, 5)}
-                    Dim Tile As New StackPanel
+                    Dim Tile As New StackPanel With {.Tag = Preset.Name & " " & Preset.Key & " H" & Preset.Hue}
                     Tile.Children.Add(Swatch)
                     Tile.Children.Add(Button)
                     PanThemePalette.Children.Add(Tile)
@@ -965,9 +965,22 @@ Public Class PageUltra
                 Defaults(i).ColorType = If(Keys(i) = ModUltraTheme.CurrentTheme, MyButton.ColorState.Highlight, MyButton.ColorState.Normal)
             Next
             LabThemeState.Text = "当前主题：" & ModUltraTheme.ThemeName(ModUltraTheme.CurrentTheme)
+            FilterThemePalette(Nothing, Nothing)
         Catch ex As Exception
             Logger.Warn(ex, "读取主题状态失败")
         End Try
+    End Sub
+
+    Private Sub FilterThemePalette(sender As Object, e As TextChangedEventArgs)
+        If PanThemePalette Is Nothing OrElse TextThemeSearch Is Nothing OrElse LabThemeMatches Is Nothing Then Return
+        Dim Query = If(TextThemeSearch.Text, "").Trim()
+        Dim Matches As Integer = 0
+        For Each Tile As FrameworkElement In PanThemePalette.Children
+            Dim Visible = Query = "" OrElse CStr(Tile.Tag).IndexOf(Query, StringComparison.OrdinalIgnoreCase) >= 0
+            Tile.Visibility = If(Visible, Visibility.Visible, Visibility.Collapsed)
+            If Visible Then Matches += 1
+        Next
+        LabThemeMatches.Text = If(Matches = 0, "没有匹配的配色，试试名称或色相数字。", "展开区匹配 " & Matches & " / " & PanThemePalette.Children.Count & " 套；四个常用配色始终显示。")
     End Sub
 
     Private Sub SetTheme(Key As String)

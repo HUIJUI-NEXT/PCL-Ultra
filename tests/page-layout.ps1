@@ -82,6 +82,14 @@ foreach($pageName in @('PageUltra','PageOtherAbout','PageSetupUI','PageSetupLaun
         $page.GetType().GetMethod('UpdateThemeState',$flags).Invoke($page,@()) | Out-Null
         $palette=$page.FindName('PanThemePalette')
         if ($palette.Children.Count -ne 156) { throw 'Theme palette controls missing' }
+        $search=$page.FindName('TextThemeSearch')
+        $search.Text='spectrum-35-2'
+        $visible=@($palette.Children | Where-Object Visibility -eq ([Windows.Visibility]::Visible))
+        if ($visible.Count -ne 1) { throw 'Theme search did not isolate the requested key' }
+        $search.Text='no-such-palette'
+        if (@($palette.Children | Where-Object Visibility -eq ([Windows.Visibility]::Visible)).Count -ne 0) { throw 'Theme search empty state failed' }
+        $search.Text=''
+        if (@($palette.Children | Where-Object Visibility -eq ([Windows.Visibility]::Visible)).Count -ne 156) { throw 'Clearing theme search did not restore palette' }
         $motion=$page.FindName('ComboMotionPreset')
         if ($motion.Items.Count -ne 120) { throw 'Motion selector controls missing' }
     }
