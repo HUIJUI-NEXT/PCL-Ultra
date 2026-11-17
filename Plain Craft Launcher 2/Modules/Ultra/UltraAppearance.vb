@@ -10,6 +10,7 @@ Public NotInheritable Class UltraAppearanceOptions
     Public Property WallpaperFit As String = "UniformToFill"
     Public Property PauseWhenInactive As Boolean = True
     Public Property PauseDuringGame As Boolean = True
+    Public Property BodyFont As String = "embedded"
 
     Public Function Copy() As UltraAppearanceOptions
         Return DirectCast(MemberwiseClone(), UltraAppearanceOptions)
@@ -45,8 +46,20 @@ Public NotInheritable Class UltraAppearance
         Result.WallpaperShade = Unit(Result.WallpaperShade, 0.25)
         Result.WallpaperVolume = Unit(Result.WallpaperVolume, 0)
         If Not {"Uniform", "UniformToFill", "Fill", "None"}.Contains(Result.WallpaperFit) Then Result.WallpaperFit = "UniformToFill"
+        If Not {"embedded", "system"}.Contains(Result.BodyFont) Then Result.BodyFont = "embedded"
         Return Result
     End Function
+
+    Public Shared Sub ApplyResources()
+        Dim App = System.Windows.Application.Current
+        If App Is Nothing Then Return
+        If Not App.Dispatcher.CheckAccess() Then
+            App.Dispatcher.BeginInvoke(New Action(AddressOf ApplyResources))
+            Return
+        End If
+        Dim Font = If(Current.BodyFont = "system", "Segoe UI, Microsoft YaHei UI", "/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI")
+        App.Resources("UltraBodyFont") = New System.Windows.Media.FontFamily(Font)
+    End Sub
 
     Private Shared Sub EnsureLoaded()
         SyncLock Gate
@@ -69,6 +82,7 @@ Public NotInheritable Class UltraAppearance
         SyncLock Gate
             CurrentValue = NextValue
         End SyncLock
+        ApplyResources()
         RaiseEvent Changed(Nothing, EventArgs.Empty)
     End Sub
 
@@ -77,6 +91,7 @@ Public NotInheritable Class UltraAppearance
         SyncLock Gate
             CurrentValue = SavedValue.Copy()
         End SyncLock
+        ApplyResources()
         RaiseEvent Changed(Nothing, EventArgs.Empty)
     End Sub
 
@@ -90,6 +105,7 @@ Public NotInheritable Class UltraAppearance
             SavedValue = NextValue.Copy()
             Loaded = True
         End SyncLock
+        ApplyResources()
         RaiseEvent Changed(Nothing, EventArgs.Empty)
     End Sub
 End Class

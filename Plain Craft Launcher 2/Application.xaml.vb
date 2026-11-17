@@ -12,6 +12,7 @@ Public Class Application
             If Not Settings.HasSaved("UiLogoType") Then Settings.Set("UiLogoType", 2)
             If Not Settings.HasSaved("UiLogoText") Then Settings.Set("UiLogoText", "PCL Ultra")
             UltraMotion.ReducedMotion = Settings.Get(Of Boolean)("UltraReducedMotion")
+            UltraAppearance.ApplyResources()
             ModUltra.LoadProxyConfig()
             ModUltraTheme.Load()
             ModUltraTheme.ApplyTheme(ModUltraTheme.CurrentTheme)

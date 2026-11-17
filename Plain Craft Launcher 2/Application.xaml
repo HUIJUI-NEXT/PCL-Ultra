@@ -11,6 +11,7 @@
     <Application.Resources>
         <ResourceDictionary>
             
+            <FontFamily x:Key="UltraBodyFont">/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI</FontFamily>
             <!-- Converter -->
             <corewpf:AdditionConverter x:Key="AdditionConverter"/>
             <corewpf:MultiplicationConverter x:Key="MultiplicationConverter"/>
@@ -122,7 +123,7 @@
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                <Setter Property="FontFamily" Value="/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI" />
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
                 <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
                 <Setter Property="UseLayoutRounding" Value="True" />
@@ -133,7 +134,7 @@
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                <Setter Property="FontFamily" Value="/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI" />
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
                 <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
                 <Setter Property="UseLayoutRounding" Value="True" />
@@ -252,7 +253,7 @@
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
-                <Setter Property="FontFamily" Value="/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI" />
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
                 <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
                 <Setter Property="UseLayoutRounding" Value="True" />
@@ -292,6 +293,10 @@
                 <Setter Property="behaviors:ClipboardInterceptor.EnableSafeClipboard" Value="True" />
             </Style>
             <Style TargetType="PasswordBox">
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="VerticalContentAlignment" Value="Top" />
                 <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
@@ -345,6 +350,10 @@
                 </local:MyListItem>
             </DataTemplate>
             <Style TargetType="local:MyComboBox">
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="OverridesDefaultStyle" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrushBg0}" />

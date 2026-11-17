@@ -15,13 +15,16 @@ Module SettingsPersistenceTest
                 If Not ModUltraTheme.Save() Then Throw New Exception("Theme save failed")
                 Settings.Set("UltraReducedMotion", True)
                 Settings.Set("UltraMotionPreset", 119)
-                UltraAppearance.Save(New UltraAppearanceOptions With {.CardOpacity = 0.42, .WallpaperShade = 0.31, .PauseDuringGame = True})
+                UltraAppearance.Save(New UltraAppearanceOptions With {.CardOpacity = 0.42, .WallpaperShade = 0.31, .PauseDuringGame = True, .BodyFont = "system"})
                 Dim Preview As UltraAppearanceOptions = UltraAppearance.Current
                 Preview.CardOpacity = 0.1
+                Preview.BodyFont = "embedded"
                 UltraAppearance.Preview(Preview)
                 If UltraAppearance.Current.CardOpacity <> 0.1 Then Throw New Exception("Appearance preview failed")
+                If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.Contains("Noto Sans") Then Throw New Exception("Embedded font preview failed")
                 UltraAppearance.RevertPreview()
                 If UltraAppearance.Current.CardOpacity <> 0.42 Then Throw New Exception("Appearance revert failed")
+                If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("System font revert failed")
                 Dim Card As New MyCard
                 Dim Child As New System.Windows.Controls.TextBlock With {.Text = "Opaque content"}
                 Card.Children.Add(Child)
@@ -45,7 +48,9 @@ Module SettingsPersistenceTest
                 If Not Settings.Get(Of Boolean)("UltraReducedMotion") Then Throw New Exception("Reduced motion did not survive restart")
                 If Settings.Get(Of Integer)("UltraMotionPreset") <> 119 Then Throw New Exception("Preset did not survive restart")
                 If UltraAppearance.Current.CardOpacity <> 0.42 OrElse UltraAppearance.Current.WallpaperShade <> 0.31 Then Throw New Exception("Appearance did not survive restart")
-                Console.WriteLine("PASS: second process restored theme, motion and V2 appearance settings")
+                UltraAppearance.ApplyResources()
+                If UltraAppearance.Current.BodyFont <> "system" OrElse Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("Body font did not survive restart")
+                Console.WriteLine("PASS: second process restored theme, motion, font and V2 appearance settings")
             End If
             App.Shutdown()
         Catch Ex As Exception

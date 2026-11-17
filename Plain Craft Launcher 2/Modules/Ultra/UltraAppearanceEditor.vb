@@ -6,6 +6,7 @@ Public Class UltraAppearanceEditor
     Private ReadOnly ShadeAlpha As New Slider With {.Minimum = 0, .Maximum = 100, .TickFrequency = 1, .IsSnapToTickEnabled = True}
     Private ReadOnly CardLabel As New TextBlock
     Private ReadOnly ShadeLabel As New TextBlock
+    Private ReadOnly BodyFont As New ComboBox With {.MinWidth = 180, .HorizontalAlignment = HorizontalAlignment.Left}
     Private ReadOnly Fit As New ComboBox With {.MinWidth = 180, .HorizontalAlignment = HorizontalAlignment.Left}
     Private ReadOnly Inactive As New CheckBox With {.Content = "窗口不活动时暂停动态壁纸"}
     Private ReadOnly DuringGame As New CheckBox With {.Content = "游戏运行时暂停动态壁纸", .Margin = New Thickness(0, 8, 0, 0)}
@@ -61,6 +62,15 @@ Public Class UltraAppearanceEditor
         Next
         Children.Add(New TextBlock With {.Text = "壁纸布局", .Margin = New Thickness(0, 12, 0, 6)})
         Children.Add(Fit)
+        Children.Add(New TextBlock With {.Text = "正文字体", .Margin = New Thickness(0, 12, 0, 6)})
+        BodyFont.Items.Add("Noto Sans CJK · 内嵌")
+        BodyFont.Items.Add("系统 UI 字体")
+        Children.Add(BodyFont)
+        Dim Presets As New WrapPanel With {.Margin = New Thickness(0, 12, 0, 0)}
+        AddButton(Presets, "清晰实色", Sub() PreviewMaterial(1, 0.35))
+        AddButton(Presets, "舒适轻透", Sub() PreviewMaterial(0.88, 0.3))
+        AddButton(Presets, "壁纸通透", Sub() PreviewMaterial(0.65, 0.45))
+        Children.Add(Presets)
         Inactive.Margin = New Thickness(0, 12, 0, 0)
         Children.Add(Inactive)
         Children.Add(DuringGame)
@@ -83,6 +93,7 @@ Public Class UltraAppearanceEditor
         AddHandler ShadeAlpha.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler Volume.ValueChanged, Sub(sender, e) PreviewDraft()
         AddHandler Fit.SelectionChanged, Sub(sender, e) PreviewDraft()
+        AddHandler BodyFont.SelectionChanged, Sub(sender, e) PreviewDraft()
         AddHandler Inactive.Checked, Sub(sender, e) PreviewDraft()
         AddHandler Inactive.Unchecked, Sub(sender, e) PreviewDraft()
         AddHandler DuringGame.Checked, Sub(sender, e) PreviewDraft()
@@ -107,6 +118,7 @@ Public Class UltraAppearanceEditor
             CardLabel.Text = "卡片背景不透明度：" & CInt(CardAlpha.Value) & "%（文字不变淡）"
             ShadeLabel.Text = "壁纸暗色遮罩：" & CInt(ShadeAlpha.Value) & "%"
             Fit.SelectedIndex = Array.IndexOf({"UniformToFill", "Uniform", "Fill", "None"}, Draft.WallpaperFit)
+            BodyFont.SelectedIndex = If(Draft.BodyFont = "system", 1, 0)
             Inactive.IsChecked = Draft.PauseWhenInactive
             DuringGame.IsChecked = Draft.PauseDuringGame
             Volume.Value = Draft.WallpaperVolume * 100
@@ -134,6 +146,15 @@ Public Class UltraAppearanceEditor
         End Try
     End Sub
 
+    Private Sub PreviewMaterial(Opacity As Double, Shade As Double)
+        If Draft Is Nothing Then LoadValues()
+        Loading = True
+        CardAlpha.Value = Opacity * 100
+        ShadeAlpha.Value = Shade * 100
+        Loading = False
+        PreviewDraft()
+    End Sub
+
     Private Sub ReadControls()
         Draft.CardOpacity = CardAlpha.Value / 100
         Draft.WallpaperShade = ShadeAlpha.Value / 100
@@ -141,6 +162,7 @@ Public Class UltraAppearanceEditor
         Draft.PauseWhenInactive = Inactive.IsChecked.GetValueOrDefault(True)
         Draft.PauseDuringGame = DuringGame.IsChecked.GetValueOrDefault(True)
         Draft.WallpaperVolume = Volume.Value / 100
+        Draft.BodyFont = If(BodyFont.SelectedIndex = 1, "system", "embedded")
     End Sub
 
     Private Sub PreviewDraft()
