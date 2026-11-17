@@ -5,7 +5,7 @@ Imports System.Windows.Media.Imaging
 Public Class UltraWallpaperHost
     Inherits Grid
     Private ReadOnly Still As New Image
-    Private ReadOnly Video As New MediaElement With {.LoadedBehavior = MediaState.Manual, .UnloadedBehavior = MediaState.Manual, .Volume = 0}
+    Private ReadOnly Video As New MediaElement With {.LoadedBehavior = MediaState.Manual, .UnloadedBehavior = MediaState.Manual, .Volume = 0, .Visibility = Visibility.Collapsed}
     Private ReadOnly Shade As New Border With {.Background = Brushes.Black}
     Private OwnerWindow As Window
     Private Attached As Boolean

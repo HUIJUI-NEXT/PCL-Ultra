@@ -13,7 +13,7 @@ try {
     if (-not $SkipTests) {
         & "$root\tests\update-policy.ps1" -MSBuildPath $msbuild
         if ($LASTEXITCODE -ne 0) { throw 'Update policy tests failed.' }
-        foreach ($test in @('dock-runtime.ps1','core-runtime.ps1','visual-resources.ps1','page-layout.ps1','page-transitions.ps1')) {
+        foreach ($test in @('dock-runtime.ps1','core-runtime.ps1','visual-resources.ps1','page-layout.ps1','page-transitions.ps1','wallpaper-decode.ps1')) {
             & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $root "tests\$test") -Root $root
             if ($LASTEXITCODE -ne 0) { throw "Runtime test failed: $test" }
         }

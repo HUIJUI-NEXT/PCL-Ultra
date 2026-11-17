@@ -22,9 +22,6 @@ $bytes=New-Object byte[] ($hex.Length/2)
 for($i=0;$i -lt $bytes.Length;$i++){$bytes[$i]=[Convert]::ToByte($hex.Substring($i*2,2),16)}
 [IO.File]::WriteAllBytes($gifPath,$bytes)
 $gif=[PCL.UltraGifFrames]::Load($gifPath,[Threading.CancellationToken]::None)
-Write-Output ('Decoded frames='+$gif.Frames.Count+' delays='+($gif.Delays -join ','))
-$decoder=[Windows.Media.Imaging.GifBitmapDecoder]::new([Uri]::new($gifPath),[Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,[Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
-foreach($f in $decoder.Frames){Write-Output ('Fixture delay='+$f.Metadata.GetQuery('/grctlext/Delay'))}
 if($gif.Frames.Count -ne 2 -or $gif.Delays[0] -ne 100 -or $gif.Delays[1] -ne 250){throw 'GIF timing or frame count mismatch'}
 if(-not $gif.Frames[0].IsFrozen){throw 'GIF frame not frozen'}
 $cts=[Threading.CancellationTokenSource]::new();$cts.Cancel();$cancelled=$false
