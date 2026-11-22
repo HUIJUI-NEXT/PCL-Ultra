@@ -1,9 +1,9 @@
-<local:MyPageRight
+﻿<local:MyPageRight
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:PCL" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d" x:Class="PageOtherAbout"
-    PanScroll="PanBack" RenderOptions.BitmapScalingMode="LowQuality">
+    PanScroll="PanBack" RenderOptions.BitmapScalingMode="HighQuality">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
             <local:MyCard Margin="0,15,0,0" Title="PCL Ultra 作者" x:Name="CardUltraAuthor">
@@ -15,7 +15,7 @@
                     </Grid.ColumnDefinitions>
                     <Border Width="56" Height="56" CornerRadius="28" ClipToBounds="True" VerticalAlignment="Center" HorizontalAlignment="Left">
                         <Border.Background>
-                            <ImageBrush ImageSource="/PCL Ultra;component/Images/UltraLogo.png" Stretch="UniformToFill" />
+                            <ImageBrush ImageSource="/PCL Ultra;component/Images/UltraPro2Logo.png" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
@@ -40,6 +40,12 @@
                         <local:MyButton Text="项目仓库" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HuiJui-forge/PCL-Ultra" />
                         <local:MyButton Text="反馈问题" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HuiJui-forge/PCL-Ultra/issues" />
                     </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+            <local:MyCard Margin="0,15,0,0" Title="MiSans 字体">
+                <StackPanel Margin="21,40,21,16">
+                    <TextBlock Text="本软件界面默认使用 MiSans。字体版权归小米相关权利人所有。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush1}" />
+                    <TextBlock Text="MiSans 依据官方许可随程序使用；完整许可、来源与文件校验见便携包内 FONT-LICENSE-MISANS.txt、FONT-SOURCE-MISANS.json 和 MiSans 官方许可协议.pdf。MiSans 不是 OFL 字体。" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource ColorBrush2}" />
                 </StackPanel>
             </local:MyCard>
             <local:MyCard Margin="0,15" Title="关于">
@@ -167,7 +173,8 @@
             <local:MyCard Margin="0,0,0,15" Title="赞助者">
                 <StackPanel Margin="25,40,19,20">
                     <TextBlock HorizontalAlignment="Left" Text="以下是近期的高级赞助者们！感谢大家对 PCL 的支持！！！" Margin="0,0,25,5.5" TextTrimming="None" TextWrapping="WrapWithOverflow" />
-                    <WrapPanel Margin="0,0,0,10">                        <TextBlock Margin="0,1.5,6,0" Text="." />
+                    <WrapPanel Margin="0,0,0,10">
+                        <TextBlock Margin="0,1.5,6,0" Text="." />
                         <TextBlock Margin="0,1.5,6,0" Text="-" />
                         <TextBlock Margin="0,1.5,6,0" Text="J" />
                         <TextBlock Margin="0,1.5,6,0" Text="tt" />

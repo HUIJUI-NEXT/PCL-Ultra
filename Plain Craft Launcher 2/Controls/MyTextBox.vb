@@ -5,7 +5,19 @@ Public Class MyTextBox
     '自定义属性
 
     Public Property HasBackground As Boolean = True
-    Public Property ShowValidateResult As Boolean = True
+    Public Property ShowValidateResult As Boolean
+        Get
+            Return CBool(GetValue(ShowValidateResultProperty))
+        End Get
+        Set(Value As Boolean)
+            SetValue(ShowValidateResultProperty, Value)
+        End Set
+    End Property
+    Public Shared ReadOnly ShowValidateResultProperty As DependencyProperty =
+        DependencyProperty.Register(NameOf(ShowValidateResult), GetType(Boolean), GetType(MyTextBox),
+                                    New PropertyMetadata(True, Sub(Control As MyTextBox, e As DependencyPropertyChangedEventArgs)
+                                                                   Control.RefreshValidationPresentation()
+                                                               End Sub))
     Public Property CornerRadius As CornerRadius
         Get
             Return GetValue(CornerRadiusProperty)
@@ -19,32 +31,57 @@ Public Class MyTextBox
 
     '额外控件初始化
 
-    Private _labWrong As TextBlock = Nothing
-    Private ReadOnly Property labWrong As TextBlock
-        Get
-            If Template Is Nothing Then Return Nothing
-            If _labWrong Is Nothing Then _labWrong = Template.FindName("labWrong", Me)
-            Return _labWrong
-        End Get
-    End Property
-    Private _labHint As TextBlock = Nothing
-    Private ReadOnly Property labHint As TextBlock
-        Get
-            If Template Is Nothing Then Return Nothing
-            If _labHint Is Nothing Then _labHint = Template.FindName("labHint", Me)
-            Return _labHint
-        End Get
-    End Property
+    Private ErrorLabel As TextBlock
+    Private HintLabel As TextBlock
+    Private ErrorVisible As Boolean
+    Private ErrorColorActive As Boolean
+    Private ReadOnly ValidationAnimationName As String = "MyTextBox Validate " & GetUuid()
+    Private MotionSubscribed As Boolean
+    Private Sub AttachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        '第一次挂载时同步依赖此结果的确认按钮，即使规则结果本身没有变化。
+        Dim PreviousResult = ValidateResult
+        Validate()
+        RefreshValidationPresentation(False)
+        RefreshColor() : RefreshTextColor()
+        If String.Equals(PreviousResult, ValidateResult, StringComparison.Ordinal) Then RaiseEvent ValidateChanged(Me, EventArgs.Empty)
+    End Sub
+    Private Sub DetachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        AniStop("MyTextBox Color " & Uuid) : AniStop("MyTextBox TextColor " & Uuid) : AniStop(ValidationAnimationName)
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        If Not MotionSubscribed Then Return
+        RefreshColor() : RefreshTextColor()
+        If Not UltraMotion.Enabled Then RefreshValidationPresentation(False)
+    End Sub
+    Protected Overrides Sub OnTemplateChanged(OldTemplate As ControlTemplate, NewTemplate As ControlTemplate)
+        AniStop(ValidationAnimationName)
+        ErrorLabel = Nothing
+        HintLabel = Nothing
+        MyBase.OnTemplateChanged(OldTemplate, NewTemplate)
+    End Sub
     Public Overrides Sub OnApplyTemplate()
         MyBase.OnApplyTemplate()
-        If HintText = "" OrElse labHint.Text <> "" Then Return
-        labHint.Text = If(Text = "", HintText, "")
+        ErrorLabel = TryCast(GetTemplateChild("labWrong"), TextBlock)
+        HintLabel = TryCast(GetTemplateChild("labHint"), TextBlock)
+        RefreshHint()
+        RefreshValidationPresentation(False)
+        RefreshColor()
+        RefreshTextColor()
     End Sub
 
     '事件
 
     Public Uuid As Integer = GetUuid()
-    Public Shared Event ValidateChanged(sender As Object, e As EventArgs)
+    Public Event ValidateChanged(sender As Object, e As EventArgs)
     Private _ChangedEventList As List(Of RoutedEventHandler)
     Public ReadOnly Property ChangedEventList As List(Of RoutedEventHandler)
         Get
@@ -82,8 +119,14 @@ Public Class MyTextBox
     Public Shared ReadOnly ValidateResultProperty As DependencyProperty =
         DependencyProperty.Register("ValidateResult", GetType(String), GetType(MyTextBox), New PropertyMetadata("",
         Sub(d As MyTextBox, e As DependencyPropertyChangedEventArgs)
-            d.SetValue(IsValidatedPropertyKey, String.IsNullOrEmpty(e.NewValue))
+            d.SetValue(IsValidatedPropertyKey, String.IsNullOrEmpty(TryCast(e.NewValue, String)))
+            d.RefreshValidationPresentation()
+            If d.MotionSubscribed Then d.RaiseValidateChanged()
         End Sub))
+
+    Private Sub RaiseValidateChanged()
+        RaiseEvent ValidateChanged(Me, EventArgs.Empty)
+    End Sub
 
     ''' <summary>
     ''' 是否通过了输入验证。
@@ -105,7 +148,7 @@ Public Class MyTextBox
             Return _ValidateRules
         End Get
         Set(Value As ObjectModel.Collection(Of Validate))
-            _ValidateRules = Value
+            _ValidateRules = If(Value, New ObjectModel.Collection(Of Validate))
             Validate()
         End Set
     End Property
@@ -113,42 +156,13 @@ Public Class MyTextBox
     ''' <summary>
     ''' 进行输入验证。
     ''' </summary>
-    Public Sub Validate() Handles Me.Loaded
-        '执行输入验证
-        ValidateResult = ModValidate.Validate(Text, ValidateRules)
-        '根据结果改变样式
-        If ShownValidateResult <> If(IsValidated, ValidateState.Success, ValidateState.FailedAndShowDetail) Then
-            If IsLoaded AndAlso labWrong IsNot Nothing Then
-                ChangeValidateResult(IsValidated, True)
-            Else
-                RunInNewThread(
-                Sub()
-                    Thread.Sleep(30)
-                    RunInUi(Sub() ChangeValidateResult(IsValidated, False))
-                End Sub, "DelayedValidate Change")
-            End If
-        End If
-        '更新错误信息
-        If ShowValidateResult AndAlso Not IsValidated Then
-            If IsLoaded AndAlso labWrong IsNot Nothing Then
-                labWrong.Text = ValidateResult
-            Else
-                RunInNewThread(
-                Sub()
-                    Dim IsFinished As Boolean = False
-                    Do Until IsFinished
-                        Thread.Sleep(20)
-                        RunInUiWait(
-                        Sub()
-                            If labWrong IsNot Nothing Then
-                                labWrong.Text = ValidateResult
-                                IsFinished = True
-                            End If
-                            If Not IsLoaded Then IsFinished = True
-                        End Sub)
-                    Loop
-                End Sub, "DelayedValidate Text")
-            End If
+    Public Sub Validate()
+        Dim Result = ModValidate.Validate(Text, ValidateRules)
+        If String.Equals(Result, ValidateResult, StringComparison.Ordinal) Then
+            '规则结果可能相同，但首次输入仍需显示之前隐藏的错误。
+            RefreshValidationPresentation()
+        Else
+            SetCurrentValue(ValidateResultProperty, Result)
         End If
     End Sub
 
@@ -157,45 +171,38 @@ Public Class MyTextBox
     ''' </summary>
     Public Sub ForceShowAsSuccess()
         IsTextChanged = False
-        ChangeValidateResult(IsValidated, True)
+        RefreshValidationPresentation()
     End Sub
-    Private ShownValidateResult As ValidateState = ValidateState.NotInited
-    Private Sub ChangeValidateResult(IsSuccessful As Boolean, IsLoaded As Boolean)
-        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso labWrong IsNot Nothing Then
-            If IsSuccessful OrElse Not IsTextChanged Then
-                '变为正确
-                ShownValidateResult = If(IsSuccessful, ValidateState.Success, ValidateState.FailedButTextNotChanged)
-                AniStart({
-                     AaOpacity(labWrong, -labWrong.Opacity, 150),
-                     AaHeight(labWrong, -labWrong.Height, 150,, New AniEaseOutFluent),
-                     AaCode(Sub() labWrong.Visibility = Visibility.Collapsed,, True)
-                }, "MyTextBox Validate " & Uuid)
-            ElseIf ShowValidateResult Then
-                '变为错误
-                ShownValidateResult = ValidateState.FailedAndShowDetail
-                labWrong.Visibility = Visibility.Visible
-                AniStart({
-                     AaOpacity(labWrong, 1 - labWrong.Opacity, 150),
-                     AaHeight(labWrong, 21 - labWrong.Height, 150,, New AniEaseOutFluent)
-                }, "MyTextBox Validate " & Uuid)
-            Else
-                '变为错误，但不显示文本
-                ShownValidateResult = ValidateState.FailedAndHideDetail
-            End If
-        Else
-            ShownValidateResult = ValidateState.NotLoaded
+    Private Sub RefreshValidationPresentation(Optional AllowAnimation As Boolean = True)
+        Dim InvalidInput = Not IsValidated AndAlso IsTextChanged
+        If InvalidInput <> ErrorColorActive Then
+            ErrorColorActive = InvalidInput
+            RefreshColor()
         End If
-        RefreshColor()
-        RaiseEvent ValidateChanged(Me, New EventArgs)
+        Dim Label = ErrorLabel
+        If Label Is Nothing Then Return 'OnApplyTemplate 将当前状态直接同步到新模板。
+        Dim ShowError = InvalidInput AndAlso ShowValidateResult
+        If ShowError AndAlso Label.Text <> ValidateResult Then Label.Text = ValidateResult
+        If AllowAnimation AndAlso ErrorVisible = ShowError Then Return
+        ErrorVisible = ShowError
+
+        Dim Height = If(ShowError, 21.0, 0.0), Opacity = If(ShowError, 1.0, 0.0)
+        If AllowAnimation AndAlso IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
+            If ShowError Then Label.Visibility = Visibility.Visible
+            Dim Duration = CInt(UltraMotion.Duration(150).TotalMilliseconds)
+            Dim Motion = New List(Of AniData) From {
+                AaOpacity(Label, Opacity - Label.Opacity, Duration),
+                AaHeight(Label, Height - Label.Height, Duration,, New AniEaseOutFluent)
+            }
+            If Not ShowError Then Motion.Add(AaCode(Sub() Label.Visibility = Visibility.Collapsed,, True))
+            AniStart(Motion, ValidationAnimationName)
+        Else
+            AniStop(ValidationAnimationName)
+            Label.Visibility = If(ShowError, Visibility.Visible, Visibility.Collapsed)
+            Label.Height = Height
+            Label.Opacity = Opacity
+        End If
     End Sub
-    Private Enum ValidateState
-        NotInited
-        Success
-        FailedButTextNotChanged
-        FailedAndShowDetail
-        FailedAndHideDetail
-        NotLoaded
-    End Enum
 
     '提示文本
 
@@ -214,12 +221,15 @@ Public Class MyTextBox
     Public Shared ReadOnly HintTextProperty As DependencyProperty =
         DependencyProperty.Register("HintText", GetType(String), GetType(MyTextBox), New PropertyMetadata("",
         Sub(t As MyTextBox, e As DependencyPropertyChangedEventArgs)
-            If t.labHint IsNot Nothing Then t.labHint.Text = If(t.Text = "", t.HintText, "")
+            t.RefreshHint()
         End Sub))
+    Private Sub RefreshHint()
+        If HintLabel IsNot Nothing Then HintLabel.Text = If(Text = "", HintText, "")
+    End Sub
     Private Sub MyTextBox_TextChanged(sender As MyTextBox, e As TextChangedEventArgs) Handles Me.TextChanged
         Try
             '改变提示文本
-            If labHint IsNot Nothing Then labHint.Text = If(Text = "", HintText, "")
+            RefreshHint()
             '改变输入记录
             IsTextChanged = IsLoaded
             '进行输入验证
@@ -244,16 +254,16 @@ Public Class MyTextBox
             If IsEnabled Then
                 If IsValidated OrElse Not IsTextChanged Then
                     If IsFocused Then
-                        ForeColorName = "ColorBrush3"
-                        BackColorName = "ColorBrush7"
+                        ForeColorName = "UltraProBrushAccent"
+                        BackColorName = "UltraProBrushSurfaceRaised"
                         AnimationTime = 10
                     ElseIf IsMouseOver Then
-                        ForeColorName = "ColorBrush4"
-                        BackColorName = "ColorBrush7"
+                        ForeColorName = "UltraProBrushAccent"
+                        BackColorName = "UltraProBrushSurfaceRaised"
                         AnimationTime = 100
                     Else '未选中
-                        ForeColorName = "ColorBrushBg0"
-                        BackColorName = "ColorBrushHalfWhite"
+                        ForeColorName = "UltraProBrushBorder"
+                        BackColorName = "UltraProBrushSurfaceRaised"
                         AnimationTime = 100
                     End If
                 Else
@@ -262,13 +272,13 @@ Public Class MyTextBox
                     AnimationTime = 200
                 End If
             Else
-                ForeColorName = "ColorBrushGray5"
-                BackColorName = "ColorBrushGray6"
+                ForeColorName = "UltraProBrushBorder"
+                BackColorName = "UltraProBrushSurface"
                 AnimationTime = 200
             End If
             If Not HasBackground Then BackColorName = "ColorBrushTransparent"
             '触发颜色动画
-            If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
+            If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
                 '有动画
                 AniStart({
                          AaColor(Me, BorderBrushProperty, ForeColorName, AnimationTime),
@@ -286,15 +296,15 @@ Public Class MyTextBox
         End Try
     End Sub
     Private Sub RefreshTextColor() Handles Me.IsEnabledChanged
-        Dim NewColor As MyColor = If(IsEnabled, ColorGray1, ColorGray4)
-        If CType(Foreground, SolidColorBrush).Color.R = NewColor.R Then Return
-        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso Not Text = "" Then
+        Dim Resource = If(IsEnabled, "UltraProBrushText", "UltraProBrushMuted")
+        SetResourceReference(CaretBrushProperty, "UltraProBrushAccent")
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled AndAlso Not Text = "" Then
             '有动画
-            AniStart({AaColor(Me, ForegroundProperty, If(IsEnabled, "ColorBrushGray1", "ColorBrushGray4"), 200)}, "MyTextBox TextColor " & Uuid)
+            AniStart({AaColor(Me, ForegroundProperty, Resource, 120)}, "MyTextBox TextColor " & Uuid)
         Else
             '无动画
             AniStop("MyTextBox TextColor " & Uuid)
-            Foreground = NewColor
+            SetResourceReference(ForegroundProperty, Resource)
         End If
     End Sub
 

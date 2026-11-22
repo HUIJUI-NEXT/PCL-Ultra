@@ -534,7 +534,7 @@ Public Class ResourceProject
             Dim Titles = GetControlTitle(True)
             NewItem.Title = Titles.Title
             If Titles.SubTitle = "" Then
-                CType(NewItem.LabTitleRaw.Parent, StackPanel).Children.Remove(NewItem.LabTitleRaw)
+                CType(NewItem.LabTitleRaw.Parent, Panel).Children.Remove(NewItem.LabTitleRaw)
             Else
                 NewItem.SubTitle = Titles.SubTitle
             End If

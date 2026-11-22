@@ -1197,6 +1197,12 @@ Public Module ModDownload
             Urls.Add((Url, If(Url.Contains("modrinth"), 20, 10)))
             Urls.Add((Url, 30))
         End If
+        Dim Endpoint As Uri = Nothing
+        If String.IsNullOrWhiteSpace(CurseForgeAPIKey) AndAlso Uri.TryCreate(Url, UriKind.Absolute, Endpoint) AndAlso
+           Endpoint.Scheme = Uri.UriSchemeHttps AndAlso Endpoint.Host.Equals("api.curseforge.com", StringComparison.OrdinalIgnoreCase) AndAlso McimUrl <> Url Then
+            '官方API需要授权时，不让空Key反复401/403拖慢无Key正常镜像路径。
+            Urls = New List(Of (Url As String, Timeout As Integer)) From {(McimUrl, 10), (McimUrl, 30)}
+        End If
         Dim Errors As New List(Of Exception)
         For Each Source In Urls
             Try

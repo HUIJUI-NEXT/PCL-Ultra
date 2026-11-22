@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,10 @@
 <a href="https://github.com/Meloong-Git/PCL">上流 PCL</a> · <a href="../../issues">不具合報告</a> · <a href="../../issues/new">機能要望</a> · <a href="../../releases">変更履歴</a>
 
 </div>
+
+> **この翻訳は 2.0.0 時点のものです。** 最新版は **2.1.9** です。最新の紹介は [README.md](README.md)、変更点は [docs/RELEASE-2.1.9.md](docs/RELEASE-2.1.9.md) を参照してください。
+
+
 
 ## バージョン 2.0.0
 

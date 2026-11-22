@@ -1,4 +1,4 @@
-param([string]$Root, [string]$Mp4Path)
+﻿param([string]$Root, [string]$Mp4Path)
 $ErrorActionPreference='Stop'
 if(-not $Root){$Root=Split-Path -Parent $PSScriptRoot}
 Add-Type -AssemblyName PresentationFramework
@@ -52,7 +52,7 @@ try{
  if($timer.IsEnabled){throw 'Reduced motion did not pause GIF'}
  [PCL.UltraMotion]::ReducedMotion=$false
  $wallpaper.Visibility=[Windows.Visibility]::Collapsed
- if($timer.IsEnabled){throw 'Hidden wallpaper retained timer'}
+ if(-not $timer.IsEnabled){throw 'Page switch paused the wallpaper'}
  $wallpaper.Visibility=[Windows.Visibility]::Visible
  $options.WallpaperPath=Join-Path $dir 'missing.png';[PCL.UltraAppearance]::Preview($options)
  if($wallpaper.Visibility -ne [Windows.Visibility]::Collapsed -or $timer.IsEnabled){throw 'Missing file did not fall back'}

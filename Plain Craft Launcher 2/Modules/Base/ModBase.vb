@@ -6,7 +6,9 @@ Public Module ModBase
 #Region "声明"
 
     '下列版本信息由更新器自动修改
-    Public Const VersionBaseName As String = "Ultra " & UltraVersion.Number '显示用版本名
+    Public Const VersionBaseName As String = "Ultra " & UltraVersion.Edition & " · " & UltraVersion.Number '显示用版本名
+    'HTTP 头只接受 ASCII token，显示用版本名不能直接塞进 User-Agent（2.1.6 曾因此让所有请求失败）。
+    Public Const VersionAgent As String = "PCLUltra-" & UltraVersion.Number
     Public Const CommitHash As String = "" 'Commit Hash，由 GitHub Workflow 自动替换
 #If RELEASE Then
     Public Const VersionCode As Integer = 413 '正式版
@@ -214,7 +216,7 @@ Public Module ModBase
             Return System.Drawing.Color.FromArgb(ClampToByte(conv.A), ClampToByte(conv.R), ClampToByte(conv.G), ClampToByte(conv.B))
         End Operator
         Public Shared Widening Operator CType(bru As SolidColorBrush) As MyColor
-            Return New MyColor(bru.Color)
+            Return New MyColor(DirectCast(bru, Brush))
         End Operator
         Public Shared Widening Operator CType(conv As MyColor) As SolidColorBrush
             Return New SolidColorBrush(Color.FromArgb(ClampToByte(conv.A), ClampToByte(conv.R), ClampToByte(conv.G), ClampToByte(conv.B)))
@@ -303,38 +305,71 @@ Public Module ModBase
             Me.B = newB
         End Sub
         Public Sub New(brush As Brush)
-            Dim Color As Color = CType(brush, SolidColorBrush).Color
-            A = Color.A
-            R = Color.R
-            G = Color.G
-            B = Color.B
+            Me.New(RepresentativeBrushColor(brush))
         End Sub
         Public Sub New(brush As SolidColorBrush)
-            Dim Color As Color = brush.Color
-            A = Color.A
-            R = Color.R
-            G = Color.G
-            B = Color.B
+            Me.New(RepresentativeBrushColor(brush))
         End Sub
         Public Sub New(obj As Object)
             If obj Is Nothing Then
                 A = 255 : R = 255 : G = 255 : B = 255
+            ElseIf TypeOf obj Is MyColor Then
+                Dim Value = DirectCast(obj, MyColor)
+                A = Value.A : R = Value.R : G = Value.G : B = Value.B
+            ElseIf TypeOf obj Is Brush Then
+                Dim Value = RepresentativeBrushColor(DirectCast(obj, Brush))
+                A = Value.A : R = Value.R : G = Value.G : B = Value.B
+            ElseIf TypeOf obj Is Color Then
+                Dim Value = DirectCast(obj, Color)
+                A = Value.A : R = Value.R : G = Value.G : B = Value.B
+            ElseIf TypeOf obj Is System.Drawing.Color Then
+                Dim Value = DirectCast(obj, System.Drawing.Color)
+                A = Value.A : R = Value.R : G = Value.G : B = Value.B
+            ElseIf TypeOf obj Is String Then
+                Dim Value = DirectCast(ColorConverter.ConvertFromString(DirectCast(obj, String)), Color)
+                A = Value.A : R = Value.R : G = Value.G : B = Value.B
             Else
-                If TypeOf obj Is SolidColorBrush Then
-                    '避免反复获取 Color 对象造成性能下降
-                    Dim Color As Color = CType(obj, SolidColorBrush).Color
-                    A = Color.A
-                    R = Color.R
-                    G = Color.G
-                    B = Color.B
-                Else
-                    A = obj.A
-                    R = obj.R
-                    G = obj.G
-                    B = obj.B
-                End If
+                Throw New ArgumentException("不支持的颜色类型：" & obj.GetType().FullName, NameOf(obj))
             End If
         End Sub
+
+        ''' <summary>
+        ''' 旧版颜色动画以单色运算。渐变取中点作过渡色并计入笔刷不透明度；
+        ''' 图片/绘图笔刷没有可靠单色，以透明色过渡，结束时仍还原原资源引用。
+        ''' 不修改或解冻传入的共享笔刷。
+        ''' </summary>
+        Private Shared Function RepresentativeBrushColor(brush As Brush) As Color
+            If brush Is Nothing Then Return Colors.Transparent
+            Dim Value As Color
+            If TypeOf brush Is SolidColorBrush Then
+                Value = DirectCast(brush, SolidColorBrush).Color
+            ElseIf TypeOf brush Is GradientBrush Then
+                Dim Gradient = DirectCast(brush, GradientBrush)
+                Dim Stops = Gradient.GradientStops.Where(Function(StopValue) Not Double.IsNaN(StopValue.Offset) AndAlso Not Double.IsInfinity(StopValue.Offset)).OrderBy(Function(StopValue) StopValue.Offset).ToArray()
+                If Stops.Length = 0 Then Return Colors.Transparent
+                Value = Stops(0).Color
+                If 0.5 >= Stops(Stops.Length - 1).Offset Then
+                    Value = Stops(Stops.Length - 1).Color
+                ElseIf 0.5 > Stops(0).Offset Then
+                    For i = 1 To Stops.Length - 1
+                        If Stops(i).Offset < 0.5 Then Continue For
+                        Dim Span = Stops(i).Offset - Stops(i - 1).Offset
+                        Dim Amount = If(Span <= 0, 1, (0.5 - Stops(i - 1).Offset) / Span)
+                        Dim Left = Stops(i - 1).Color, Right = Stops(i).Color
+                        If Gradient.ColorInterpolationMode = ColorInterpolationMode.ScRgbLinearInterpolation Then
+                            Value = Color.FromScRgb(CSng(Left.ScA + (Right.ScA - Left.ScA) * Amount), CSng(Left.ScR + (Right.ScR - Left.ScR) * Amount), CSng(Left.ScG + (Right.ScG - Left.ScG) * Amount), CSng(Left.ScB + (Right.ScB - Left.ScB) * Amount))
+                        Else
+                            Value = Color.FromArgb(ClampToByte(Left.A + (CInt(Right.A) - Left.A) * Amount), ClampToByte(Left.R + (CInt(Right.R) - Left.R) * Amount), ClampToByte(Left.G + (CInt(Right.G) - Left.G) * Amount), ClampToByte(Left.B + (CInt(Right.B) - Left.B) * Amount))
+                        End If
+                        Exit For
+                    Next
+                End If
+            Else
+                Return Colors.Transparent
+            End If
+            Value.A = ClampToByte(Value.A * brush.Opacity)
+            Return Value
+        End Function
 
         'HSL
         Public Function Hue(v1 As Double, v2 As Double, vH As Double) As Double

@@ -1,4 +1,4 @@
-param([string]$Root)
+﻿param([string]$Root)
 $ErrorActionPreference='Stop'
 if (-not $Root) { $Root=Split-Path -Parent $PSScriptRoot }
 Add-Type -AssemblyName PresentationFramework
@@ -13,8 +13,8 @@ $app.InitializeComponent()
 [PCL.UltraMotion]::ReducedMotion=$true
 $sample=[Windows.Controls.TextBlock]::new()
 $sample.Style=$app.Resources[[Windows.Controls.TextBlock]]
-if ([Windows.Media.TextOptions]::GetTextFormattingMode($sample).ToString() -ne 'Display') { throw 'Text formatting style not applied' }
-if ([Windows.Media.TextOptions]::GetTextRenderingMode($sample).ToString() -ne 'Grayscale') { throw 'Text antialiasing style not applied' }
+if ([Windows.Media.TextOptions]::GetTextFormattingMode($sample).ToString() -ne 'Ideal') { throw 'Text formatting style not applied' }
+if ([Windows.Media.TextOptions]::GetTextRenderingMode($sample).ToString() -ne 'ClearType') { throw 'Native text antialiasing style not applied' }
 if (-not $sample.UseLayoutRounding -or -not $sample.SnapsToDevicePixels) { throw 'Text pixel alignment not applied' }
 foreach($preset in [PCL.UltraThemeCatalog]::Presets) {
     [PCL.ModUltraTheme]::ApplyTheme($preset.Key)
@@ -45,19 +45,32 @@ if ($homeCard.Title -eq $selectedTitle -or $description.Text -eq 'Example instan
 $button=New-Object PCL.MyButton
 $script:clickCount=0
 $button.add_Click({param($sender,$eventArgs) $script:clickCount++})
-$source=[Windows.Interop.HwndSource]::new(0,0,0,0,0,'Ultra button test',[IntPtr]::Zero)
+$keyboardWindow=[Windows.Window]::new()
+$keyboardWindow.ShowInTaskbar=$false; $keyboardWindow.Left=-10000; $keyboardWindow.Top=-10000
+$keyboardWindow.Width=200; $keyboardWindow.Height=90; $keyboardWindow.Content=$button
 try {
+    $keyboardWindow.Show()
+    $button.Focus() | Out-Null
+    [Windows.Input.Keyboard]::Focus($button) | Out-Null
+    $source=[Windows.PresentationSource]::FromVisual($button)
     foreach($key in @([Windows.Input.Key]::Enter,[Windows.Input.Key]::Space)) {
         $eventArgs=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,$source,0,$key)
         $eventArgs.RoutedEvent=[Windows.Input.Keyboard]::KeyDownEvent
-        $button.GetType().GetMethod('Button_KeyDown',$flags).Invoke($button,@($button,$eventArgs)) | Out-Null
+        $button.RaiseEvent($eventArgs)
         if (-not $eventArgs.Handled) { throw 'Button key event not consumed' }
     }
+    if ($script:clickCount -ne 1) { throw 'Space key-down activated the button before release' }
+    $eventArgs=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,$source,0,[Windows.Input.Key]::Space)
+    $eventArgs.RoutedEvent=[Windows.Input.Keyboard]::KeyUpEvent
+    $button.RaiseEvent($eventArgs)
+    if (-not $eventArgs.Handled) { throw 'Space key-up event not consumed' }
     if ($script:clickCount -ne 2) { throw 'Keyboard activation did not raise exactly two clicks' }
     $button.IsEnabled=$false
-    $button.GetType().GetMethod('Button_KeyDown',$flags).Invoke($button,@($button,$eventArgs)) | Out-Null
+    $eventArgs=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,$source,0,[Windows.Input.Key]::Enter)
+    $eventArgs.RoutedEvent=[Windows.Input.Keyboard]::KeyDownEvent
+    $button.RaiseEvent($eventArgs)
     if ($script:clickCount -ne 2) { throw 'Disabled button handled keyboard activation' }
-} finally { $source.Dispose() }
+} finally { $keyboardWindow.Close() }
 $card=New-Object PCL.UltraTaskCard
 $loaderType=$asm.GetType('PCL.ModLoader+LoaderTask`2').MakeGenericType([string],[string])
 $loader=[Activator]::CreateInstance($loaderType,@('Layout test', $null, $null, [Threading.ThreadPriority]::Normal))
@@ -79,6 +92,7 @@ if ($rows.Children.Count -ne 2) { throw 'Retry did not rebuild rows' }
 foreach($pageName in @('PageUltra','PageOtherAbout','PageSetupUI','PageSetupLaunch','PageSetupSystem','PageInstanceSetup','PageInstanceOverall','PageInstanceMod','PageInstanceExport','PageSpeedRight','PageDownloadInstall','PageOtherHelp','PageOtherHelpDetail','PageLaunchRight','PageSelectRight','PageResource')) {
     $page=[Activator]::CreateInstance($asm.GetType('PCL.'+$pageName))
     if ($pageName -eq 'PageUltra') {
+        $page.SelectProSection(0)
         $page.GetType().GetMethod('UpdateThemeState',$flags).Invoke($page,@()) | Out-Null
         $palette=$page.FindName('PanThemePalette')
         if ($palette.Children.Count -ne 156) { throw 'Theme palette controls missing' }
@@ -140,7 +154,7 @@ foreach($dialogName in @('MyMsgText','MyMsgInput','MyMsgSelect')) {
     $dialog.Measure([Windows.Size]::new(760,600))
     $dialog.Arrange([Windows.Rect]::new(0,0,$dialog.DesiredSize.Width,$dialog.DesiredSize.Height))
     $border=$dialog.FindName('PanBorder')
-    if ($border.CornerRadius.TopLeft -ne 14) { throw "Dialog surface not updated: $dialogName" }
+    if ($border.CornerRadius.TopLeft -ne 18) { throw "Dialog surface not updated: $dialogName" }
     if ($dialog.FindName('LabTitle').Text -ne $converter.Title) { throw "Dialog initialization incomplete: $dialogName" }
 }
 Write-Output 'PASS: text, input and selection dialog construction and surface layout'

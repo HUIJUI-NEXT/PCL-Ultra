@@ -6,14 +6,26 @@ Public Class MyComboBox
     '基础
     Public Uuid As Integer = GetUuid()
     Private TextBox As MyTextBox
+    Private ReadOnly EditableLostFocusHandler As New RoutedEventHandler(AddressOf EditableLostFocus)
+    Private ReadOnly EditableChangedHandler As New RoutedEventHandler(AddressOf EditableTextChanged)
+    Private MotionSubscribed As Boolean
     Public Property HintText As String = ""
     Public Overrides Sub OnApplyTemplate()
+        If TextBox IsNot Nothing Then
+            _Text = TextBox.Text
+            TextBox.RemoveHandler(LostFocusEvent, EditableLostFocusHandler)
+            TextBox.ChangedEventList.Remove(EditableChangedHandler)
+            TextBox = Nothing
+        End If
         MyBase.OnApplyTemplate()
+        RefreshPopupMotion()
+        RefreshColor()
         If Not IsEditable Then Return
         Try
-            TextBox = Template.FindName("PART_EditableTextBox", Me)
-            TextBox.AddHandler(LostFocusEvent, New RoutedEventHandler(AddressOf RefreshColor))
-            TextBox.ChangedEventList.Add(New RoutedEventHandler(Sub(sender, e) RaiseEvent TextChanged(sender, e)))
+            TextBox = TryCast(Template.FindName("PART_EditableTextBox", Me), MyTextBox)
+            If TextBox Is Nothing Then Return
+            TextBox.AddHandler(LostFocusEvent, EditableLostFocusHandler)
+            TextBox.ChangedEventList.Add(EditableChangedHandler)
             TextBox.Tag = Tag '有时需要用文本框的 Tag 来写入设置
             If Text = "" Then
                 TextBox.Text = _Text
@@ -24,6 +36,12 @@ Public Class MyComboBox
         Catch ex As Exception
             Logger.Error(ex, $"初始化可编辑文本框失败（{If(Name, "")}）")
         End Try
+    End Sub
+    Private Sub EditableLostFocus(sender As Object, e As RoutedEventArgs)
+        RefreshColor()
+    End Sub
+    Private Sub EditableTextChanged(sender As Object, e As RoutedEventArgs)
+        RaiseEvent TextChanged(sender, TryCast(e, TextChangedEventArgs))
     End Sub
     Private _Text As String = SelectedItem
     Public Shadows Property Text As String
@@ -61,41 +79,43 @@ Public Class MyComboBox
     End Sub
 
     '指向动画
-    Public Sub RefreshColor() Handles Me.IsEnabledChanged, Me.MouseEnter, Me.MouseLeave, Me.PreviewMouseLeftButtonDown, Me.PreviewMouseLeftButtonUp, Me.GotKeyboardFocus
+    Public Sub RefreshColor() Handles Me.IsEnabledChanged, Me.MouseEnter, Me.MouseLeave, Me.PreviewMouseLeftButtonDown, Me.PreviewMouseLeftButtonUp, Me.GotKeyboardFocus, Me.LostKeyboardFocus
         '判断当前颜色
         Dim ForeColorName As String
         Dim BackColorName As String
         Dim Time As Integer
         If IsEnabled Then
-            If IsMouseDown OrElse IsDropDownOpen OrElse (IsEditable AndAlso Template.FindName("PART_EditableTextBox", Me).IsFocused) Then
-                ForeColorName = "ColorBrush3"
-                BackColorName = "ColorBrush7"
+            If IsMouseDown OrElse IsDropDownOpen OrElse IsKeyboardFocusWithin Then
+                ForeColorName = "UltraProBrushAccent"
+                BackColorName = "UltraProBrushSurfaceRaised"
                 Time = 10
             ElseIf IsMouseOver Then
-                ForeColorName = "ColorBrush4"
-                BackColorName = "ColorBrush7"
+                ForeColorName = "UltraProBrushAccent"
+                BackColorName = "UltraProBrushSurfaceRaised"
                 Time = 100
             Else
-                ForeColorName = "ColorBrushBg0"
-                BackColorName = "ColorBrushHalfWhite"
+                ForeColorName = "UltraProBrushBorder"
+                BackColorName = "UltraProBrushSurfaceRaised"
                 Time = 100
             End If
         Else
-            ForeColorName = "ColorBrushGray5"
-            BackColorName = "ColorBrushGray6"
+            IsMouseDown = False
+            ForeColorName = "UltraProBrushBorder"
+            BackColorName = "UltraProBrushSurface"
             Time = 200
         End If
         '触发颜色动画
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
+        SetResourceReference(ForegroundProperty, If(IsEnabled, "UltraProBrushText", "UltraProBrushMuted"))
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             '有动画
             AniStart({
-                     AaColor(Me, ForegroundProperty, ForeColorName, Time),
+                     AaColor(Me, BorderBrushProperty, ForeColorName, Time),
                      AaColor(Me, BackgroundProperty, BackColorName, Time)
                  }, "MyComboBox Color " & Uuid)
         Else
             '无动画
             AniStop("MyComboBox Color " & Uuid)
-            SetResourceReference(ForegroundProperty, ForeColorName)
+            SetResourceReference(BorderBrushProperty, ForeColorName)
             SetResourceReference(BackgroundProperty, BackColorName)
         End If
     End Sub
@@ -104,21 +124,49 @@ Public Class MyComboBox
     Private Sub MyComboBox_DropDownOpened(sender As Object, e As EventArgs) Handles Me.DropDownOpened
         RealWidth = Width
         Width = ActualWidth
+        RefreshPopupMotion()
+        RefreshColor()
         '将下拉菜单透明度与主窗口同步
         Try
-            CType(Template.FindName("PanPopup", Me), Grid).Opacity = FrmMain.Opacity
+            Dim PopupHost = TryCast(Template?.FindName("PanPopup", Me), Grid)
+            If PopupHost IsNot Nothing Then PopupHost.Opacity = If(FrmMain Is Nothing, 1, FrmMain.Opacity)
         Catch ex As Exception
             Logger.Error(ex, "设置下拉框透明度失败")
         End Try
     End Sub
     Private Sub MyComboBox_DropDownClosed(sender As Object, e As EventArgs) Handles Me.DropDownClosed
         Width = RealWidth
+        RefreshColor()
+    End Sub
+
+    Private Sub RefreshPopupMotion()
+        Dim Popup = TryCast(Template?.FindName("PART_Popup", Me), System.Windows.Controls.Primitives.Popup)
+        If Popup IsNot Nothing Then Popup.PopupAnimation = If(UltraMotion.Enabled, System.Windows.Controls.Primitives.PopupAnimation.Fade, System.Windows.Controls.Primitives.PopupAnimation.None)
+    End Sub
+    Private Sub AttachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        RefreshPopupMotion() : RefreshColor()
+    End Sub
+    Private Sub DetachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        IsMouseDown = False
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        AniStop("MyComboBox Color " & Uuid)
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        RefreshPopupMotion() : RefreshColor()
     End Sub
 
     '修复 WPF Bug：下拉框文本修改后，依然误认为还选择着此前的选项，导致再次点击该选项时内容不变
     Private IsTextChanging As Boolean = False
     Private Sub MyComboBox_TextChanged(sender As Object, e As TextChangedEventArgs) Handles Me.TextChanged
-        If IsTextChanging OrElse Not IsEditable Then Return
+        If IsTextChanging OrElse Not IsEditable OrElse TextBox Is Nothing Then Return
         If SelectedItem Is Nothing OrElse Text = SelectedItem.ToString Then Return
         Dim RawText As String = Text
         Dim RawSelectionStart As Integer = TextBox.SelectionStart

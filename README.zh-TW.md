@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,10 @@
 <a href="https://github.com/Meloong-Git/PCL">上游 PCL</a> · <a href="../../issues">回報問題</a> · <a href="../../issues/new">功能建議</a> · <a href="../../releases">更新日誌</a>
 
 </div>
+
+> **此翻譯停留在 2.0.0。** 目前版本為 **2.1.9**，最新介紹請看 [README.md](README.md)，變更請看 [docs/RELEASE-2.1.9.md](docs/RELEASE-2.1.9.md)。
+
+
 
 ## 版本 2.0.0
 

@@ -1,5 +1,15 @@
 Public Class PageDownloadLeft
     Implements IRefreshable
+    Private Sub OpenProServers(sender As Object, e As MouseButtonEventArgs) Handles BtnDiscoveryServers.Click
+        FrmMain.PageChange(FormMain.PageType.Link)
+    End Sub
+    Private Sub OpenProTasks(sender As Object, e As MouseButtonEventArgs) Handles BtnDiscoveryTasks.Click
+        FrmMain.PageChange(FormMain.PageType.TaskManager)
+    End Sub
+    Private Sub RefreshProCurrent(sender As Object, e As MouseButtonEventArgs) Handles BtnDiscoveryRefresh.Click
+        Refresh()
+    End Sub
+
 
 #Region "页面切换"
 
@@ -68,6 +78,7 @@ Public Class PageDownloadLeft
             Sub()
                 CType(FrmMain.PanMainRight.Child, MyPageRight).PageOnForceExit()
                 FrmMain.PanMainRight.Child = FrmMain.PageRight
+                FrmMain.ApplyProPageCanvas()
                 FrmMain.PageRight.Opacity = 0
             End Sub, 130),
             AaCode(

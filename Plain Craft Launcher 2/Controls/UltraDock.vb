@@ -33,6 +33,9 @@ Public Class UltraDock
     Private _GrabOffset As Double
     Private _HoverIndex As Integer = -1
     Private _RenderingAttached As Boolean
+    Private _MotionSubscribed As Boolean
+    Private _MotionLimitMs As Double
+    Private _Compact As Boolean
     Private ReadOnly _MotionClock As New System.Diagnostics.Stopwatch
     Private _LastTx As Double = Double.NaN
     Private _LastTw As Double = Double.NaN
@@ -42,6 +45,7 @@ Public Class UltraDock
         Public Overlay As StackPanel
         Public Icon As TextBlock
         Public Label As TextBlock
+        Public Glyph As String
         Public Index As Integer
         Public Width As Double
     End Class
@@ -107,16 +111,36 @@ Public Class UltraDock
         Focusable = True
         KeyboardNavigation.SetIsTabStop(Me, True)
         Automation.AutomationProperties.SetName(Me, "顶部导航")
+        Automation.AutomationProperties.SetHelpText(Me, "方向键切换页面，Home 和 End 跳到首尾；Tab 移出导航")
+        Cursor = Cursors.Hand
     End Sub
 
     Private Sub OnLoaded(sender As Object, e As RoutedEventArgs)
+        If Not _MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf OnMotionPreferenceChanged
+            _MotionSubscribed = True
+        End If
         InvalidateOverlay()
+        RefreshFocusVisual()
         MoveThumb(False)
     End Sub
 
     Private Sub OnUnloaded(sender As Object, e As RoutedEventArgs)
         CancelInteraction(False)
+        If _MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf OnMotionPreferenceChanged
+        _MotionSubscribed = False
+        MoveThumb(False)
         StopRendering()
+    End Sub
+
+    Private Sub OnMotionPreferenceChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() OnMotionPreferenceChanged(sender, e)))
+            Return
+        End If
+        If Not IsLoaded Then Return
+        RefreshFocusVisual()
+        If Not UltraMotion.Enabled Then MoveThumb(False)
     End Sub
 
     Private Sub OnVisibilityChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
@@ -127,10 +151,19 @@ Public Class UltraDock
 
     Private Sub OnEnabledChanged(sender As Object, e As DependencyPropertyChangedEventArgs)
         If Not IsEnabled Then CancelInteraction(False)
+        Opacity = If(IsEnabled, 1.0, 0.5)
     End Sub
 
     Private Sub OnFocusChanged(sender As Object, e As KeyboardFocusChangedEventArgs)
-        BorderBrush = New SolidColorBrush(Color.FromArgb(If(IsKeyboardFocusWithin, CByte(&HC0), CByte(&H55)), 255, 255, 255))
+        RefreshFocusVisual()
+    End Sub
+
+    Private Sub RefreshFocusVisual()
+        If IsKeyboardFocusWithin Then
+            BorderBrush = SystemColors.HighlightBrush
+        Else
+            BorderBrush = New SolidColorBrush(Color.FromArgb(&H55, 255, 255, 255))
+        End If
     End Sub
 
     Private Sub InvalidateOverlay()
@@ -162,6 +195,22 @@ Public Class UltraDock
         Get
             Return _Selected
         End Get
+    End Property
+
+    ''' <summary>窄窗口可切换为图标导航；无图标的项目仍保留文字，逻辑序号不变。</summary>
+    Public Property Compact As Boolean
+        Get
+            Return _Compact
+        End Get
+        Set(Value As Boolean)
+            If _Compact = Value Then Return
+            _Compact = Value
+            CancelInteraction(False)
+            For Each Item In ItemList
+                MeasureItem(Item)
+            Next
+            LayoutItems()
+        End Set
     End Property
 
     ''' <summary>
@@ -223,6 +272,7 @@ Public Class UltraDock
                 .Overlay = Overlay,
                 .Icon = Icon,
                 .Label = Label,
+                .Glyph = Glyph,
                 .Index = i,
                 .Width = W
             })
@@ -234,9 +284,16 @@ Public Class UltraDock
         Me.Width = TotalW + 2
         _Selected = Math.Max(0, Math.Min(PreviousSelection, ItemList.Count - 1))
         _Ready = True
+        If _Compact Then
+            For Each Item In ItemList
+                MeasureItem(Item)
+            Next
+            LayoutItems()
+        End If
         _HoverIndex = -1
         UpdateHoverVisuals()
         MoveThumb(False)
+        UpdateNavigationName()
     End Sub
 
     Private Function MakeIcon(Glyph As String, Br As Brush) As TextBlock
@@ -248,22 +305,22 @@ Public Class UltraDock
             .Text = Glyph
         }
         TextOptions.SetTextFormattingMode(T, TextFormattingMode.Display)
-        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Grayscale)
+        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Auto)
         Return T
     End Function
 
     Private Function MakeLabel(Text As String, Br As Brush) As TextBlock
         Dim T As New TextBlock With {
             .Text = Text,
-            .FontFamily = New FontFamily("Segoe UI, Microsoft YaHei UI"),
             .FontWeight = FontWeights.Medium,
             .FontSize = 13,
             .VerticalAlignment = VerticalAlignment.Center,
             .Foreground = Br,
             .Margin = New Thickness(7, 0, 0, 0)
         }
+        T.SetResourceReference(TextBlock.FontFamilyProperty, "UltraBodyFont")
         TextOptions.SetTextFormattingMode(T, TextFormattingMode.Display)
-        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Grayscale)
+        TextOptions.SetTextRenderingMode(T, TextRenderingMode.Auto)
         Return T
     End Function
 
@@ -281,6 +338,7 @@ Public Class UltraDock
         Dim Changed As Boolean = Index <> _Selected
         CancelInteraction(False)
         _Selected = Index
+        UpdateNavigationName()
         UpdateHoverVisuals()
         MoveThumb(True)
         If Changed AndAlso Notify Then RaiseEvent ItemSelected(Me, Index)
@@ -312,11 +370,33 @@ Public Class UltraDock
         CancelInteraction(False)
         Item.Label.Text = Text
         CType(Item.Overlay.Children(Item.Overlay.Children.Count - 1), TextBlock).Text = Text
+        MeasureItem(Item)
+        LayoutItems()
+        UpdateNavigationName()
+    End Sub
+
+    Private Sub MeasureItem(Item As ItemVisual)
+        Dim LabelVisibility = If(_Compact AndAlso Not String.IsNullOrEmpty(Item.Glyph), Visibility.Collapsed, Visibility.Visible)
+        Item.Label.Visibility = LabelVisibility
+        CType(Item.Overlay.Children(Item.Overlay.Children.Count - 1), TextBlock).Visibility = LabelVisibility
+        Item.Host.Padding = New Thickness(If(LabelVisibility = Visibility.Collapsed, 12, ItemPadX), 0, If(LabelVisibility = Visibility.Collapsed, 12, ItemPadX), 0)
+        '未挂载到窗口时，Visibility 变更不一定逐层刷新测量缓存。
+        '紧凑/完整布局必须重新测量两层内容，避免恢复文字后仍沿用仅图标宽度。
+        Dim Cell = CType(Item.Host.Child, Grid)
+        For Each Row As UIElement In Cell.Children
+            Row.InvalidateMeasure()
+        Next
+        Cell.InvalidateMeasure()
+        Item.Host.InvalidateMeasure()
         Item.Host.Width = Double.NaN
         Item.Host.Measure(New Size(Double.PositiveInfinity, ItemHeight))
-        Item.Width = Math.Max(Item.Host.DesiredSize.Width, 56)
+        Item.Width = Math.Max(Item.Host.DesiredSize.Width, If(LabelVisibility = Visibility.Collapsed, 40, 56))
         Item.Host.Width = Item.Width
-        LayoutItems()
+    End Sub
+
+    Private Sub UpdateNavigationName()
+        If _Selected < 0 OrElse _Selected >= ItemList.Count Then Return
+        Automation.AutomationProperties.SetName(Me, "顶部导航，当前：" & ItemList(_Selected).Label.Text)
     End Sub
 
     Private Sub LayoutItems()
@@ -365,8 +445,9 @@ Public Class UltraDock
         Thumb.Width = TargetW
         If Animate AndAlso IsLoaded AndAlso IsVisible AndAlso UltraMotion.Enabled Then
             Dim Ease As New CubicEase With {.EasingMode = EasingMode.EaseOut}
-            Tf.BeginAnimation(TranslateTransform.XProperty, New DoubleAnimation(FromX, TargetX, TimeSpan.FromMilliseconds(240)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
-            Thumb.BeginAnimation(WidthProperty, New DoubleAnimation(FromW, TargetW, TimeSpan.FromMilliseconds(180)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
+            Tf.BeginAnimation(TranslateTransform.XProperty, New DoubleAnimation(FromX, TargetX, UltraMotion.Duration(200)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
+            Thumb.BeginAnimation(WidthProperty, New DoubleAnimation(FromW, TargetW, UltraMotion.Duration(160)) With {.EasingFunction = Ease, .FillBehavior = FillBehavior.Stop})
+            _MotionLimitMs = UltraMotion.Duration(200).TotalMilliseconds + 34
             StartRendering()
         End If
         InvalidateOverlay()
@@ -391,7 +472,7 @@ Public Class UltraDock
             _LastTw = Tw
             UpdateOverlays(Tx, Tw)
         End If
-        If _MotionClock.ElapsedMilliseconds >= 260 Then
+        If _MotionClock.ElapsedMilliseconds >= _MotionLimitMs Then
             StopRendering()
             UpdateOverlays(Tf.X, Thumb.Width)
         End If
@@ -410,7 +491,7 @@ Public Class UltraDock
             Else
                 ' 两层文字始终参与相同布局，裁剪到滑块真实圆角轮廓，避免整项提前变色。
                 Dim ContentTop As Double = Math.Max(0, (ItemHeight - it.Overlay.ActualHeight) / 2)
-                it.Overlay.Clip = New RectangleGeometry(New Rect(Tx - L - ItemPadX, -ContentTop, Tw, ItemHeight), ItemHeight / 2, ItemHeight / 2)
+                it.Overlay.Clip = New RectangleGeometry(New Rect(Tx - L - it.Host.Padding.Left, -ContentTop, Tw, ItemHeight), ItemHeight / 2, ItemHeight / 2)
             End If
         Next
     End Sub
@@ -465,6 +546,7 @@ Public Class UltraDock
             Dim H As Integer = HitItem(X)
             If H <> _HoverIndex Then
                 _HoverIndex = H
+                ToolTip = If(H >= 0, ItemList(Math.Max(0, H)).Label.Text, Nothing)
                 UpdateHoverVisuals()
             End If
             Return
@@ -524,6 +606,7 @@ Public Class UltraDock
 
     Private Sub OnDockKeyDown(sender As Object, e As KeyEventArgs)
         If Not _Ready OrElse Not IsEnabled Then Return
+        If Keyboard.Modifiers <> ModifierKeys.None Then Return
         If e.Key = Key.Escape AndAlso _Pressed Then
             CancelInteraction(True)
             e.Handled = True
@@ -558,6 +641,7 @@ Public Class UltraDock
         If _Dragging Then Return
         If _HoverIndex <> -1 Then
             _HoverIndex = -1
+            ToolTip = Nothing
             UpdateHoverVisuals()
         End If
     End Sub

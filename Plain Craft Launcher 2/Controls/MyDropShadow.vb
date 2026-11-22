@@ -188,17 +188,10 @@ Public Class MyDropShadow
         Dim gradientScale As Double = 1 / (ShadowRadius + cornerRadius)
         Dim gsc As New GradientStopCollection
         Dim stopColor As Color = c
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius * 0.1 + cornerRadius) * gradientScale))
-        stopColor.A = CByte(0.74336 * c.A)
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius * 0.3 + cornerRadius) * gradientScale))
-        stopColor.A = CByte(0.38053 * c.A)
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius * 0.5 + cornerRadius) * gradientScale))
-        stopColor.A = CByte(0.12389 * c.A)
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius * 0.7 + cornerRadius) * gradientScale))
-        stopColor.A = CByte(0.02654 * c.A)
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius * 0.9 + cornerRadius) * gradientScale))
-        stopColor.A = 0
-        gsc.Add(New GradientStop(stopColor, (ShadowRadius + cornerRadius) * gradientScale))
+        For Each Sample In UltraProShadowCurve.CreateSamples()
+            stopColor.A = CByte(Math.Round(c.A * Sample.Alpha))
+            gsc.Add(New GradientStop(stopColor, (ShadowRadius * Sample.Position + cornerRadius) * gradientScale))
+        Next
         gsc.Freeze()
         Return gsc
     End Function

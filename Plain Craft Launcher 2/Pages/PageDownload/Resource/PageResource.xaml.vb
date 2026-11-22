@@ -147,19 +147,23 @@ Public Class PageResource
             Logger.Info($"开始可视化{TypeNameSpaced}列表，已储藏 {Storage.Results.Count} 个结果，当前在第 {Page + 1} 页")
             '列表项
             PanProjects.Children.Clear()
-            Dim Index As Integer = Math.Min(Page * PAGE_SIZE, Storage.Results.Count - 1)
-            For Each Result In Storage.Results.GetRange(Index, Math.Min(Storage.Results.Count - Index, PAGE_SIZE))
+            Dim Index As Integer = Math.Min(Math.Max(0, Page * PAGE_SIZE), Storage.Results.Count)
+            Dim PageCount As Integer = Math.Min(Math.Max(0, Storage.Results.Count - Index), PAGE_SIZE)
+            For Each Result In Storage.Results.GetRange(Index, PageCount)
                 PanProjects.Children.Add(Result.ToResourceItem(
                     ShowMcVersionDesc:=Loader.Input.GameVersion Is Nothing,
                     ShowLoaderDesc:=Loader.Input.ModLoaders = ModLoaders.None AndAlso (PageType = ResourceTypes.Mod OrElse PageType = ResourceTypes.ModPack)))
             Next
+            Dim VisibleCount = Math.Max(0, Storage.Results.Count)
+            LabResultCount.Text = If(VisibleCount = 0, "尚无匹配结果", $"已缓存 {VisibleCount} 项 · 本页 {PageCount} 项 · 第 {Page + 1} 页")
+            LabResultsEmpty.Visibility = If(VisibleCount = 0 AndAlso Storage.ErrorMessage Is Nothing, Visibility.Visible, Visibility.Collapsed)
             '页码
             CardPages.Visibility = If(Storage.Results.Count > 40 OrElse
                                       Storage.CurseForgeOffset < Storage.CurseForgeTotal OrElse Storage.ModrinthOffset < Storage.ModrinthTotal,
                                       Visibility.Visible, Visibility.Collapsed)
             LabPage.Text = Page + 1
-            BtnPageFirst.IsEnabled = Page > 1
-            BtnPageFirst.Opacity = If(Page > 1, 1, 0.2)
+            BtnPageFirst.IsEnabled = Page > 0
+            BtnPageFirst.Opacity = If(Page > 0, 1, 0.2)
             BtnPageLeft.IsEnabled = Page > 0
             BtnPageLeft.Opacity = If(Page > 0, 1, 0.2)
             Dim IsRightEnabled As Boolean = '由于 WPF 的未知 bug，读取到的 IsEnabled 可能是错误的值（#3319）

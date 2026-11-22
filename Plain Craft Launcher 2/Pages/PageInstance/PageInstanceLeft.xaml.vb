@@ -7,6 +7,7 @@ Public Class PageInstanceLeft
     Public Shared Instance As McInstance = Nothing
 
     Private Sub PageInstanceLeft_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        LabProInstanceContext.Text = If(Instance Is Nothing, "实例详情", Instance.Name)
         PageSetupUI.HiddenRefresh()
     End Sub
 

@@ -68,6 +68,7 @@ Public Module ModUltraTheme
             ColorSat = P(1)
             ColorLightAdjust = P(2)
             ThemeRefresh()
+            UltraAppearance.ApplyResources()
             Logger.Info($"Ultra 主题已应用：{ThemeName(Key)}（H{P(0)} S{P(1)}）")
         Catch ex As Exception
             Logger.Warn(ex, "应用主题失败")

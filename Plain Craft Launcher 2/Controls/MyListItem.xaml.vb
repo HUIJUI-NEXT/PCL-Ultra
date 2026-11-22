@@ -26,8 +26,8 @@ Public Class MyListItem
                     .IsHitTestVisible = False,
                     .Opacity = 0
                 }
-                Rect.SetResourceReference(Border.BackgroundProperty, "ColorBrush7")
-                Rect.SetResourceReference(Border.BorderBrushProperty, "ColorBrush6")
+                Rect.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccentSoft")
+                Rect.SetResourceReference(Border.BorderBrushProperty, "UltraProBrushBorder")
                 SetColumnSpan(Rect, 999)
                 SetRowSpan(Rect, 999)
                 Children.Insert(0, Rect)
@@ -56,17 +56,18 @@ Public Class MyListItem
             If _LabInfo Is Nothing Then
                 Dim Lab As New TextBlock With {
                     .Name = "LabInfo",
-                    .SnapsToDevicePixels = False,
-                    .UseLayoutRounding = False,
+                    .SnapsToDevicePixels = True,
+                    .UseLayoutRounding = True,
                     .HorizontalAlignment = HorizontalAlignment.Left,
                     .IsHitTestVisible = False,
                     .TextTrimming = TextTrimming.CharacterEllipsis,
                     .Visibility = Visibility.Collapsed,
                     .FontSize = 12,
                     .Margin = New Thickness(4, 0, 0, 0),
-                    .Opacity = 0.6
+                    .Opacity = 1
                 }
                 SetColumn(Lab, 3)
+                Lab.SetResourceReference(TextBlock.ForegroundProperty, "UltraProBrushMuted")
                 SetRow(Lab, 2)
                 Children.Add(Lab)
                 _LabInfo = Lab
@@ -93,7 +94,7 @@ Public Class MyListItem
         End Get
         Set
             _IsScaleAnimationEnabled = Value
-            If _RectBack IsNot Nothing Then RectBack.CornerRadius = New CornerRadius(If(Value, 6, 0))
+            If _RectBack IsNot Nothing Then RectBack.CornerRadius = New CornerRadius(9)
         End Set
     End Property
     Private _IsScaleAnimationEnabled As Boolean = True
@@ -299,6 +300,9 @@ Public Class MyListItem
         Set(value As CheckType)
             If _Type = value Then Return
             _Type = value
+            Focusable = value <> CheckType.None
+            KeyboardNavigation.SetIsTabStop(Me, Focusable)
+            FocusVisualStyle = Nothing
             '切换左栏大小
             ColumnCheck.Width = New GridLength(If(_Type = CheckType.None OrElse _Type = CheckType.Clickable, If(Height < 40, 4, 2), 6))
             '切换竖条控件
@@ -317,7 +321,7 @@ Public Class MyListItem
                         .VerticalAlignment = If(Checked, VerticalAlignment.Stretch, VerticalAlignment.Center),
                         .HorizontalAlignment = HorizontalAlignment.Left, .UseLayoutRounding = False, .SnapsToDevicePixels = False,
                         .Margin = If(Checked, New Thickness(-1, 6, 0, 6), New Thickness(-1, 0, 0, 0))}
-                    RectCheck.SetResourceReference(Border.BackgroundProperty, "ColorBrush3")
+                    RectCheck.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccent")
                     SetRowSpan(RectCheck, 4)
                     Children.Add(RectCheck)
                 End If
@@ -433,7 +437,7 @@ Public Class MyListItem
 
             '更改动画
 
-            If IsLoaded AndAlso AniControlEnabled = 0 AndAlso anime Then '防止默认属性变更触发动画
+            If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled AndAlso anime Then '防止默认属性变更触发动画
                 Dim Anim As New List(Of AniData)
                 If Checked Then
                     '由无变有
@@ -445,7 +449,7 @@ Public Class MyListItem
                         RectCheck.VerticalAlignment = VerticalAlignment.Center
                         RectCheck.Margin = New Thickness(-1, 0, 0, 0)
                     End If
-                    Anim.Add(AaColor(Me, ForegroundProperty, If(Height < 40, "ColorBrush3", "ColorBrush2"), 200))
+                    Anim.Add(AaColor(Me, ForegroundProperty, "UltraProBrushAccent", 160))
                 Else
                     '由有变无
                     If Not IsNothing(RectCheck) Then
@@ -454,7 +458,7 @@ Public Class MyListItem
                         Anim.Add(AaOpacity(RectCheck, -RectCheck.Opacity, 70, 40))
                         RectCheck.VerticalAlignment = VerticalAlignment.Center
                     End If
-                    Anim.Add(AaColor(Me, ForegroundProperty, "ColorBrush1", 120))
+                    Anim.Add(AaColor(Me, ForegroundProperty, "UltraProBrushText", 120))
                 End If
                 AniStart(Anim, "MyListItem Checked " & Uuid)
             Else
@@ -467,7 +471,7 @@ Public Class MyListItem
                         RectCheck.Opacity = 1
                         RectCheck.VerticalAlignment = VerticalAlignment.Stretch
                     End If
-                    SetResourceReference(ForegroundProperty, If(Height < 40, "ColorBrush3", "ColorBrush2"))
+                    SetResourceReference(ForegroundProperty, "UltraProBrushAccent")
                 Else
                     If Not IsNothing(RectCheck) Then
                         RectCheck.Height = 0
@@ -475,7 +479,7 @@ Public Class MyListItem
                         RectCheck.Opacity = 0
                         RectCheck.VerticalAlignment = VerticalAlignment.Center
                     End If
-                    SetResourceReference(ForegroundProperty, "ColorBrush1")
+                    SetResourceReference(ForegroundProperty, "UltraProBrushText")
                 End If
             End If
 
@@ -505,6 +509,10 @@ Public Class MyListItem
     '触发点击事件
     Private Sub Button_MouseUp(sender As Object, e As MouseButtonEventArgs) Handles Me.PreviewMouseLeftButtonUp
         If Not IsMouseDown Then Return
+        ActivateItem(sender, e)
+    End Sub
+    Private Sub ActivateItem(sender As Object, e As MouseButtonEventArgs)
+        If Not IsEnabled Then Return
         RaiseEvent Click(sender, e)
         If e.Handled Then Return
         '触发自定义事件
@@ -526,6 +534,13 @@ Public Class MyListItem
                 SetChecked(Not Checked, True, True)
         End Select
     End Sub
+    Private Sub ItemKeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
+        If Not IsEnabled OrElse Not IsKeyboardFocused OrElse Type = CheckType.None OrElse e.IsRepeat Then Return
+        If e.Key <> Key.Enter AndAlso e.Key <> Key.Space Then Return
+        e.Handled = True
+        Dim ClickArgs As New MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) With {.RoutedEvent = Mouse.MouseUpEvent, .Source = Me}
+        ActivateItem(Me, ClickArgs)
+    End Sub
 
     '鼠标点击判定
     Private IsMouseDown As Boolean = False
@@ -543,8 +558,42 @@ Public Class MyListItem
 #End Region
 
     Private StateLast As String
+    Private MotionSubscribed As Boolean
     Public IsMouseOverAnimationEnabled As Boolean = True
-    Public Sub RefreshColor(sender As Object, e As EventArgs) Handles Me.MouseEnter, Me.MouseLeave, Me.PreviewMouseLeftButtonDown, Me.PreviewMouseLeftButtonUp
+
+    Private Function GetSelfScale() As ScaleTransform
+        '只修改本控件 XAML 创建的缩放，不接管页面或调用方指定的任何变换。
+        '空闲单位矩阵不代表外部拥有者，交还给控件自身，避免动画停止后永久丢失缩放。
+        If RenderTransform Is Nothing Then
+            RenderTransform = TransformSelf
+        Else
+            Dim Matrix = TryCast(RenderTransform, MatrixTransform)
+            If Matrix IsNot Nothing AndAlso Matrix.Matrix.IsIdentity Then
+                RenderTransform = TransformSelf
+            Else
+                Dim IdleScale = TryCast(RenderTransform, ScaleTransform)
+                If IdleScale IsNot Nothing AndAlso IdleScale.IsFrozen AndAlso IdleScale.ScaleX = 1 AndAlso IdleScale.ScaleY = 1 Then RenderTransform = TransformSelf
+            End If
+        End If
+        If TransformSelf Is Nothing OrElse Not Object.ReferenceEquals(RenderTransform, TransformSelf) OrElse TransformSelf.HasAnimatedProperties Then Return Nothing
+        If TransformSelf.IsFrozen Then
+            TransformSelf = TransformSelf.Clone()
+            RenderTransform = TransformSelf
+        End If
+        Return TransformSelf
+    End Function
+
+    Private Function AnimateSelfScale(Scale As ScaleTransform, Target As Double, Time As Double) As AniData
+        Return AaDouble(
+            Sub(Change)
+                If Not Object.ReferenceEquals(RenderTransform, Scale) Then Return
+                Dim Delta = CDbl(Change)
+                Scale.ScaleX = Math.Max(0, Scale.ScaleX + Delta)
+                Scale.ScaleY = Math.Max(0, Scale.ScaleY + Delta)
+            End Sub, Target - Scale.ScaleX, CInt(Time),, New AniEaseOutFluent)
+    End Function
+
+    Public Sub RefreshColor(sender As Object, e As EventArgs) Handles Me.MouseEnter, Me.MouseLeave, Me.PreviewMouseLeftButtonDown, Me.PreviewMouseLeftButtonUp, Me.GotKeyboardFocus, Me.LostKeyboardFocus
         '菜单虚拟化检测
         If ContentHandler IsNot Nothing Then
             ContentHandler(Me, e)
@@ -552,11 +601,14 @@ Public Class MyListItem
         End If
         '判断当前颜色
         Dim StateNew As String, Time As Integer
-        If IsMouseDown AndAlso Not (Type = CheckType.RadioBox AndAlso Checked) Then
+        SetResourceReference(ForegroundProperty, If(Not IsEnabled, "UltraProBrushMuted", If(Checked, "UltraProBrushAccent", "UltraProBrushText")))
+        If Not IsEnabled Then
+            StateNew = "Disabled" : Time = 100
+        ElseIf IsMouseDown AndAlso Not (Type = CheckType.RadioBox AndAlso Checked) Then
             StateNew = "MouseDown"
             Time = 120
         Else
-            If IsMouseOver AndAlso IsMouseOverAnimationEnabled Then
+            If (IsMouseOver AndAlso IsMouseOverAnimationEnabled) OrElse IsKeyboardFocusWithin Then
                 StateNew = "MouseOver"
                 Time = 120
             Else
@@ -566,26 +618,30 @@ Public Class MyListItem
         End If
         If StateLast = StateNew Then Return
         StateLast = StateNew
+        Dim SelfScale = GetSelfScale()
+        If IsKeyboardFocusWithin Then
+            RectBack.SetResourceReference(Border.BorderBrushProperty, "UltraProBrushAccent")
+        ElseIf _RectBack IsNot Nothing Then
+            RectBack.SetResourceReference(Border.BorderBrushProperty, "UltraProBrushBorder")
+        End If
         '触发颜色动画
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             '有动画
             Dim Ani As New List(Of AniData)
-            If IsMouseOver AndAlso IsMouseOverAnimationEnabled Then
+            If IsEnabled AndAlso ((IsMouseOver AndAlso IsMouseOverAnimationEnabled) OrElse IsKeyboardFocusWithin) Then
                 If ButtonStack IsNot Nothing Then
                     Ani.Add(AaOpacity(ButtonStack, 1 - ButtonStack.Opacity, Time * 0.7, Time * 0.3))
                     Ani.Add(AaDouble(Sub(i) ColumnPaddingRight.Width = New GridLength(Math.Max(0, ColumnPaddingRight.Width.Value + i)),
                                      Math.Max(MinPaddingRight, 5 + Buttons.Count * 25) - ColumnPaddingRight.Width.Value, Time * 0.3, Time * 0.7))
                 End If
                 Ani.AddRange({
-                             AaColor(RectBack, Border.BackgroundProperty, If(IsMouseDown, "ColorBrush6", "ColorBrushBg1"), Time),
+                             AaColor(RectBack, Border.BackgroundProperty, "UltraProBrushAccentSoft", Time),
                              AaOpacity(RectBack, 1 - RectBack.Opacity, Time,, New AniEaseOutFluent)
                          })
                 If IsScaleAnimationEnabled Then
                     Ani.Add(AaScaleTransform(RectBack, 1 - CType(RectBack.RenderTransform, ScaleTransform).ScaleX, Time * 1.6,, New AniEaseOutFluent))
-                    If IsMouseDown Then
-                        Ani.Add(AaScaleTransform(Me, 0.98 - CType(Me.RenderTransform, ScaleTransform).ScaleX, Time * 0.9,, New AniEaseOutFluent))
-                    Else
-                        Ani.Add(AaScaleTransform(Me, 1 - CType(Me.RenderTransform, ScaleTransform).ScaleX, Time * 1.2,, New AniEaseOutFluent))
+                    If SelfScale IsNot Nothing Then
+                        Ani.Add(AnimateSelfScale(SelfScale, If(IsMouseDown, 0.98, 1), Time * If(IsMouseDown, 0.9, 1.2)))
                     End If
                 End If
             Else
@@ -596,9 +652,9 @@ Public Class MyListItem
                 End If
                 Ani.Add(AaOpacity(RectBack, -RectBack.Opacity, Time))
                 If IsScaleAnimationEnabled Then
+                    Ani.Add(AaColor(RectBack, Border.BackgroundProperty, "UltraProBrushAccentSoft", Time))
+                    If SelfScale IsNot Nothing Then Ani.Add(AnimateSelfScale(SelfScale, 1, Time * 3))
                     Ani.AddRange({
-                        AaColor(RectBack, Border.BackgroundProperty, If(IsMouseDown, "ColorBrush6", "ColorBrush7"), Time),
-                        AaScaleTransform(Me, 1 - CType(RenderTransform, ScaleTransform).ScaleX, Time * 3,, New AniEaseOutFluent),
                         AaScaleTransform(RectBack, 0.996 - CType(RectBack.RenderTransform, ScaleTransform).ScaleX, Time,, New AniEaseOutFluent),
                         AaScaleTransform(RectBack, -0.246, 1,,, True)
                     })
@@ -607,25 +663,30 @@ Public Class MyListItem
             AniStart(Ani, "ListItem Color " & Uuid)
         Else
             '无动画
-            If IsMouseOver AndAlso IsMouseOverAnimationEnabled Then
+            If IsEnabled AndAlso ((IsMouseOver AndAlso IsMouseOverAnimationEnabled) OrElse IsKeyboardFocusWithin) Then
                 If ButtonStack IsNot Nothing Then
                     ButtonStack.Opacity = 1
                     ColumnPaddingRight.Width = New GridLength(Math.Max(MinPaddingRight, 5 + Buttons.Count * 25))
                 End If
                 '由于鼠标已经移入，所以直接实例化 RectBack
-                RectBack.Background = ColorBg1
+                RectBack.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccentSoft")
+                RectBack.SetResourceReference(Border.BorderBrushProperty, "UltraProBrushAccent")
                 RectBack.Opacity = 1
                 RectBack.RenderTransform = New ScaleTransform(1, 1)
-                Me.RenderTransform = New ScaleTransform(1, 1)
+                If SelfScale IsNot Nothing Then
+                    SelfScale.ScaleX = 1 : SelfScale.ScaleY = 1
+                End If
             Else
                 If ButtonStack IsNot Nothing Then
                     ButtonStack.Opacity = 0
                     ColumnPaddingRight.Width = New GridLength(MinPaddingRight)
                 End If
-                Me.RenderTransform = New ScaleTransform(1, 1)
+                If SelfScale IsNot Nothing Then
+                    SelfScale.ScaleX = 1 : SelfScale.ScaleY = 1
+                End If
                 If _RectBack IsNot Nothing Then
-                    If IsScaleAnimationEnabled Then RectBack.RenderTransform = New ScaleTransform(0.75, 0.75)
-                    RectBack.Background = Color7
+                    RectBack.RenderTransform = New ScaleTransform(1, 1)
+                    RectBack.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccentSoft")
                     RectBack.Opacity = 0
                 End If
             End If
@@ -634,10 +695,16 @@ Public Class MyListItem
     End Sub
 
     Private Sub MyListItem_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        If Checked Then
-            SetResourceReference(ForegroundProperty, If(Height < 40, "ColorBrush3", "ColorBrush2"))
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        If Not IsEnabled Then
+            SetResourceReference(ForegroundProperty, "UltraProBrushMuted")
+        ElseIf Checked Then
+            SetResourceReference(ForegroundProperty, "UltraProBrushAccent")
         Else
-            SetResourceReference(ForegroundProperty, "ColorBrush1")
+            SetResourceReference(ForegroundProperty, If(IsEnabled, "UltraProBrushText", "UltraProBrushMuted"))
         End If
         ColumnPaddingRight.Width = New GridLength(MinPaddingRight)
         If CustomEventService.GetEventType(Me) = CustomEvent.EventType.打开帮助 AndAlso Not (Title <> "" AndAlso Info <> "") Then '#3266
@@ -650,6 +717,31 @@ Public Class MyListItem
                 CustomEventService.SetEventData(Me, "")
             End Try
         End If
+    End Sub
+    Private Sub EnabledChanged(sender As Object, e As DependencyPropertyChangedEventArgs) Handles Me.IsEnabledChanged
+        If Not IsEnabled Then Button_MouseLeave(Me, Nothing)
+        RefreshColor(Me, EventArgs.Empty)
+    End Sub
+    Private Sub DetachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        AniStop("ListItem Color " & Uuid) : AniStop("MyListItem Checked " & Uuid)
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        If Not UltraMotion.Enabled Then
+            AniStop("MyListItem Checked " & Uuid)
+            If RectCheck IsNot Nothing Then
+                RectCheck.Height = If(Checked, Double.NaN, 0)
+                RectCheck.Opacity = If(Checked, 1, 0)
+                RectCheck.VerticalAlignment = VerticalAlignment.Stretch
+                RectCheck.Margin = If(Checked, New Thickness(-1, 6, 0, 6), New Thickness(-1, 0, 0, 0))
+            End If
+        End If
+        StateLast = Nothing
+        RefreshColor(Me, EventArgs.Empty)
     End Sub
     Public Overrides Function ToString() As String
         Return Title

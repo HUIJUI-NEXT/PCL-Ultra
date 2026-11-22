@@ -11,7 +11,7 @@ Copy-Item -LiteralPath (Join-Path $Root 'Plain Craft Launcher 2\Resources\Newton
 $project=@'
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>MediaHostTest</AssemblyName><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><OutputPath>out\</OutputPath><RootNamespace></RootNamespace><OptionInfer>On</OptionInfer><StartupObject>MediaHostTest</StartupObject></PropertyGroup>
-<ItemGroup><Reference Include="System"/><Reference Include="System.Core"/><Reference Include="WindowsBase"/><Reference Include="PresentationFramework"/><Reference Include="PresentationCore"/><Reference Include="System.Xaml"/>
+<ItemGroup><Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.Drawing"/><Reference Include="WindowsBase"/><Reference Include="PresentationFramework"/><Reference Include="PresentationCore"/><Reference Include="System.Xaml"/>
 <Reference Include="PCL Ultra"><HintPath>PCL Ultra.exe</HintPath></Reference>
 <Reference Include="MeloongCore"><HintPath>MeloongCore.dll</HintPath></Reference>
 <Reference Include="MeloongCore.Wpf"><HintPath>MeloongCore.Wpf.dll</HintPath></Reference>

@@ -674,6 +674,7 @@ Restart:
     Private LoaderTaskbarProgressLast As Shell.TaskbarItemProgressState = Shell.TaskbarItemProgressState.None
 
     Public Sub LoaderTaskbarAdd(Of T)(Loader As LoaderCombo(Of T))
+        UltraProTaskHistory.Dismiss(Loader)
         If FrmSpeedLeft IsNot Nothing Then FrmSpeedLeft.TaskRemove(Loader)
         LoaderTaskbar.Add(Loader)
         Logger.Info($"{Loader.Name} 已加入任务列表")
@@ -684,6 +685,8 @@ Restart:
             Dim NewProgress As Double = LoaderTaskbarProgressGet()
             '若单个任务已中止，或全部任务已完成，则刷新并移除
             For Each Task In LoaderTaskbar
+                '任务页尚未实例化时也要保留失败记录，否则首次打开只能看到空队列。
+                If Task.State = LoadState.Failed Then UltraProTaskHistory.RecordFailure(Task)
                 If LoaderTaskbar.All(Function(l) l.State <> LoadState.Loading) OrElse
                    (Task.State = LoadState.Waiting OrElse Task.State = LoadState.Canceled) Then
                     FrmSpeedLeft?.TaskRefresh(Task)

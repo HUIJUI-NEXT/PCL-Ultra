@@ -4,6 +4,7 @@ Imports System.Windows.Media.Animation
 Public Module UltraMotionCatalog
     Public ReadOnly Styles As String() = {"淡入", "上浮", "下落", "左入", "右入", "轻缩放", "回弹缩放", "横向展开", "纵向展开", "左斜入", "右斜入", "微旋归位"}
     Public Const Count As Integer = 120
+    Private ReadOnly PlaybackOwnerProperty As DependencyProperty = DependencyProperty.RegisterAttached("PlaybackOwner", GetType(Object), GetType(UltraMotionCatalog))
 
     Public Function PresetName(Index As Integer) As String
         Index = Math.Max(0, Math.Min(Count - 1, Index))
@@ -13,6 +14,7 @@ Public Module UltraMotionCatalog
     ''' <summary>只用于由调用方独占变换的视觉容器；不会覆盖业务控件的 RenderTransform。</summary>
     Public Sub Play(Target As FrameworkElement, Index As Integer, Optional Delay As Integer = 0)
         If Target Is Nothing Then Return
+        Target.ClearValue(PlaybackOwnerProperty)
         Target.BeginAnimation(UIElement.OpacityProperty, Nothing)
         Target.Opacity = 1
         Target.RenderTransform = Transform.Identity
@@ -20,13 +22,26 @@ Public Module UltraMotionCatalog
         Index = Math.Max(0, Math.Min(Count - 1, Index))
         Dim Style = Index \ 10
         Dim Duration = UltraMotion.Duration(140 + (Index Mod 10) * 32)
-        Dim Scale As New ScaleTransform(1, 1)
-        Dim Move As New TranslateTransform
-        Dim Rotate As New RotateTransform
-        Dim Group As New TransformGroup
-        Group.Children.Add(Scale) : Group.Children.Add(Rotate) : Group.Children.Add(Move)
-        Target.RenderTransformOrigin = New Point(0.5, 0.5)
-        Target.RenderTransform = Group
+        '每个预设最多使用一种变换；淡入不需要为三种未使用的变换建组。
+        Dim Scale As ScaleTransform = Nothing
+        Dim Move As TranslateTransform = Nothing
+        Dim Rotate As RotateTransform = Nothing
+        Dim OwnedTransform As Transform = Transform.Identity
+        Select Case Style
+            Case 1 To 4, 9, 10
+                Move = New TranslateTransform
+                OwnedTransform = Move
+            Case 5 To 8
+                Scale = New ScaleTransform(1, 1)
+                OwnedTransform = Scale
+            Case 11
+                Rotate = New RotateTransform
+                OwnedTransform = Rotate
+        End Select
+        If Style <> 0 Then
+            Target.RenderTransformOrigin = New Point(0.5, 0.5)
+            Target.RenderTransform = OwnedTransform
+        End If
         Dim Ease As IEasingFunction = If(Style = 6, UltraMotion.EaseBack(), UltraMotion.EaseOut())
         Dim Animate As Action(Of Animatable, DependencyProperty, Double, Double) =
             Sub(ObjectToAnimate, Prop, StartValue, EndValue)
@@ -38,10 +53,13 @@ Public Module UltraMotionCatalog
         Fade.KeyFrames.Add(New DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)))
         Fade.KeyFrames.Add(New DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DelayMs))))
         Fade.KeyFrames.Add(New EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DelayMs) + Duration)) With {.EasingFunction = UltraMotion.EaseOut()})
+        Target.SetValue(PlaybackOwnerProperty, Fade)
         AddHandler Fade.Completed,
             Sub(sender, e)
                 '只清理这一轮仍持有的变换；旧动画回调不能覆盖新入场或退出动画。
-                If Not Object.ReferenceEquals(Target.RenderTransform, Group) Then Return
+                If Not Object.ReferenceEquals(Target.GetValue(PlaybackOwnerProperty), Fade) Then Return
+                Target.ClearValue(PlaybackOwnerProperty)
+                If Not Object.ReferenceEquals(Target.RenderTransform, OwnedTransform) Then Return
                 Target.RenderTransform = Transform.Identity
                 Target.BeginAnimation(UIElement.OpacityProperty, Nothing)
                 Target.Opacity = 1

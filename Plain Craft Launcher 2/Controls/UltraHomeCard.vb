@@ -2,20 +2,35 @@
 Public Class UltraHomeCard
     Inherits MyCard
 
-    Private ReadOnly DescriptionText As New TextBlock With {.FontSize = 14, .TextWrapping = TextWrapping.Wrap}
-    Private ReadOnly DetailText As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 8, 0, 0), .Opacity = 0.75}
+    Private ReadOnly DescriptionText As New TextBlock With {.FontSize = 24, .FontWeight = FontWeights.SemiBold, .TextWrapping = TextWrapping.Wrap}
+    Private ReadOnly DetailText As New TextBlock With {.TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 10, 0, 0)}
+    Private ReadOnly PrimaryAction As MyButton
     Private Listening As Boolean
 
     Public Sub New()
         Margin = New Thickness(0, 0, 0, 15)
         Dim Content As New StackPanel With {.Margin = New Thickness(24, 44, 24, 16)}
+        '此控件也可出现在传统浅色自定义主页，沿用 MyCard 的配套文字画刷。
         DescriptionText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
         DetailText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+        DetailText.Opacity = 0.75
         Content.Children.Add(DescriptionText)
         Content.Children.Add(DetailText)
         Dim Actions As New WrapPanel With {.Margin = New Thickness(0, 16, 0, 0)}
-        AddAction(Actions, "下载游戏", FormMain.PageType.Download)
-        AddAction(Actions, "选择版本", FormMain.PageType.InstanceSelect)
+        PrimaryAction = New MyButton With {.Text = "打开游戏库", .Height = 36, .MinWidth = 120, .ColorType = MyButton.ColorState.Highlight, .Margin = New Thickness(0, 0, 8, 8)}
+        AddHandler PrimaryAction.Click,
+            Sub(sender, e)
+                If McInstanceSelected Is Nothing Then
+                    FrmMain?.PageChange(FormMain.PageType.InstanceSelect)
+                ElseIf McInstanceSelected.State = McInstance.McInstanceState.Error Then
+                    PageInstanceOverall.OpenInstanceFolder(McInstanceSelected)
+                ElseIf McLaunchLoader.State <> LoadState.Loading Then
+                    FrmLaunchLeft?.LaunchButtonClick()
+                End If
+            End Sub
+        Actions.Children.Add(PrimaryAction)
+        AddAction(Actions, "安装游戏", FormMain.PageType.Download)
+        AddAction(Actions, "切换实例", FormMain.PageType.InstanceSelect)
         AddAction(Actions, "启动设置", FormMain.PageType.Setup)
         AddAction(Actions, "Ultra 面板", FormMain.PageType.Ultra)
         Content.Children.Add(Actions)
@@ -60,12 +75,14 @@ Public Class UltraHomeCard
     Public Sub SetState(InstanceName As String, Info As String, HasError As Boolean)
         If String.IsNullOrWhiteSpace(InstanceName) Then
             Title = "开始使用 PCL Ultra"
-            DescriptionText.Text = "尚未选择 Minecraft 版本。"
-            DetailText.Text = "从「下载游戏」安装，或在「选择版本」中选择已有版本。"
+            DescriptionText.Text = "下一段冒险，从这里开始。"
+            DetailText.Text = "还没有选中 Minecraft 实例。打开游戏库选择已有版本，或安装一个新版本。"
+            PrimaryAction.Text = "打开游戏库"
         Else
-            Title = If(HasError, "所选版本需要检查", "当前游戏版本")
+            Title = If(HasError, "所选实例需要检查", "当前游戏实例")
             DescriptionText.Text = InstanceName
-            DetailText.Text = If(HasError, If(Info, "请在版本设置中检查游戏文件。"), If(String.IsNullOrWhiteSpace(Info), "版本已选中，可使用左侧启动按钮。", Info & vbCrLf & "可使用左侧启动按钮；启动时会检查 Java、账号和游戏文件。"))
+            DetailText.Text = If(HasError, If(String.IsNullOrWhiteSpace(Info), "请打开实例目录检查游戏文件。", Info), If(String.IsNullOrWhiteSpace(Info), "实例已选中。启动时会检查 Java、账号和游戏文件。", Info & vbCrLf & "启动时会检查 Java、账号和游戏文件。"))
+            PrimaryAction.Text = If(HasError, "检查实例目录", "启动当前实例")
         End If
     End Sub
 End Class

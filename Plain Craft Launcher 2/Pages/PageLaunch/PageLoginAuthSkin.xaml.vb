@@ -75,6 +75,7 @@ Public Class PageLoginAuthSkin
         Settings.Set("CacheAuthName", "")
         McLoginAuthLoader.Input = Nothing '防止因为输入的用户名密码相同，直接使用了上次登录的加载器结果
         FrmLaunchLeft.RefreshPage(False, True)
+        FrmLaunchRight?.RefreshProIdentity()
     End Sub
 
     Private Sub Skin_Click(sender As Object, e As MouseButtonEventArgs) Handles Skin.Click

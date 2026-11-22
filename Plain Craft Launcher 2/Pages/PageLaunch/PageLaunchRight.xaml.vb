@@ -1,15 +1,222 @@
-Imports System.Windows.Threading
+﻿Imports System.Windows.Threading
 
 Public Class PageLaunchRight
     Implements IRefreshable, IDispatcherUnhandledException
 
+    Private LastRenderedInstanceKey As String = Nothing
+    Private ProHomeSubscribed As Boolean
+
     Private Sub Init() Handles Me.Loaded
         PanBack.ScrollToHome()
         PanLog.Visibility = ModeDebug.ToVisibility
-        '快照版提示
-        PanHint.Visibility =
-            (BuildType <> BuildTypes.Release AndAlso VersionBranchMain = "Official" AndAlso
-             CurrentRank < DonationRank.Rank23 AndAlso Not Settings.Get(Of Boolean)("HintSnapshot")).ToVisibility
+        ExpanderLog.Visibility = If(ModeDebug, Visibility.Visible, Visibility.Collapsed)
+        PanHint.Visibility = (BuildType <> BuildTypes.Release AndAlso VersionBranchMain = "Official" AndAlso CurrentRank < DonationRank.Rank23 AndAlso Not Settings.Get(Of Boolean)("HintSnapshot")).ToVisibility
+        If Not ProHomeSubscribed Then
+            AddHandler SelectedInstanceChanged, AddressOf ProHomeRefresh
+            AddHandler MinecraftRunningChanged, AddressOf ProHomeRefresh
+            AddHandler McLoginLoader.OnStateChangedUi, AddressOf ProOperationChanged
+            AddHandler McLaunchLoader.OnStateChangedUi, AddressOf ProOperationChanged
+            AddHandler UltraProAvatarStore.Changed, AddressOf ProAvatarChanged
+            ProHomeSubscribed = True
+        End If
+        ProHomeRefresh(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub DetachProHome(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If Not ProHomeSubscribed Then Return
+        RemoveHandler SelectedInstanceChanged, AddressOf ProHomeRefresh
+        RemoveHandler MinecraftRunningChanged, AddressOf ProHomeRefresh
+        RemoveHandler McLoginLoader.OnStateChangedUi, AddressOf ProOperationChanged
+        RemoveHandler McLaunchLoader.OnStateChangedUi, AddressOf ProOperationChanged
+        RemoveHandler UltraProAvatarStore.Changed, AddressOf ProAvatarChanged
+        ProHomeSubscribed = False
+    End Sub
+
+    Private Sub ProOperationChanged(Loader As LoaderBase, State As LoadState, Previous As LoadState)
+        ProHomeRefresh(Me, EventArgs.Empty)
+    End Sub
+
+    Public Sub RefreshProIdentity()
+        ProHomeRefresh(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub ProHomeRefresh(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() ProHomeRefresh(sender, e)))
+            Return
+        End If
+        If Not IsLoaded Then Return
+        Dim Instance = McInstanceSelected
+        Dim Launching = McLaunchLoader.State = LoadState.Loading
+        RenderDashboardInstance(Instance, Launching, HasRunningMinecraft)
+        Dim LoginType = Settings.Get(Of McLoginType)("LoginType")
+        Dim Player As String
+        Select Case LoginType
+            Case McLoginType.Auth : Player = Settings.Get(Of String)("CacheAuthName")
+            Case McLoginType.Ms : Player = Settings.Get(Of String)("CacheMsV2Name")
+            Case McLoginType.Nide : Player = Settings.Get(Of String)("CacheNideName")
+            Case Else : Player = If(Settings.Get(Of String)("LoginLegacyName"), "").Split("¨"c)(0)
+        End Select
+        Dim IsAuthor = LoginType = McLoginType.Auth AndAlso UltraProWelcome.MatchesAuthor(True,
+            Not String.IsNullOrWhiteSpace(Settings.Get(Of String)("CacheAuthAccess")),
+            Settings.Get(Of String)("CacheAuthServerServer"), Settings.Get(Of String)("CacheAuthUsername"), Player)
+        Dim Kind = If(LoginType = McLoginType.Auth, "第三方 Authlib", If(LoginType = McLoginType.Ms, "微软账号", If(LoginType = McLoginType.Nide, "统一通行证", "离线角色")))
+        RenderDashboardAccount(Player, Kind, IsAuthor)
+        RefreshProAvatar()
+        If McLaunchLoader.State = LoadState.Failed Then
+            LabProTasks.Text = "上次启动未完成，可以查看失败原因。"
+            GlyphProRuntime.Text = ChrW(&HE7BA)
+        End If
+    End Sub
+
+    ''' <summary>显示传入的真实实例与运行状态；不读取账号，也不改变所选实例。</summary>
+    Public Sub RenderDashboardInstance(Instance As McInstance, Launching As Boolean, Running As Boolean)
+        Dim HasError = Instance IsNot Nothing AndAlso Instance.State = McInstance.McInstanceState.Error
+        Dim Locked = Instance IsNot Nothing AndAlso McInstanceLock.IsLocked(Instance)
+        LabProGreeting.Text = If(Instance Is Nothing, "欢迎使用 PCL Ultra", "当前实例")
+        LabProInstance.Text = If(Instance Is Nothing, "选择你的下一个世界", Instance.Name)
+        LabProDescription.Text = If(Instance Is Nothing, "在游戏库选择已有实例，或前往发现页安装 Minecraft。",
+            If(HasError, If(String.IsNullOrWhiteSpace(Instance.Info), "实例文件需要检查。请打开目录确认文件是否完整。", Instance.Info), Instance.VersionDisplayName()))
+        LabProStatus.Text = If(Launching, "正在启动", If(Instance Is Nothing, "尚未选择实例", If(HasError, "需要检查", If(Locked, "实例正在修改", If(Running, "游戏正在运行", "实例已选中")))))
+        Dim ActiveStatus = Launching OrElse Running
+        PanProStatus.SetResourceReference(Border.BackgroundProperty, If(ActiveStatus, "UltraProBrushAccentSoft", "UltraProBrushCanvas"))
+        DotProStatus.SetResourceReference(Shapes.Shape.FillProperty, If(ActiveStatus, "UltraProBrushAccent", "UltraProBrushMuted"))
+        BtnProLaunch.Text = If(Launching, "查看启动进度", If(Instance Is Nothing, "前往游戏库", If(HasError, "检查实例目录", "启动当前实例")))
+        BtnProLaunch.Glyph = ChrW(If(Launching, &HE9D9, If(Instance Is Nothing, &HE8F1, If(HasError, &HE8B7, &HE768))))
+        BtnProLaunch.IsEnabled = Instance Is Nothing OrElse Launching OrElse Not Locked
+        BtnProInstanceSettings.IsEnabled = Instance IsNot Nothing AndAlso Not HasError AndAlso Not Locked
+        BtnProOpenFolder.IsEnabled = Instance IsNot Nothing
+        BtnProCopyPath.IsEnabled = Instance IsNot Nothing
+        BtnProFavorite.IsEnabled = Instance IsNot Nothing AndAlso Not Locked
+        BtnProFavorite.Text = If(Instance IsNot Nothing AndAlso Instance.IsStar, "取消收藏", "收藏实例")
+        BtnProMods.IsEnabled = UltraProWorkspaceUi.CanManage(Instance) AndAlso
+            (Instance.State = McInstance.McInstanceState.Fabric OrElse Instance.State = McInstance.McInstanceState.Forge OrElse Instance.State = McInstance.McInstanceState.NeoForge OrElse Instance.State = McInstance.McInstanceState.LiteLoader)
+        LabProPath.Text = If(Instance Is Nothing, "尚未绑定实例目录", Instance.PathVersion)
+        LabProPath.ToolTip = LabProPath.Text
+        LabProRuntime.Text = If(Launching, "启动流程进行中", If(Running, "Minecraft 正在运行", "未检测到运行中的游戏"))
+        LabProTasks.Text = If(Launching, "查看当前启动阶段与进度。", "查看下载、安装和启动任务。")
+        GlyphProRuntime.Text = ChrW(If(ActiveStatus, &HE768, &HE9D9))
+        CardProRecent.Visibility = If(Instance Is Nothing, Visibility.Collapsed, Visibility.Visible)
+        Dim Key = If(Instance Is Nothing, "<none>", Instance.PathVersion & "|" & Instance.Info & "|" & Instance.State.ToString() & "|" & Instance.IsStar.ToString() & "|" & Instance.Logo)
+        If Key <> LastRenderedInstanceKey Then
+            PanProInstanceIcon.Children.Clear()
+            PanProInstanceIcon.Children.Add(UltraProWorkspaceUi.InstanceIcon(Instance, 54))
+            PanProMetadata.Children.Clear()
+            If Instance IsNot Nothing AndAlso Not HasError Then
+                PanProMetadata.Children.Add(UltraProWorkspaceUi.Chip(UltraProWorkspaceUi.VersionCaption(Instance)))
+                PanProMetadata.Children.Add(UltraProWorkspaceUi.Chip(UltraProWorkspaceUi.LoaderCaption(Instance)))
+            End If
+            If Instance IsNot Nothing AndAlso Instance.IsStar Then PanProMetadata.Children.Add(UltraProWorkspaceUi.Chip("已收藏"))
+            If Instance Is Nothing Then ExpanderProPath.IsExpanded = False
+            PanProRecent.Children.Clear()
+            If Instance IsNot Nothing Then
+                PanProRecent.Children.Add(UltraProWorkspaceUi.Label(Instance.Name, 12, True))
+            End If
+            LastRenderedInstanceKey = Key
+        End If
+    End Sub
+
+    ''' <summary>角色信息仅表述本地缓存，不把已缓存角色当作在线认证成功。</summary>
+    Public Sub RenderDashboardAccount(Player As String, Kind As String, IsAuthor As Boolean)
+        LabProAccount.Text = If(String.IsNullOrWhiteSpace(Player), "尚未选择角色", Player)
+        LabProAccountKind.Text = If(String.IsNullOrWhiteSpace(Player), "登录账号或配置离线角色后再启动。", Kind & " · 本地缓存，启动时验证状态")
+        BtnProAccount.Text = If(String.IsNullOrWhiteSpace(Player), "选择或登录账号", "管理账号与角色")
+        BtnProAvatar.IsEnabled = Not String.IsNullOrWhiteSpace(Player)
+        If IsAuthor Then
+            LabProGreeting.Text = "作者大人欢迎回来"
+            LabProAccountKind.Text = "LittleSkin · 本地缓存欢迎语"
+        End If
+    End Sub
+
+    Private Sub BtnProLaunch_Click(sender As Object, e As RoutedEventArgs) Handles BtnProLaunch.Click
+        If FrmMain Is Nothing Then Return
+        If McLaunchLoader.State = LoadState.Loading Then
+            FrmMain.ShowProAccountPanel(False)
+        ElseIf McInstanceSelected Is Nothing Then
+            FrmMain.PageChange(FormMain.PageType.InstanceSelect)
+        ElseIf McInstanceSelected.State = McInstance.McInstanceState.Error Then
+            PageInstanceOverall.OpenInstanceFolder(McInstanceSelected)
+        Else
+            FrmLaunchLeft.LaunchButtonClick()
+        End If
+    End Sub
+
+    Private Sub BtnProLibrary_Click(sender As Object, e As RoutedEventArgs) Handles BtnProLibrary.Click
+        FrmMain.PageChange(FormMain.PageType.InstanceSelect)
+    End Sub
+    Private Sub BtnProDiscover_Click(sender As Object, e As RoutedEventArgs) Handles BtnProDiscover.Click
+        FrmMain.PageChange(FormMain.PageType.Download)
+    End Sub
+    Private Sub BtnProTasks_Click(sender As Object, e As RoutedEventArgs) Handles BtnProTasks.Click
+        FrmMain.PageChange(FormMain.PageType.TaskManager)
+    End Sub
+
+    Private Sub BtnProInstanceSettings_Click(sender As Object, e As RoutedEventArgs) Handles BtnProInstanceSettings.Click
+        Dim Instance = McInstanceSelected
+        If Instance Is Nothing OrElse Instance.State = McInstance.McInstanceState.Error OrElse McInstanceLock.IsLocked(Instance) Then Return
+        PageInstanceLeft.Instance = Instance
+        FrmMain.PageChange(FormMain.PageType.InstanceSetup, 0)
+    End Sub
+
+    Private Sub BtnProOpenFolder_Click(sender As Object, e As RoutedEventArgs) Handles BtnProOpenFolder.Click
+        If McInstanceSelected IsNot Nothing Then PageInstanceOverall.OpenInstanceFolder(McInstanceSelected)
+    End Sub
+
+    Private Sub ProHomeWidthChanged(sender As Object, e As SizeChangedEventArgs) Handles PanProQuickActions.SizeChanged
+        If Not e.WidthChanged Then Return
+        PanProQuickActions.Columns = If(e.NewSize.Width < 590, 1, If(e.NewSize.Width < 850, 2, 3))
+    End Sub
+
+    Private Sub ProHeroWidthChanged(sender As Object, e As SizeChangedEventArgs) Handles PanProHero.SizeChanged
+        If Not e.WidthChanged Then Return
+        Dim Stacked = e.NewSize.Width < 760
+        HeroSideColumn.Width = New GridLength(If(Stacked, 0, 324))
+        Grid.SetColumn(PanProSession, If(Stacked, 0, 1))
+        Grid.SetRow(PanProSession, If(Stacked, 1, 0))
+        CardProWelcome.SetResourceReference(MarginProperty, If(Stacked, "UltraProZeroMargin", "UltraProHeroTrailingGap"))
+        PanProSession.SetResourceReference(MarginProperty, If(Stacked, "UltraProHeroTopGap", "UltraProZeroMargin"))
+    End Sub
+    Private Sub BtnProAccount_Click(sender As Object, e As RoutedEventArgs) Handles BtnProAccount.Click
+        FrmMain?.ShowProAccountPanel()
+    End Sub
+    Private Sub BtnProAvatar_Click(sender As Object, e As RoutedEventArgs) Handles BtnProAvatar.Click
+        UltraProAvatarEditor.ShowForCurrentAccount(Window.GetWindow(Me))
+    End Sub
+    Private Sub ProAvatarChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(AddressOf RefreshProAvatar))
+        Else
+            RefreshProAvatar()
+        End If
+    End Sub
+    Private Sub RefreshProAvatar()
+        Try
+            Dim Key = UltraProAvatarStore.GetCurrentKey()
+            RenderDashboardAvatar(UltraProAvatarStore.GetCurrentImage())
+            BtnProAvatar.IsEnabled = Not String.IsNullOrWhiteSpace(Key)
+        Catch ex As Exception
+            RenderDashboardAvatar(Nothing)
+            Logger.Trace("主页头像暂不可用：" & ex.GetType().Name)
+        End Try
+    End Sub
+    ''' <summary>可独立渲染账号头像；无图时显示符号，不访问认证信息。</summary>
+    Public Sub RenderDashboardAvatar(Source As ImageSource)
+        ImgProAvatar.Source = Source
+        LabProAvatarFallback.Visibility = If(Source Is Nothing, Visibility.Visible, Visibility.Collapsed)
+    End Sub
+    Private Sub BtnProStudio_Click(sender As Object, e As RoutedEventArgs) Handles BtnProStudio.Click
+        FrmMain?.PageChange(FormMain.PageType.Ultra)
+    End Sub
+    Private Sub BtnProMods_Click(sender As Object, e As RoutedEventArgs) Handles BtnProMods.Click
+        UltraProWorkspaceUi.OpenSettings(McInstanceSelected, True)
+    End Sub
+    Private Sub BtnProFavorite_Click(sender As Object, e As RoutedEventArgs) Handles BtnProFavorite.Click
+        If McInstanceSelected Is Nothing Then Return
+        PageSelectRight.ToggleFavorite(McInstanceSelected)
+        ProHomeRefresh(Me, EventArgs.Empty)
+    End Sub
+    Private Sub BtnProCopyPath_Click(sender As Object, e As RoutedEventArgs) Handles BtnProCopyPath.Click
+        If McInstanceSelected IsNot Nothing Then UltraProWorkspaceUi.CopyText(McInstanceSelected.PathVersion, "已复制当前实例路径。")
     End Sub
 
 #Region "主页"
@@ -17,7 +224,15 @@ Public Class PageLaunchRight
     ''' <summary>
     ''' 刷新主页。
     ''' </summary>
+    Private CustomRefreshPending As Integer
+
     Private Sub Refresh() Handles Me.Loaded
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(AddressOf Refresh))
+            Return
+        End If
+        If Not IsLoaded OrElse ExpanderCustom Is Nothing OrElse Not ExpanderCustom.IsExpanded Then Return
+        If Threading.Interlocked.CompareExchange(CustomRefreshPending, 1, 0) <> 0 Then Return
         RunInThread(
         Sub()
             Try
@@ -26,8 +241,14 @@ Public Class PageLaunchRight
                 End SyncLock
             Catch ex As Exception
                 Logger.Error(ex, "加载 PCL 主页自定义信息失败", If(ModeDebug, LogBehavior.Alert, LogBehavior.Toast))
+            Finally
+                Threading.Interlocked.Exchange(CustomRefreshPending, 0)
             End Try
         End Sub)
+    End Sub
+
+    Private Sub CustomExpanded(sender As Object, e As RoutedEventArgs) Handles ExpanderCustom.Expanded
+        Refresh()
     End Sub
     Private Sub RefreshReal()
         Dim Content As String = Nothing, Url As String = Nothing
@@ -207,6 +428,7 @@ Public Class PageLaunchRight
     Public Sub ForceRefresh() Implements IRefreshable.Refresh
         Logger.Info("要求强制刷新主页")
         ClearCache()
+        ExpanderCustom.IsExpanded = True
         '实际的刷新
         If FrmMain.PageCurrent.Page = FormMain.PageType.Launch Then
             PanBack.ScrollToHome()

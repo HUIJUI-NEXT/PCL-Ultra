@@ -439,27 +439,25 @@ Refresh:
         Try
             '顶部栏：原生导航与玻璃 Dock 使用同一组可见性状态
             Dim DockVisible As Boolean() = {
-                True,
+                True, True,
                 HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageDownload"),
-                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageLink"),
-                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageSetup"),
+                True,
                 HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageOther"),
-                True
+                True,
+                HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageLink")
             }
             If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then
                 FrmMain.TitleDock.SetVisibleItems(DockVisible)
             End If
-            If Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageDownload") AndAlso Settings.Get(Of Boolean)("UiHiddenPageLink") AndAlso Settings.Get(Of Boolean)("UiHiddenPageSetup") AndAlso Settings.Get(Of Boolean)("UiHiddenPageOther") Then
-                '顶部栏已被全部隐藏
-                FrmMain.PanTitleSelect.Visibility = Visibility.Collapsed
-            Else
-                '顶部栏未被全部隐藏
-                FrmMain.PanTitleSelect.Visibility = Visibility.Visible
-                FrmMain.BtnTitleSelect1.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageDownload"), Visibility.Collapsed, Visibility.Visible)
-                FrmMain.BtnTitleSelect2.Visibility = If(DockVisible(2), Visibility.Visible, Visibility.Collapsed)
-                FrmMain.BtnTitleSelect3.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageSetup"), Visibility.Collapsed, Visibility.Visible)
-                FrmMain.BtnTitleSelect4.Visibility = If(Not HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenPageOther"), Visibility.Collapsed, Visibility.Visible)
-            End If
+            FrmMain.PanTitleSelect.Visibility = Visibility.Visible
+            FrmMain.BtnTitleSelect1.Visibility = If(DockVisible(1), Visibility.Visible, Visibility.Collapsed)
+            FrmMain.BtnTitleSelect2.Visibility = If(DockVisible(2), Visibility.Visible, Visibility.Collapsed)
+            FrmMain.BtnTitleSelect3.Visibility = Visibility.Visible
+            FrmMain.BtnTitleSelect4.Visibility = If(DockVisible(4), Visibility.Visible, Visibility.Collapsed)
+            FrmMain.BtnTitleSelect5.Visibility = Visibility.Visible
+            FrmMain.BtnTitleSelect6.Visibility = If(DockVisible(6), Visibility.Visible, Visibility.Collapsed)
+            FrmMain.BtnTitleSettings.Visibility = If(HiddenForceShow OrElse Not Settings.Get(Of Boolean)("UiHiddenPageSetup"), Visibility.Visible, Visibility.Collapsed)
+            FrmMain.BtnTitleSelect4.Text = If(DockVisible(4), "更多", "")
             If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then
                 FrmMain.PanTitleSelect.Visibility = Visibility.Collapsed
             End If
@@ -502,18 +500,8 @@ Refresh:
                 '隐藏左边选择卡
                 FrmOtherLeft.PanItem.Visibility = If(OtherAvaliableCount < 2 AndAlso Not HiddenForceShow, Visibility.Collapsed, Visibility.Visible)
             End If
-            If OtherAvaliableCount = 1 AndAlso Not HiddenForceShow Then
-                If Not Settings.Get(Of Boolean)("UiHiddenOtherHelp") Then
-                    FrmMain.BtnTitleSelect4.Text = "帮助"
-                ElseIf Not Settings.Get(Of Boolean)("UiHiddenOtherAbout") Then
-                    FrmMain.BtnTitleSelect4.Text = "关于"
-                Else
-                    FrmMain.BtnTitleSelect4.Text = "百宝箱"
-                End If
-            Else
-                FrmMain.BtnTitleSelect4.Text = "更多"
-            End If
-            If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then FrmMain.TitleDock.SetItemText(4, FrmMain.BtnTitleSelect4.Text)
+            FrmMain.BtnTitleSelect4.Text = "更多"
+            If FrmMain.TitleDock IsNot Nothing AndAlso FrmMain.TitleDock.IsReady Then FrmMain.TitleDock.SetItemText(4, "更多")
             '各个页面的入口
             If FrmMain.PageCurrent = FormMain.PageType.InstanceSelect Then FrmSelectRight.BtnEmptyDownload_Loaded()
             If FrmMain.PageCurrent = FormMain.PageType.Launch Then FrmLaunchLeft.RefreshButtonsUI()

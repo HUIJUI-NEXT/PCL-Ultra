@@ -12,6 +12,8 @@ Public Class Application
             If Not Settings.HasSaved("UiLogoType") Then Settings.Set("UiLogoType", 2)
             If Not Settings.HasSaved("UiLogoText") Then Settings.Set("UiLogoText", "PCL Ultra")
             UltraMotion.ReducedMotion = Settings.Get(Of Boolean)("UltraReducedMotion")
+            UltraSystemTheme.Start()
+            UltraSystemTheme.ApplyAtStartup()
             UltraAppearance.ApplyResources()
             ModUltra.LoadProxyConfig()
             ModUltraTheme.Load()
@@ -115,7 +117,7 @@ RetryCacheCheck:
             End If
             '设置初始窗口
             If Settings.Get(Of Boolean)("UiLauncherLogo") Then
-                FrmStart = New SplashScreen("Images\UltraSplash.png")
+                FrmStart = New SplashScreen("Images\UltraPro2Splash.png")
                 FrmStart.Show(False, True)
             End If
             '基础信息
@@ -171,7 +173,8 @@ RetryCacheCheck:
                 End Try
             End If
             '将已有的 PCL 窗口拖出来
-            Dim WindowHwnd As IntPtr = FindWindow(Nothing, "PCL Ultra　")
+            Dim WindowHwnd As IntPtr = FindWindow(Nothing, UltraVersion.WindowTitle)
+            If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "PCL Ultra　")
             If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "Plain Craft Launcher　")
             If WindowHwnd = IntPtr.Zero Then WindowHwnd = FindWindow(Nothing, "Plain Craft Launcher 2　")
             If WindowHwnd <> IntPtr.Zero Then ShowWindowToTop(WindowHwnd)

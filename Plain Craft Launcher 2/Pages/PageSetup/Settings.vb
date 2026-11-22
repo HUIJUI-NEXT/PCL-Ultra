@@ -4,8 +4,11 @@ Public Class Settings
 
     Public Shared ReadOnly Entries As Dictionary(Of String, Setting) = (New List(Of Setting) From {
         New Setting("Identify", "", Source:=Sources.Registry),
-        New Setting("WindowHeight", 550),
-        New Setting("WindowWidth", 900),
+        New Setting("WindowHeight", 760),
+        New Setting("WindowWidth", 1180),
+        New Setting("WindowTop", Integer.MinValue),
+        New Setting("WindowLeft", Integer.MinValue),
+        New Setting("UltraAutoTheme", False, Source:=Sources.Registry),
         New Setting("AprilYear", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("Potatoes", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("HintDownloadThread", False, Source:=Sources.Registry),
@@ -127,7 +130,7 @@ Public Class Settings
         New Setting("ToolUpdateSnapshot", False, Source:=Sources.Registry),
         New Setting("ToolUpdateReleaseLast", "", Source:=Sources.Registry),
         New Setting("ToolUpdateSnapshotLast", "", Source:=Sources.Registry),
-        New Setting("UiLauncherTransparent", 600, OnChanged:=Sub(Value As Integer) If FrmMain IsNot Nothing Then FrmMain.Opacity = Value / 1000 + 0.4), '避免与 PCL1 设置冲突（UiLauncherOpacity）
+        New Setting("UiLauncherTransparent", 600, OnChanged:=Sub(Value As Integer) If FrmMain IsNot Nothing Then FrmMain.ApplyProWindowMaterial(Value)), '避免与 PCL1 设置冲突（UiLauncherOpacity）
         New Setting("UiLauncherHue", 180),
         New Setting("UiLauncherSat", 80),
         New Setting("UiLauncherDelta", 90),
@@ -198,6 +201,7 @@ Public Class Settings
         New Setting("UltraMotionPreset", 13),
         New Setting("UltraReducedMotion", False, OnChanged:=Sub(v) UltraMotion.ReducedMotion = CBool(v)),
         New Setting("UltraIntroShown", False),
+        New Setting("UltraProNavigationMigrated", False),
         New Setting("UltraUpdateEnabled", True),
         New Setting("UltraUpdateLastCheckUtc", ""),
         New Setting("UltraUpdateRetryAfterUtc", ""),
@@ -324,7 +328,6 @@ Public Class Settings
         If Value IsNot Nothing Then Return Value
         '对部分设置强制赋值
         Static ForcedSettings As New Dictionary(Of String, Object) From {
-            {"UiHiddenPageLink", True},
             {"UiHiddenSetupLink", True}
         }
         Dim ForcedSetting As Object = Nothing

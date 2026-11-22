@@ -6,50 +6,97 @@ Imports System.Diagnostics
 Imports System.Globalization
 Imports System.Net
 Imports System.Net.Http
-Imports System.Threading
 Imports System.Threading.Tasks
 Imports System.Windows
 
-''' <summary>
-''' 官方公开 Release 的只读检查器。启动检查 + 10 分钟轮询，不使用 Token，
-''' 不下载或执行安装包；用户确认后只打开固定组织、仓库的正式发布页面。
-''' </summary>
+Public NotInheritable Class UltraUpdateStatus
+    Public ReadOnly AutomaticEnabled As Boolean
+    Public ReadOnly Activity As String
+    Public ReadOnly LastCompletedUtc As DateTimeOffset?
+    Public ReadOnly LastResult As String
+    Public ReadOnly RetryAfterUtc As DateTimeOffset?
+
+    Friend Sub New(automaticEnabled As Boolean, activity As String, lastCompletedUtc As DateTimeOffset?,
+                   lastResult As String, retryAfterUtc As DateTimeOffset?)
+        Me.AutomaticEnabled = automaticEnabled
+        Me.Activity = activity
+        Me.LastCompletedUtc = lastCompletedUtc
+        Me.LastResult = lastResult
+        Me.RetryAfterUtc = retryAfterUtc
+    End Sub
+End Class
+
+''' <summary>只读查询官方 GitHub 正式版。用户确认后打开经校验的发布页。</summary>
 Public Module UltraUpdateService
     Private ReadOnly StateLock As New Object()
+    Private ReadOnly CheckClock As New Stopwatch()
+    Private _clockBaseUtc As DateTimeOffset
     Private _timer As System.Threading.Timer
     Private _running As Boolean
     Private _stopped As Boolean
     Private _checking As Boolean
+    Private _manualRequested As Boolean
     Private _presenting As Boolean
     Private _lastAttemptUtc As DateTimeOffset = DateTimeOffset.MinValue
     Private _retryAfterUtc As DateTimeOffset = DateTimeOffset.MinValue
-    Private _deferredRelease As UltraReleaseInfo
-    Private _deferredManual As Boolean
+    Private _lastCompletedUtc As DateTimeOffset?
+    Private _lastResult As String = "本次运行尚未检查。"
+    Private _notice As String = ""
+    Private _pendingRelease As UltraReleaseInfo
+    Private _pendingManual As Boolean
 
-    ''' <summary>可从后台初始化线程调用；重复调用不会建立多个定时器。</summary>
+    ''' <summary>在 UI 线程通知订阅者读取最新快照。</summary>
+    Public Event StatusChanged()
+
+    ''' <summary>可从后台初始化线程调用，重复调用使用同一个定时器。</summary>
     Public Sub Start()
         SyncLock StateLock
             If _running OrElse _stopped Then Return
-            _running = True
-            _lastAttemptUtc = ReadTime("UltraUpdateLastCheckUtc")
-            _retryAfterUtc = ReadTime("UltraUpdateRetryAfterUtc")
+            InitializeTiming()
             AddHandler UltraIntroductionService.IntroductionClosed, AddressOf OnIntroductionClosed
             _timer = New System.Threading.Timer(Sub(state) QueueCheck(False), Nothing,
                                                  UltraReleasePolicy.AutomaticInterval, UltraReleasePolicy.AutomaticInterval)
+            _running = True
         End SyncLock
         Dispatch(Sub()
                      Dim app = System.Windows.Application.Current
                      If app IsNot Nothing Then AddHandler app.Exit, AddressOf OnApplicationExit
-                     ' 排队介绍在前，但 HTTP 工作不等待介绍关闭，也不会阻塞介绍出现。
                      UltraIntroductionService.ShowFirstRunIntroduction()
                      QueueCheck(False)
                  End Sub)
     End Sub
 
-    ''' <summary>供关于页调用。手动检查绕过跳过版本/稍后提醒，但仍受请求节流限制。</summary>
     Public Sub CheckNow()
         QueueCheck(True)
     End Sub
+
+    Public Sub SetAutomaticEnabled(enabled As Boolean)
+        SyncLock StateLock
+            If _stopped OrElse Settings.Get(Of Boolean)("UltraUpdateEnabled") = enabled Then Return
+            Settings.Set("UltraUpdateEnabled", enabled)
+            If Not enabled AndAlso Not _pendingManual Then _pendingRelease = Nothing
+        End SyncLock
+        NotifyStatusChanged()
+    End Sub
+
+    Public Function GetStatus() As UltraUpdateStatus
+        SyncLock StateLock
+            InitializeTiming()
+            Dim activity = _notice
+            If _checking Then
+                activity = If(_manualRequested, "正在检查更新…", "正在自动检查更新…")
+            ElseIf _presenting Then
+                activity = "正在显示更新提示。"
+            ElseIf _pendingRelease IsNot Nothing Then
+                activity = "功能介绍关闭后将显示更新提示。"
+            End If
+            Dim remaining = _retryAfterUtc - ThrottleTime()
+            Dim retry As DateTimeOffset? = Nothing
+            If remaining > TimeSpan.Zero Then retry = AddBounded(DateTimeOffset.UtcNow, remaining)
+            Return New UltraUpdateStatus(Settings.Get(Of Boolean)("UltraUpdateEnabled"), activity,
+                                         _lastCompletedUtc, _lastResult, retry)
+        End SyncLock
+    End Function
 
     Public Sub [Stop]()
         SyncLock StateLock
@@ -57,7 +104,7 @@ Public Module UltraUpdateService
             _running = False
             If _timer IsNot Nothing Then _timer.Dispose()
             _timer = Nothing
-            _deferredRelease = Nothing
+            _pendingRelease = Nothing
         End SyncLock
         RemoveHandler UltraIntroductionService.IntroductionClosed, AddressOf OnIntroductionClosed
     End Sub
@@ -66,47 +113,80 @@ Public Module UltraUpdateService
         [Stop]()
     End Sub
 
+    ' 进程内用单调时钟计算间隔，跨进程继续使用原 UTC 设置键。
+    ' 这两个时钟方法只在持有 StateLock 时调用。
+    Private Sub InitializeTiming()
+        If CheckClock.IsRunning Then Return
+        _clockBaseUtc = DateTimeOffset.UtcNow
+        Dim savedAttempt = ReadTime("UltraUpdateLastCheckUtc")
+        Dim savedRetry = ReadTime("UltraUpdateRetryAfterUtc")
+        Dim retryDelay = UltraReleasePolicy.ResumeRetryDelay(_clockBaseUtc, savedAttempt, savedRetry)
+        _lastAttemptUtc = If(savedAttempt > _clockBaseUtc, DateTimeOffset.MinValue, savedAttempt)
+        _retryAfterUtc = If(retryDelay > TimeSpan.Zero, AddBounded(_clockBaseUtc, retryDelay), DateTimeOffset.MinValue)
+        If savedRetry <> _retryAfterUtc Then WriteTime("UltraUpdateRetryAfterUtc", _retryAfterUtc)
+        If savedAttempt > _clockBaseUtc Then WriteTime("UltraUpdateLastCheckUtc", _lastAttemptUtc)
+        CheckClock.Start()
+    End Sub
+
+    Private Function ThrottleTime() As DateTimeOffset
+        Return AddBounded(_clockBaseUtc, CheckClock.Elapsed)
+    End Function
+
     Private Sub QueueCheck(manual As Boolean)
+        Dim feedback As String = Nothing
+        Dim startRequest As Boolean = False
         Try
-            QueueCheckCore(manual)
+            SyncLock StateLock
+                If _stopped OrElse _presenting Then Return
+                If Not manual AndAlso Not Settings.Get(Of Boolean)("UltraUpdateEnabled") Then Return
+                If _checking Then
+                    If Not manual OrElse _manualRequested Then Return
+                    _manualRequested = True
+                    feedback = "将使用正在进行的更新检查结果。"
+                ElseIf _pendingRelease IsNot Nothing Then
+                    If Not manual OrElse _pendingManual Then Return
+                    _pendingManual = True
+                    feedback = "功能介绍关闭后将显示更新提示。"
+                Else
+                    InitializeTiming()
+                    Dim now = ThrottleTime()
+                    If Not UltraReleasePolicy.CanCheck(now, _lastAttemptUtc, _retryAfterUtc, manual) Then
+                        If Not manual Then Return
+                        If now < _retryAfterUtc Then
+                            Dim retryLocal = AddBounded(DateTimeOffset.UtcNow, _retryAfterUtc - now).ToLocalTime()
+                            feedback = $"更新服务暂时限制请求，可在 {retryLocal:G} 后重试。"
+                        Else
+                            Dim remaining = UltraReleasePolicy.ManualInterval - (now - _lastAttemptUtc)
+                            Dim retryLocal = AddBounded(DateTimeOffset.UtcNow, remaining).ToLocalTime()
+                            feedback = $"上次检查间隔不足，可在 {retryLocal:T} 后重试。"
+                        End If
+                        _notice = feedback
+                    Else
+                        WriteTime("UltraUpdateLastCheckUtc", DateTimeOffset.UtcNow)
+                        _lastAttemptUtc = now
+                        _timer?.Change(UltraReleasePolicy.AutomaticInterval, UltraReleasePolicy.AutomaticInterval)
+                        _checking = True
+                        _manualRequested = manual
+                        _notice = ""
+                        startRequest = True
+                        If manual Then feedback = "正在检查 PCL Ultra 更新…"
+                    End If
+                End If
+            End SyncLock
         Catch ex As Exception
             Logger.Info("安排 PCL Ultra 更新检查失败：" & ex.GetType().Name)
             If manual Then Dispatch(Sub() Hint("暂时无法检查更新，请稍后重试。"))
-        End Try
-    End Sub
-
-    Private Sub QueueCheckCore(manual As Boolean)
-        Dim notice As String = Nothing
-        Dim startRequest As Boolean = False
-        SyncLock StateLock
-            If _stopped Then Return
-            If _checking OrElse _presenting Then
-                notice = "正在检查更新或已有更新提示，请稍候。"
-            ElseIf Not manual AndAlso Not Settings.Get(Of Boolean)("UltraUpdateEnabled") Then
-                Return
-            ElseIf Not UltraReleasePolicy.CanCheck(DateTimeOffset.UtcNow, _lastAttemptUtc, _retryAfterUtc, manual) Then
-                notice = If(DateTimeOffset.UtcNow < _retryAfterUtc, "更新服务暂不可用，已安排稍后重试。", "更新检查过于频繁，请稍后再试。")
-            Else
-                _checking = True
-                _lastAttemptUtc = DateTimeOffset.UtcNow
-                WriteTime("UltraUpdateLastCheckUtc", _lastAttemptUtc)
-                startRequest = True
-            End If
-        End SyncLock
-        If Not startRequest Then
-            If manual Then Dispatch(Sub() Hint(notice))
             Return
-        End If
-        If manual Then Dispatch(Sub() Hint("正在检查 PCL Ultra 更新……"))
-        ' Task 自己处理异常；不占用 UI Dispatcher，也不阻塞介绍的确认。
-        Task.Run(Async Function() As Task
-                     Await CheckCoreAsync(manual).ConfigureAwait(False)
-                 End Function)
+        End Try
+        NotifyStatusChanged()
+        If feedback IsNot Nothing Then Dispatch(Sub() Hint(feedback))
+        If startRequest Then Task.Run(Function() CheckCoreAsync())
     End Sub
 
-    Private Async Function CheckCoreAsync(manual As Boolean) As Task
+    Private Async Function CheckCoreAsync() As Task
         Dim release As UltraReleaseInfo = Nothing
-        Dim failed As Boolean = False
+        Dim failure As String = Nothing
+        Dim retryDelay As TimeSpan? = Nothing
         Try
             Using handler As New HttpClientHandler With {
                 .AllowAutoRedirect = False,
@@ -119,109 +199,129 @@ Public Module UltraUpdateService
                     client.MaxResponseContentBufferSize = 1024 * 1024
                     client.DefaultRequestHeaders.UserAgent.ParseAdd("PCL-Ultra-UpdateChecker/1.0")
                     client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json")
-                    ' 默认 ResponseContentRead：总超时同时覆盖响应头和正文，限制正文至 1 MiB。
+                    ' 默认缓冲模式使超时和大小上限同时覆盖响应头与正文。
                     Using response = Await client.GetAsync(UltraReleasePolicy.LatestApiUrl).ConfigureAwait(False)
-                        If CInt(response.StatusCode) = 403 OrElse CInt(response.StatusCode) = 429 OrElse CInt(response.StatusCode) = 503 Then
-                            ApplyBackoff(response)
-                        End If
-                        response.EnsureSuccessStatusCode()
-                        Dim json = Await response.Content.ReadAsStringAsync().ConfigureAwait(False)
-                        If Not UltraReleasePolicy.TryReadRelease(json, release) Then Throw New InvalidOperationException("发布响应未通过正式版及官方仓库校验。")
+                        Select Case CInt(response.StatusCode)
+                            Case 403, 429, 503
+                                retryDelay = ReadRetryDelay(response, DateTimeOffset.UtcNow)
+                                failure = $"更新服务暂不可用（HTTP {CInt(response.StatusCode)}）。"
+                            Case 404
+                                failure = "官方接口暂未提供可访问的正式发布（HTTP 404）。"
+                            Case Else
+                                response.EnsureSuccessStatusCode()
+                                Dim json = Await response.Content.ReadAsStringAsync().ConfigureAwait(False)
+                                If Not UltraReleasePolicy.TryReadRelease(json, release) Then
+                                    failure = "官方接口的响应未通过正式版或发布地址校验。"
+                                End If
+                        End Select
                     End Using
                 End Using
             End Using
-            SyncLock StateLock
-                _retryAfterUtc = DateTimeOffset.MinValue
-                WriteTime("UltraUpdateRetryAfterUtc", _retryAfterUtc)
-            End SyncLock
         Catch ex As Exception
-            failed = True
-            ' 自动检查只记日志。网络失败不是启动失败，也不显示错误弹窗。
             Logger.Info("PCL Ultra 更新检查暂不可用：" & ex.GetType().Name)
-        Finally
-            SyncLock StateLock
-                _checking = False
-            End SyncLock
+            failure = "暂时无法检查更新，请检查网络或代理后重试。"
         End Try
-        If failed Then
-            If manual Then Dispatch(Sub() Hint("暂时无法检查更新，请检查网络或代理后重试。"))
-        Else
-            Dispatch(Sub() PresentResult(release, manual))
-        End If
+        ' 在 UI 接收结果之前继续接受手动合并请求，包括 HTTP 已返回的阶段。
+        Dispatch(Sub() CompleteCheck(release, failure, retryDelay))
     End Function
 
-    Private Sub ApplyBackoff(response As HttpResponseMessage)
-        Dim now = DateTimeOffset.UtcNow
-        Dim until = now.AddMinutes(15)
+    Private Function ReadRetryDelay(response As HttpResponseMessage, now As DateTimeOffset) As TimeSpan
+        Dim requested = UltraReleasePolicy.DefaultRetryDelay
         Dim retry = response.Headers.RetryAfter
         If retry IsNot Nothing Then
-            If retry.Delta.HasValue Then until = now.Add(retry.Delta.Value)
-            If retry.Date.HasValue Then until = retry.Date.Value
+            If retry.Delta.HasValue Then requested = retry.Delta.Value
+            If retry.Date.HasValue Then requested = retry.Date.Value - now
         End If
         Dim values As IEnumerable(Of String) = Nothing
         If response.Headers.TryGetValues("X-RateLimit-Reset", values) Then
             For Each value In values
                 Dim unixSeconds As Long
-                If Long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, unixSeconds) AndAlso unixSeconds >= 0 AndAlso unixSeconds <= 253402300799L Then
-                    Dim reset = DateTimeOffset.FromUnixTimeSeconds(unixSeconds)
-                    If reset > until Then until = reset
+                If Long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, unixSeconds) AndAlso
+                   unixSeconds >= 0 AndAlso unixSeconds <= 253402300799L Then
+                    Dim resetDelay = DateTimeOffset.FromUnixTimeSeconds(unixSeconds) - now
+                    If resetDelay > requested Then requested = resetDelay
+                    Exit For
                 End If
-                Exit For
             Next
         End If
-        If until < now.Add(UltraReleasePolicy.ManualInterval) Then until = now.Add(UltraReleasePolicy.ManualInterval)
-        If until > now.AddDays(1) Then until = now.AddDays(1)
+        Return UltraReleasePolicy.BoundRetryDelay(requested)
+    End Function
+
+    Private Sub CompleteCheck(release As UltraReleaseInfo, failure As String, retryDelay As TimeSpan?)
+        Dim manual As Boolean
+        Dim shouldPresent As Boolean = False
+        Dim result = If(failure, DescribeRelease(release))
         SyncLock StateLock
-            _retryAfterUtc = until
-            WriteTime("UltraUpdateRetryAfterUtc", until)
+            If _stopped Then Return
+            manual = _manualRequested
+            _manualRequested = False
+            _checking = False
+            _notice = ""
+            _lastCompletedUtc = DateTimeOffset.UtcNow
+            _lastResult = result
+            If retryDelay.HasValue Then
+                _retryAfterUtc = AddBounded(ThrottleTime(), retryDelay.Value)
+                WriteTime("UltraUpdateRetryAfterUtc", AddBounded(DateTimeOffset.UtcNow, retryDelay.Value))
+            ElseIf _retryAfterUtc <> DateTimeOffset.MinValue Then
+                _retryAfterUtc = DateTimeOffset.MinValue
+                WriteTime("UltraUpdateRetryAfterUtc", _retryAfterUtc)
+            End If
+            If release IsNot Nothing AndAlso failure Is Nothing AndAlso
+               (manual OrElse Settings.Get(Of Boolean)("UltraUpdateEnabled")) Then
+                shouldPresent = UltraReleasePolicy.ShouldPrompt(release, UltraVersion.Number, manual,
+                    Settings.Get(Of String)("UltraUpdateSkippedVersion"), Settings.Get(Of String)("UltraUpdateLastPromptVersion"),
+                    ReadTime("UltraUpdateRemindAfterUtc"), DateTimeOffset.UtcNow)
+                If shouldPresent Then
+                    _pendingRelease = release
+                    _pendingManual = manual
+                End If
+            End If
         End SyncLock
+        NotifyStatusChanged()
+        If shouldPresent Then
+            PresentPendingRelease()
+        ElseIf manual Then
+            Hint(result)
+        End If
     End Sub
 
-    Private Sub PresentResult(release As UltraReleaseInfo, manual As Boolean)
+    Private Function DescribeRelease(release As UltraReleaseInfo) As String
+        Select Case UltraReleasePolicy.CompareRelease(release, UltraVersion.Number)
+            Case UltraReleaseComparison.UpdateAvailable
+                Return $"发现正式版 {release.Tag}，当前为 {UltraVersion.Number}。"
+            Case UltraReleaseComparison.UpToDate
+                Return $"当前已是最新正式版 {release.Tag}。"
+            Case UltraReleaseComparison.LocalVersionNewer
+                Return $"当前版本 {UltraVersion.Number} 高于公开正式版 {release.Tag}。"
+            Case Else
+                Return "当前构建没有可比较的语义版本号，请查看官方发布页。"
+        End Select
+    End Function
+
+    Private Sub PresentPendingRelease()
+        Dim release As UltraReleaseInfo
         SyncLock StateLock
-            If _stopped OrElse _presenting Then Return
-        End SyncLock
-        Dim current As UltraReleaseVersion = Nothing
-        If Not UltraReleaseVersion.TryParse(VersionBaseName, current) Then
-            Logger.Info("PCL Ultra 当前版本格式无法比较，略过更新提示。")
-            If manual Then Hint("当前构建没有可比较的版本号，请查看官方发布页。")
-            Return
-        End If
-        If release Is Nothing Then Return
-        If release.Version.CompareTo(current) <= 0 Then
-            If manual Then Hint("当前版本已是最新正式版，或比最新公开正式版更新。")
-            Return
-        End If
-        If Not UltraReleasePolicy.ShouldPrompt(release, VersionBaseName, manual,
-                Settings.Get(Of String)("UltraUpdateSkippedVersion"), Settings.Get(Of String)("UltraUpdateLastPromptVersion"),
-                ReadTime("UltraUpdateRemindAfterUtc"), DateTimeOffset.UtcNow) Then Return
-        If UltraIntroductionService.IsShowing Then
-            ' 等介绍确认后提示，不在介绍上面再压一个更新对话框。
-            SyncLock StateLock
-                _deferredRelease = release
-                _deferredManual = manual
-            End SyncLock
-            Return
-        End If
-        SyncLock StateLock
-            If _stopped OrElse _presenting Then Return
+            If _stopped OrElse _presenting OrElse _pendingRelease Is Nothing OrElse UltraIntroductionService.IsShowing Then Return
+            release = _pendingRelease
+            _pendingRelease = Nothing
+            _pendingManual = False
             _presenting = True
         End SyncLock
+        NotifyStatusChanged()
         Try
-            Dim choice = MyMsgBox("发现新版本 " & release.Tag & "（当前 " & VersionBaseName & "）。" & vbCrLf &
+            Dim choice = MyMsgBox(DescribeRelease(release) & vbCrLf &
                                   "打开官方 GitHub 发布页查看更新说明和下载文件？" & vbCrLf &
-                                  "选择稍后将在 24 小时后再次提醒；跳过此版仍会检查后续新版本。",
+                                  "选择稍后将在 24 小时后再次提醒，跳过此版后仍会检查后续正式版。",
                                   "PCL Ultra 有更新", "查看更新", "稍后提醒", "跳过此版", ForceWait:=True)
             If choice < 1 OrElse choice > 3 Then Return
             Dim key = release.Version.ToString()
             Settings.Set("UltraUpdateLastPromptVersion", key)
             Select Case choice
                 Case 1
-                    ' 同版自动提示一次；手动检查始终可以重新打开。
                     WriteTime("UltraUpdateRemindAfterUtc", DateTimeOffset.MaxValue)
                     OpenReleasePage(release)
                 Case 2
-                    WriteTime("UltraUpdateRemindAfterUtc", DateTimeOffset.UtcNow.Add(UltraReleasePolicy.RemindLaterInterval))
+                    WriteTime("UltraUpdateRemindAfterUtc", AddBounded(DateTimeOffset.UtcNow, UltraReleasePolicy.RemindLaterInterval))
                 Case 3
                     Settings.Set("UltraUpdateSkippedVersion", key)
                     WriteTime("UltraUpdateRemindAfterUtc", DateTimeOffset.MaxValue)
@@ -232,19 +332,12 @@ Public Module UltraUpdateService
             SyncLock StateLock
                 _presenting = False
             End SyncLock
+            NotifyStatusChanged()
         End Try
     End Sub
 
     Private Sub OnIntroductionClosed()
-        Dim pending As UltraReleaseInfo
-        Dim manual As Boolean
-        SyncLock StateLock
-            pending = _deferredRelease
-            manual = _deferredManual
-            _deferredRelease = Nothing
-            _deferredManual = False
-        End SyncLock
-        If pending IsNot Nothing Then Dispatch(Sub() PresentResult(pending, manual))
+        Dispatch(AddressOf PresentPendingRelease)
     End Sub
 
     Private Sub OpenReleasePage(release As UltraReleaseInfo)
@@ -258,14 +351,23 @@ Public Module UltraUpdateService
         End Try
     End Sub
 
+    Private Function AddBounded(time As DateTimeOffset, positiveDelay As TimeSpan) As DateTimeOffset
+        If positiveDelay > DateTimeOffset.MaxValue - time Then Return DateTimeOffset.MaxValue
+        Return time.Add(positiveDelay)
+    End Function
+
     Private Function ReadTime(key As String) As DateTimeOffset
         Dim result As DateTimeOffset
-        If DateTimeOffset.TryParse(Settings.Get(Of String)(key), CultureInfo.InvariantCulture, DateTimeStyles.None, result) Then Return result
+        If DateTimeOffset.TryParse(Settings.Get(Of String)(key), CultureInfo.InvariantCulture, DateTimeStyles.None, result) Then Return result.ToUniversalTime()
         Return DateTimeOffset.MinValue
     End Function
 
     Private Sub WriteTime(key As String, value As DateTimeOffset)
         Settings.Set(key, value.ToString("O", CultureInfo.InvariantCulture))
+    End Sub
+
+    Private Sub NotifyStatusChanged()
+        Dispatch(Sub() RaiseEvent StatusChanged())
     End Sub
 
     Private Sub Dispatch(action As Action)

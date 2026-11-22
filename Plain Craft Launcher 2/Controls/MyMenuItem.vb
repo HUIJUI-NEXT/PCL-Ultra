@@ -6,22 +6,52 @@ Public Class MyMenuItem
             Dim IconControl As Shapes.Path = GetTemplateChild("Icon")
             If IconControl IsNot Nothing Then IconControl.Data = (New GeometryConverter).ConvertFromString(Icon)
         End If
-        '对父级设置透明度
+        '材质浓度仅作用于表面，弹出菜单文字保持不透明。
         If TypeOf Parent Is ContextMenu Then
-            CType(Parent, ContextMenu).Opacity = Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4
+            CType(Parent, ContextMenu).Opacity = 1
         End If
     End Sub
 
     '基础
 
     Public Uuid As Integer = GetUuid()
+    Private MotionSubscribed As Boolean
+
+    Private Sub AttachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        RefreshColor()
+    End Sub
+
+    Private Sub DetachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        AniStop("MyMenuItem Color " & Uuid)
+        ColorName = Nothing
+    End Sub
+
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty)))
+            Return
+        End If
+        ColorName = Nothing
+        RefreshColor()
+    End Sub
+
+    Protected Overrides Sub OnPropertyChanged(e As DependencyPropertyChangedEventArgs)
+        MyBase.OnPropertyChanged(e)
+        If e.Property Is IsHighlightedProperty Then RefreshColor()
+    End Sub
 
     '指向动画
 
     Private Const AnimationTimeIn As Integer = 100
     Private Const AnimationTimeOut As Integer = 200
     Private ColorName As String
-    Private Sub RefreshColor() Handles Me.MouseEnter, Me.MouseLeave, Me.IsEnabledChanged
+    Private Sub RefreshColor() Handles Me.MouseEnter, Me.MouseLeave, Me.IsEnabledChanged, Me.GotKeyboardFocus, Me.LostKeyboardFocus
         '判断当前颜色
         Dim BackName As String, ForeName As String
         Dim Time As Integer
@@ -29,7 +59,7 @@ Public Class MyMenuItem
             BackName = "ColorBrushTransparent"
             ForeName = "ColorBrushGray5"
             Time = AnimationTimeOut
-        ElseIf IsMouseOver Then
+        ElseIf IsMouseOver OrElse IsHighlighted OrElse IsKeyboardFocusWithin Then
             BackName = "ColorBrush6"
             ForeName = "ColorBrush2"
             Time = AnimationTimeIn
@@ -39,10 +69,11 @@ Public Class MyMenuItem
             Time = AnimationTimeOut
         End If
         '重复性验证
-        If ColorName = BackName Then Return
-        ColorName = BackName
+        Dim StateName = BackName & "|" & ForeName
+        If ColorName = StateName Then Return
+        ColorName = StateName
         '触发颜色动画
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             '有动画
             AniStart({
                      AaColor(Me, BackgroundProperty, BackName, Time),

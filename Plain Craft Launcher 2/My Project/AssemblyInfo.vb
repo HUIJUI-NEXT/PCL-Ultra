@@ -8,10 +8,10 @@ Imports System.Runtime.InteropServices
 
 '查看程序集特性的值
 
-<Assembly: AssemblyTitle("PCL Ultra 启动器")>
+<Assembly: AssemblyTitle("PCL Ultra 2 Pro 启动器")>
 <Assembly: AssemblyDescription("Minecraft 启动器 · 基于 Plain Craft Launcher")>
 <Assembly: AssemblyCompany("HuiJui-forge")>
-<Assembly: AssemblyProduct("PCL Ultra")>
+<Assembly: AssemblyProduct(UltraVersion.ProductName)>
 <Assembly: AssemblyCopyright("Copyright © 成都瓜皮龙科技有限公司")>
 <Assembly: AssemblyConfiguration("PCL2 Config Mark")>
 <Assembly: ComVisible(False)>

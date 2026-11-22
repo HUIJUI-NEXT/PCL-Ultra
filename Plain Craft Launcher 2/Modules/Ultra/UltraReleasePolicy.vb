@@ -92,6 +92,14 @@ Public NotInheritable Class UltraReleaseInfo
     End Sub
 End Class
 
+''' <summary>当前构建与正式发布的比较结果。</summary>
+Public Enum UltraReleaseComparison
+    Unavailable
+    UpdateAvailable
+    UpToDate
+    LocalVersionNewer
+End Enum
+
 ''' <summary>无 UI/网络/设置副作用的发布筛选与提示规则。</summary>
 Public NotInheritable Class UltraReleasePolicy
     Public Const RepositoryUrl As String = "https://github.com/HuiJui-forge/PCL-Ultra"
@@ -99,6 +107,8 @@ Public NotInheritable Class UltraReleasePolicy
     Public Shared ReadOnly AutomaticInterval As TimeSpan = TimeSpan.FromMinutes(10)
     Public Shared ReadOnly ManualInterval As TimeSpan = TimeSpan.FromSeconds(30)
     Public Shared ReadOnly RemindLaterInterval As TimeSpan = TimeSpan.FromHours(24)
+    Friend Shared ReadOnly DefaultRetryDelay As TimeSpan = TimeSpan.FromMinutes(15)
+    Friend Shared ReadOnly MaximumRetryDelay As TimeSpan = TimeSpan.FromDays(1)
 
     Private Sub New()
     End Sub
@@ -143,16 +153,40 @@ Public NotInheritable Class UltraReleasePolicy
         Return True
     End Function
 
+    Public Shared Function CompareRelease(release As UltraReleaseInfo, currentVersion As String) As UltraReleaseComparison
+        Dim current As UltraReleaseVersion = Nothing
+        If release Is Nothing OrElse Not UltraReleaseVersion.TryParse(currentVersion, current) Then Return UltraReleaseComparison.Unavailable
+        Dim order = release.Version.CompareTo(current)
+        If order > 0 Then Return UltraReleaseComparison.UpdateAvailable
+        If order = 0 Then Return UltraReleaseComparison.UpToDate
+        Return UltraReleaseComparison.LocalVersionNewer
+    End Function
+
     Public Shared Function ShouldPrompt(release As UltraReleaseInfo, currentText As String, manual As Boolean,
                                         skippedVersion As String, lastPromptVersion As String, remindAfterUtc As DateTimeOffset,
                                         nowUtc As DateTimeOffset) As Boolean
-        Dim current As UltraReleaseVersion = Nothing
-        If release Is Nothing OrElse Not UltraReleaseVersion.TryParse(currentText, current) OrElse release.Version.CompareTo(current) <= 0 Then Return False
+        If CompareRelease(release, currentText) <> UltraReleaseComparison.UpdateAvailable Then Return False
         If manual Then Return True
         Dim key = release.Version.ToString()
         If String.Equals(key, skippedVersion, StringComparison.Ordinal) Then Return False
         If String.Equals(key, lastPromptVersion, StringComparison.Ordinal) AndAlso nowUtc < remindAfterUtc Then Return False
         Return True
+    End Function
+
+    Friend Shared Function BoundRetryDelay(requestedDelay As TimeSpan) As TimeSpan
+        If requestedDelay < ManualInterval Then Return ManualInterval
+        If requestedDelay > MaximumRetryDelay Then Return MaximumRetryDelay
+        Return requestedDelay
+    End Function
+
+    ''' <summary>启动时校正持久化退避，避免旧时钟或超大时间戳锁死检查。</summary>
+    Friend Shared Function ResumeRetryDelay(nowUtc As DateTimeOffset, lastAttemptUtc As DateTimeOffset, retryAfterUtc As DateTimeOffset) As TimeSpan
+        Dim referenceTime = nowUtc
+        ' 最近一次请求与退避可能是在两种墙钟时间下写入的。
+        If lastAttemptUtc > nowUtc AndAlso retryAfterUtc > lastAttemptUtc Then referenceTime = lastAttemptUtc
+        Dim remaining = retryAfterUtc - referenceTime
+        If remaining <= TimeSpan.Zero Then Return TimeSpan.Zero
+        Return If(remaining > MaximumRetryDelay, MaximumRetryDelay, remaining)
     End Function
 
     Public Shared Function CanCheck(nowUtc As DateTimeOffset, lastAttemptUtc As DateTimeOffset,

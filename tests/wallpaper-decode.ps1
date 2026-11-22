@@ -2,6 +2,9 @@ param([string]$Root)
 $ErrorActionPreference='Stop'
 if(-not $Root){$Root=Split-Path -Parent $PSScriptRoot}
 Add-Type -AssemblyName PresentationFramework
+foreach ($name in @('Newtonsoft.Json','ThrottleDebounce')) {
+    [Reflection.Assembly]::LoadFrom((Join-Path $Root "Plain Craft Launcher 2\Resources\$name.dll")) | Out-Null
+}
 Add-Type -AssemblyName System.Drawing
 [Reflection.Assembly]::LoadFrom((Join-Path $Root 'Plain Craft Launcher 2\bin\PCL Ultra.exe'))|Out-Null
 $dir=Join-Path $env:TEMP ('ultra-media-'+[guid]::NewGuid().ToString('N'))

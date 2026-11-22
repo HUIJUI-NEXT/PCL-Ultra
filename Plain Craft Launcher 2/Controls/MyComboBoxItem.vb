@@ -13,17 +13,22 @@ Public Class MyComboBoxItem
     Private Const AnimationTimeIn As Integer = 100
     Private Const AnimationTimeOut As Integer = 300
     Private BackColorName As String, FontOpacity As Double
+    Private MotionSubscribed As Boolean
 
-    Private Sub RefreshColor() Handles Me.Unselected, Me.MouseMove, Me.MouseLeave, Me.Selected, Me.IsEnabledChanged
+    Private Sub RefreshColor() Handles Me.Unselected, Me.MouseMove, Me.MouseLeave, Me.Selected, Me.IsEnabledChanged, Me.GotKeyboardFocus, Me.LostKeyboardFocus, Me.Loaded
         '判断当前颜色
         Dim NewBackColorName As String, NewFontOpacity As Double
         Dim Time As Integer
-        If IsSelected Then
-            NewBackColorName = "ColorBrush6"
+        If Not IsEnabled Then
+            NewBackColorName = "ColorBrushTransparent"
+            NewFontOpacity = 0.45
+            Time = AnimationTimeOut
+        ElseIf IsSelected Then
+            NewBackColorName = "UltraProBrushAccentSoft"
             NewFontOpacity = 1
             Time = AnimationTimeIn
-        ElseIf IsMouseOver Then
-            NewBackColorName = "ColorBrush8"
+        ElseIf IsMouseOver OrElse IsKeyboardFocusWithin Then
+            NewBackColorName = "UltraProBrushAccentSoft"
             NewFontOpacity = 1
             Time = AnimationTimeIn
         ElseIf IsEnabled Then
@@ -38,8 +43,10 @@ Public Class MyComboBoxItem
         If BackColorName = NewBackColorName AndAlso FontOpacity = NewFontOpacity Then Return
         BackColorName = NewBackColorName
         FontOpacity = NewFontOpacity
+        SetResourceReference(ForegroundProperty, If(IsEnabled, "UltraProBrushText", "UltraProBrushMuted"))
+        SetResourceReference(BorderBrushProperty, If(IsSelected, "UltraProBrushAccent", "UltraProBrushBorder"))
         '触发颜色动画
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             '有动画
             AniStart({
                 AaColor(Me, BackgroundProperty, BackColorName, Time),
@@ -51,6 +58,23 @@ Public Class MyComboBoxItem
             SetResourceReference(BackgroundProperty, BackColorName)
             Opacity = FontOpacity
         End If
+    End Sub
+    Private Sub AttachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If MotionSubscribed Then Return
+        AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = True
+    End Sub
+    Private Sub DetachMotion(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        AniStop("ComboBoxItem Color " & Uuid)
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        BackColorName = Nothing
+        RefreshColor()
     End Sub
 
     Public Overrides Function Tostring() As String

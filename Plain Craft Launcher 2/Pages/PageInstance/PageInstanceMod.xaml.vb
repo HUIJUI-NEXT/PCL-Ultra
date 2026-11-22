@@ -1,6 +1,11 @@
 Public Class PageInstanceMod
     Implements IRefreshable
 
+    Private Sub OpenProBatchPlan(sender As Object, e As MouseButtonEventArgs) Handles BtnProModBatch.Click
+        FrmMain.PageChange(FormMain.PageType.Ultra)
+        FrmUltra?.SelectProSection(1)
+    End Sub
+
     Private ManifestCancellation As Threading.CancellationTokenSource
 
     Private Sub CancelManifest(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
@@ -37,6 +42,7 @@ Public Class PageInstanceMod
 
     Private IsLoad As Boolean = False
     Public Sub PageOther_Loaded() Handles Me.Loaded
+        LabProModsContext.Text = If(PageInstanceLeft.Instance Is Nothing, "实例模组", PageInstanceLeft.Instance.Name & " · 模组")
 
         If FrmMain.PageLast.Page <> FormMain.PageType.ResourceDetail Then PanBack.ScrollToHome()
         AniControlEnabled += 1

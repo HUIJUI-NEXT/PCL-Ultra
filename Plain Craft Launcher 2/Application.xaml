@@ -1,4 +1,4 @@
-<Application x:Class="Application"
+﻿<Application x:Class="Application"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:PCL.Controls.Behaviors"
@@ -11,7 +11,50 @@
     <Application.Resources>
         <ResourceDictionary>
             
-            <FontFamily x:Key="UltraBodyFont">/PCL Ultra;component/Resources/Fonts/#Noto Sans CJK SC, Microsoft YaHei UI</FontFamily>
+            <FontFamily x:Key="UltraBodyFont">/PCL Ultra;component/Resources/Fonts/MiSans/#MiSans, Segoe UI, Microsoft YaHei UI</FontFamily>
+            <!-- Pro semantic defaults also keep designer and first-layout rendering deterministic. -->
+            <SolidColorBrush x:Key="UltraProBrushSurface" Color="#F7FAFE" Opacity="0.94"/>
+            <SolidColorBrush x:Key="UltraProBrushSurfaceRaised" Color="#FFFFFF" Opacity="0.94"/>
+            <SolidColorBrush x:Key="UltraProBrushPopup" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="UltraProBrushChrome" Color="#FFFFFF"/>
+            <SolidColorBrush x:Key="UltraProBrushText" Color="#243247"/>
+            <SolidColorBrush x:Key="UltraProBrushMuted" Color="#55667D"/>
+            <SolidColorBrush x:Key="UltraProBrushBorder" Color="#A7B8CE" Opacity="0.48"/>
+            <SolidColorBrush x:Key="UltraProBrushCardBorder" Color="#A7B8CE" Opacity="0.24"/>
+            <Color x:Key="UltraProShadowColor">#142337</Color>
+            <SolidColorBrush x:Key="UltraProBrushAccent" Color="#1C6596"/>
+            <SolidColorBrush x:Key="UltraProBrushAccentSoft" Color="#1C6596" Opacity="0.12"/>
+            <SolidColorBrush x:Key="UltraProBrushCanvas" Color="#ECF1F8"/>
+            <CornerRadius x:Key="UltraProCornerRadius">14</CornerRadius>
+            <Thickness x:Key="UltraProCardPadding">16</Thickness>
+            <Thickness x:Key="UltraProBorderThickness">1</Thickness>
+            <Thickness x:Key="UltraProSectionGap">0,0,0,16</Thickness>
+            <sys:Double x:Key="UltraProControlHeight">36</sys:Double>
+            <sys:Double x:Key="UltraProMenuItemHeight">34</sys:Double>
+            <sys:Double x:Key="UltraProPopupShadowOpacity">0.18</sys:Double>
+            <sys:Double x:Key="UltraProNavigationHeight">46</sys:Double>
+            <sys:Double x:Key="UltraProNavigationCompactHeight">62</sys:Double>
+            <sys:Double x:Key="UltraProNavigationFooterHeight">36</sys:Double>
+            <Thickness x:Key="UltraProNavigationGap">0,0,0,7</Thickness>
+            <sys:Double x:Key="UltraProActionHeight">38</sys:Double>
+            <Thickness x:Key="UltraProActionPadding">18,8,18,8</Thickness>
+            <Thickness x:Key="UltraProPagePadding">25,25,25,10</Thickness>
+            <Thickness x:Key="UltraProContentPadding">20</Thickness>
+            <Thickness x:Key="UltraProInsetPadding">18</Thickness>
+            <Thickness x:Key="UltraProFilterPadding">15</Thickness>
+            <Thickness x:Key="UltraProCompactTilePadding">10</Thickness>
+            <Thickness x:Key="UltraProTilePadding">18</Thickness>
+            <Thickness x:Key="UltraProPageGap">0,0,0,15</Thickness>
+            <Thickness x:Key="UltraProHeroTrailingGap">0,0,15,0</Thickness>
+            <Thickness x:Key="UltraProHeroTopGap">0,15,0,0</Thickness>
+            <Thickness x:Key="UltraProZeroMargin">0</Thickness>
+            <Thickness x:Key="UltraProQuickCardGap">0,0,15,15</Thickness>
+            <Thickness x:Key="UltraProQuickPanelMargin">0,0,-15,0</Thickness>
+            <sys:Double x:Key="UltraProSpacingUnit">8</sys:Double>
+            <sys:Double x:Key="UltraProFontSizeBody">13</sys:Double>
+            <sys:Double x:Key="UltraProFontSizeCaption">11.5</sys:Double>
+            <sys:Double x:Key="UltraProFontSizeTitle">22</sys:Double>
+            <DropShadowEffect x:Key="UltraProShadow" Color="#0E1B2D" BlurRadius="18" ShadowDepth="3" Opacity="0.1"/>
             <!-- Converter -->
             <corewpf:AdditionConverter x:Key="AdditionConverter"/>
             <corewpf:MultiplicationConverter x:Key="MultiplicationConverter"/>
@@ -125,8 +168,8 @@
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
-                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
             </Style>
@@ -136,8 +179,8 @@
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
-                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
             </Style>
@@ -148,7 +191,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Thumb">
-                            <Border Background="{StaticResource ColorBrushSemiTransparent}" SnapsToDevicePixels="True">
+                            <Border Background="{DynamicResource ColorBrushSemiTransparent}" SnapsToDevicePixels="True">
                                 <Border Background="{TemplateBinding Foreground}" CornerRadius="8" Margin="2" />
                             </Border>
                         </ControlTemplate>
@@ -247,16 +290,25 @@
                 </Setter>
             </Style>
 
+            <!-- Native TextBox -->
+            <Style TargetType="TextBox">
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+                <Setter Property="UseLayoutRounding" Value="True" />
+                <Setter Property="SnapsToDevicePixels" Value="True" />
+            </Style>
+
             <!-- TextBox -->
             <Style TargetType="local:MyTextBox">
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Background" Value="{StaticResource ColorBrushHalfWhite}" />
+                <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
                 <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
-                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -280,11 +332,11 @@
                                 </Grid.RowDefinitions>
                                 <Border x:Name="border" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
                                     <ScrollViewer x:Name="PART_ContentHost" Style="{StaticResource ScrollViewerNoMargin}" RenderOptions.ClearTypeHint="Enabled" BorderThickness="0"
-                                           Margin="5,0,0,0" Cursor="IBeam" />
+                                           Margin="14,0,12,0" Cursor="IBeam" />
                                     <!-- 由于未知原因，TextView 会有 2,0 的 Margin -->
                                 </Border>
                                 <Border Margin="{TemplateBinding Padding}" IsHitTestVisible="False" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" BorderThickness="0">
-                                    <TextBlock x:Name="labHint" Foreground="{StaticResource ColorBrushGray4}" Margin="7,0,0,0" Padding="{TemplateBinding BorderThickness}" FontSize="{TemplateBinding FontSize}" FontFamily="{TemplateBinding FontFamily}" />
+                                    <TextBlock x:Name="labHint" Foreground="{DynamicResource ColorBrushGray4}" Margin="16,0,0,0" Padding="{TemplateBinding BorderThickness}" FontSize="{TemplateBinding FontSize}" FontFamily="{TemplateBinding FontFamily}" />
                                 </Border>
                                 <TextBlock Grid.Row="1" x:Name="labWrong" Height="0" Foreground="{TemplateBinding BorderBrush}" Padding="0,4,0,0" Margin="0,0,0,-3" />
                             </Grid>
@@ -295,14 +347,14 @@
             </Style>
             <Style TargetType="PasswordBox">
                 <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
-                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="VerticalContentAlignment" Value="Top" />
                 <Setter Property="SelectionBrush" Value="{DynamicResource ColorBrush3}" />
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
-                <Setter Property="Background" Value="{StaticResource ColorBrushHalfWhite}" />
+                <Setter Property="Background" Value="{DynamicResource ColorBrushHalfWhite}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushBg0}" />
                 <Setter Property="KeyboardNavigation.TabNavigation" Value="None"/>
                 <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -312,13 +364,13 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="PasswordBox">
                             <Border x:Name="border" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}" Padding="0" SnapsToDevicePixels="True" CornerRadius="8">
-                                <local:MyScrollViewer x:Name="PART_ContentHost" Margin="4.5,4.5,0,4.5" HorizontalScrollBarVisibility="Hidden" RenderOptions.ClearTypeHint="Enabled" SnapsToDevicePixels="True"/>
+                                <local:MyScrollViewer x:Name="PART_ContentHost" Margin="14,4.5,12,4.5" HorizontalScrollBarVisibility="Hidden" RenderOptions.ClearTypeHint="Enabled" SnapsToDevicePixels="True"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Trigger.Setters>
-                                        <Setter Property="BorderBrush" Value="{StaticResource ColorBrushGray5}" />
-                                        <Setter Property="Background" Value="{StaticResource ColorBrushGray6}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource ColorBrushGray5}" />
+                                        <Setter Property="Background" Value="{DynamicResource ColorBrushGray6}" />
                                     </Trigger.Setters>
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -350,15 +402,17 @@
                     </local:MyListItem.Buttons>
                 </local:MyListItem>
             </DataTemplate>
-            <Style TargetType="local:MyComboBox">
+            <Style x:Key="UltraProComboBoxStyle" TargetType="{x:Type ComboBox}">
                 <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
-                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-                <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+                <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="OverridesDefaultStyle" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />
-                <Setter Property="Foreground" Value="{DynamicResource ColorBrushBg0}" />
-                <Setter Property="Background" Value="{StaticResource ColorBrushHalfWhite}" />
+                <Setter Property="Foreground" Value="{DynamicResource UltraProBrushText}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource UltraProBrushBorder}" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="Background" Value="{DynamicResource UltraProBrushSurfaceRaised}" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="MaxDropDownHeight" Value="320" />
@@ -366,17 +420,16 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ComboBox">
                             <Grid>
-                                <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="8" BorderThickness="1" BorderBrush="{TemplateBinding Foreground}" />
+                                <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="8" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" />
                                 <ToggleButton Margin="0,0,1.5,0" Foreground="{TemplateBinding Foreground}" IsTabStop="False" SnapsToDevicePixels="False" Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press" />
-                                <ContentPresenter x:Name="PART_Content" Margin="8.5,0,21.5,0" IsHitTestVisible="False" VerticalAlignment="Center"
+                                <ContentPresenter x:Name="PART_Content" Margin="15.5,0,24,0" IsHitTestVisible="False" VerticalAlignment="Center"
                                                   Content="{TemplateBinding SelectionBoxItem}" 
                                                   ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" 
                                                   ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" />
-                                <Popup x:Name="PART_Popup" SnapsToDevicePixels="True" VerticalOffset="-1.5" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" PopupAnimation="Fade">
-                                    <Grid x:Name="PanPopup">
-                                        <Border Background="White" CornerRadius="8" />
-                                        <Border x:Name="dropDownBorder" CornerRadius="8" BorderBrush="{TemplateBinding Foreground}" BorderThickness="1" Width="{TemplateBinding Width}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                            <local:MyScrollViewer x:Name="DropDownScrollViewer" PanningMode="VerticalOnly" SnapsToDevicePixels="False" Style="{StaticResource ScrollViewerFullMargin}" ScrollViewer.CanContentScroll="False" VerticalScrollBarVisibility="Auto">
+                                <Popup x:Name="PART_Popup" SnapsToDevicePixels="True" VerticalOffset="2" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" PopupAnimation="None">
+                                    <Grid x:Name="PanPopup" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                                        <Border x:Name="dropDownBorder" Background="{DynamicResource UltraProBrushPopup}" CornerRadius="8" BorderBrush="{DynamicResource UltraProBrushBorder}" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Padding="8,5">
+                                            <local:MyScrollViewer x:Name="DropDownScrollViewer" PanningMode="VerticalOnly" Style="{StaticResource ScrollViewerFullMargin}" ScrollViewer.CanContentScroll="False" VerticalScrollBarVisibility="Auto">
                                                 <ItemsPresenter x:Name="ItemsPresenter" KeyboardNavigation.DirectionalNavigation="Contained" />
                                             </local:MyScrollViewer>
                                         </Border>
@@ -392,20 +445,28 @@
                     </Setter.Value>
                 </Setter>
                 <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource UltraProBrushAccent}" />
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource UltraProBrushAccent}" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Foreground" Value="{DynamicResource UltraProBrushMuted}" />
+                        <Setter Property="Background" Value="{DynamicResource UltraProBrushSurface}" />
+                    </Trigger>
                     <Trigger Property="IsEditable" Value="True">
                         <Setter Property="IsTabStop" Value="False"/>
-                        <Setter Property="ItemTemplate" Value="{StaticResource ComboBoxItemTemplateWithDelete}"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ComboBox">
                                     <Grid>
-                                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="8" BorderThickness="1" BorderBrush="{TemplateBinding Foreground}" />
+                                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="8" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" />
                                         <ToggleButton Margin="0,0,1.5,0" Foreground="{TemplateBinding Foreground}" IsTabStop="False" SnapsToDevicePixels="False" Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press" />
-                                        <local:MyTextBox x:Name="PART_EditableTextBox" BorderThickness="0" Margin="1.5,0,21.5,0" Padding="0" Background="{x:Null}" />
-                                        <Popup x:Name="PART_Popup" SnapsToDevicePixels="True" VerticalOffset="-1.5" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" PopupAnimation="Fade">
-                                            <Grid x:Name="PanPopup">
-                                                <Border Background="White" CornerRadius="8" />
-                                                <Border x:Name="dropDownBorder" SnapsToDevicePixels="False" CornerRadius="8" BorderBrush="{TemplateBinding Foreground}" BorderThickness="1" Width="{TemplateBinding Width}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                        <local:MyTextBox x:Name="PART_EditableTextBox" BorderThickness="0" Margin="11,0,24,0" Padding="0" Background="{x:Null}" />
+                                        <Popup x:Name="PART_Popup" SnapsToDevicePixels="True" VerticalOffset="2" AllowsTransparency="True" IsOpen="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Placement="Bottom" PopupAnimation="None">
+                                            <Grid x:Name="PanPopup" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                                                <Border x:Name="dropDownBorder" Background="{DynamicResource UltraProBrushPopup}" CornerRadius="8" BorderBrush="{DynamicResource UltraProBrushBorder}" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Padding="8,5">
                                                     <local:MyScrollViewer x:Name="DropDownScrollViewer" Style="{StaticResource ScrollViewerFullMargin}" ScrollViewer.CanContentScroll="False" VerticalScrollBarVisibility="Auto">
                                                         <ItemsPresenter x:Name="ItemsPresenter" KeyboardNavigation.DirectionalNavigation="Contained" />
                                                     </local:MyScrollViewer>
@@ -424,11 +485,19 @@
                     </Trigger>
                 </Style.Triggers>
             </Style>
+                        <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource UltraProComboBoxStyle}" />
+            <Style TargetType="{x:Type local:MyComboBox}" BasedOn="{StaticResource UltraProComboBoxStyle}">
+                <Style.Triggers>
+                    <Trigger Property="IsEditable" Value="True">
+                        <Setter Property="ItemTemplate" Value="{StaticResource ComboBoxItemTemplateWithDelete}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
             <Style TargetType="ToggleButton">
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ToggleButton">
-                            <Border Background="{StaticResource ColorBrushSemiTransparent}">
+                            <Border Background="{DynamicResource ColorBrushSemiTransparent}">
                                 <Path x:Name="path" Width="15" RenderTransformOrigin="0.3,0.5" HorizontalAlignment="Right" Data="M1,1L4.5,4.5L8,1" StrokeThickness="1.5" Stroke="{TemplateBinding Foreground}" VerticalAlignment="Center">
                                     <Path.RenderTransform>
                                         <RotateTransform />
@@ -468,34 +537,90 @@
             <Style TargetType="ComboBoxItem" x:Key="MyComboBoxItem">
                 <Setter Property="OverridesDefaultStyle" Value="True" />
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                <Setter Property="Background" Value="{StaticResource ColorBrushTransparent}" />
+                <Setter Property="Foreground" Value="{DynamicResource UltraProBrushText}" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="8,6" />
+                <Setter Property="MinHeight" Value="30" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ComboBoxItem">
-                            <Border x:Name="ItemBorder" Padding="6,4" SnapsToDevicePixels="True" Background="{TemplateBinding Background}">
-                                <ContentPresenter />
+                            <Border x:Name="ItemBorder" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True" Background="{TemplateBinding Background}" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource UltraProBrushAccentSoft}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource UltraProBrushAccentSoft}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource UltraProBrushAccent}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource UltraProBrushMuted}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
             </Style>
-            <Style TargetType="ComboBoxItem">
-                <Setter Property="OverridesDefaultStyle" Value="True" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ComboBoxItem">
-                            <Border x:Name="ItemBorder" SnapsToDevicePixels="True" Background="{TemplateBinding Background}">
-                                <ContentPresenter />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource MyComboBoxItem}" />
 
-            <!-- ContextMenu -->
+            <!-- Context menus retain native MenuItem navigation, check and submenu behavior. -->
+            <Style x:Key="UltraProContextMenuItemStyle" TargetType="MenuItem">
+                <Setter Property="Foreground" Value="{DynamicResource UltraProBrushText}"/>
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}"/>
+                <Setter Property="FontSize" Value="13"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Padding" Value="8,6"/>
+                <Setter Property="MinHeight" Value="{DynamicResource UltraProMenuItemHeight}"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Grid>
+                                <Border x:Name="MenuItemChrome" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions>
+                                        <ContentPresenter x:Name="IconHost" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="CheckMark" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Foreground="{TemplateBinding Foreground}" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <ContentPresenter.Resources><Style TargetType="TextBlock" BasedOn="{StaticResource BasedOnTextBlock}"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextTrimming" Value="None"/><Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"/><Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=MenuItem}}"/><Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType=MenuItem}}"/><Setter Property="FontWeight" Value="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=MenuItem}}"/></Style></ContentPresenter.Resources>
+                                        </ContentPresenter>
+                                        <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource UltraProBrushMuted}" FontSize="11.5" Margin="14,0,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SubmenuArrow" Grid.Column="3" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{TemplateBinding Foreground}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                    </Grid>
+                                </Border>
+                                <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" Placement="Right" HorizontalOffset="-2" VerticalOffset="-4" PopupAnimation="None">
+                                    <Grid Margin="4" MinWidth="180" MaxWidth="420" KeyboardNavigation.DirectionalNavigation="Cycle" Grid.IsSharedSizeScope="True">
+                                        <local:MyDropShadow ShadowRadius="4" Color="{DynamicResource UltraProShadowColor}" Opacity="{DynamicResource UltraProPopupShadowOpacity}" CornerRadius="12" Margin="-2,-1,-2,-3" IsHitTestVisible="False"/>
+                                        <Border Background="{DynamicResource UltraProBrushPopup}" BorderBrush="{DynamicResource UltraProBrushBorder}" BorderThickness="1" CornerRadius="12" Padding="6">
+                                            <ScrollViewer Style="{StaticResource ScrollViewerNoMargin}" CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="480"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                                        </Border>
+                                    </Grid>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="HasItems" Value="True"><Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/><Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/></Trigger>
+                                <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuItemChrome" Property="Background" Value="{DynamicResource UltraProBrushAccentSoft}"/></Trigger>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="MenuItemChrome" Property="BorderBrush" Value="{DynamicResource UltraProBrushAccent}"/></Trigger>
+                                <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource UltraProBrushMuted}"/><Setter TargetName="MenuItemChrome" Property="Background" Value="Transparent"/><Setter TargetName="MenuItemChrome" Property="BorderBrush" Value="Transparent"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style TargetType="ContextMenu">
+                <Style.Resources>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource UltraProContextMenuItemStyle}"/>
+                    <Style TargetType="Separator"><Setter Property="Margin" Value="8,5"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Background="{DynamicResource UltraProBrushBorder}"/></ControlTemplate></Setter.Value></Setter></Style>
+                </Style.Resources>
+                <Setter Property="Foreground" Value="{DynamicResource UltraProBrushText}"/>
+                <Setter Property="Background" Value="{DynamicResource UltraProBrushPopup}"/>
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}"/>
                 <Setter Property="SnapsToDevicePixels" Value="True"/>
+                <Setter Property="UseLayoutRounding" Value="True"/>
                 <Setter Property="OverridesDefaultStyle" Value="True"/>
                 <Setter Property="Grid.IsSharedSizeScope" Value="True"/>
                 <Setter Property="Focusable" Value="False"/>
@@ -503,11 +628,41 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ContextMenu">
-                            <Border BorderBrush="{DynamicResource ColorBrush1}" BorderThickness="1" CornerRadius="8" Background="White" Margin="0,0,4,4" SnapsToDevicePixels="True">
-                                <Border.Effect>
-                                    <DropShadowEffect Opacity="0.4" BlurRadius="4" ShadowDepth="2" />
-                                </Border.Effect>
-                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" Margin="0.5"/>
+                            <Grid Margin="4" MinWidth="180" MaxWidth="420">
+                                <local:MyDropShadow ShadowRadius="4" Color="{DynamicResource UltraProShadowColor}" Opacity="{DynamicResource UltraProPopupShadowOpacity}" CornerRadius="12" Margin="-2,-1,-2,-3" IsHitTestVisible="False"/>
+                                <Border BorderBrush="{DynamicResource UltraProBrushBorder}" BorderThickness="1" CornerRadius="12" Background="{TemplateBinding Background}" SnapsToDevicePixels="True" Padding="6">
+                                    <ScrollViewer Style="{StaticResource ScrollViewerNoMargin}" CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="480"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                                </Border>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ToolTip">
+                <Setter Property="Foreground" Value="{DynamicResource UltraProBrushText}"/>
+                <Setter Property="Background" Value="{DynamicResource UltraProBrushPopup}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource UltraProBrushBorder}"/>
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="MaxWidth" Value="360"/>
+                <Setter Property="UseLayoutRounding" Value="True"/>
+                <Setter Property="SnapsToDevicePixels" Value="True"/>
+                <Setter Property="Padding" Value="10,7"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToolTip">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter ContentSource="Content" RecognizesAccessKey="False">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource BasedOnTextBlock}">
+                                            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                            <Setter Property="FontFamily" Value="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                            <Setter Property="FontSize" Value="{Binding FontSize, RelativeSource={RelativeSource AncestorType=ToolTip}}"/>
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="TextTrimming" Value="None"/>
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>
@@ -516,10 +671,14 @@
             <!-- MenuItem -->
             <Style TargetType="local:MyMenuItem">
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+                <Setter Property="FontFamily" Value="{DynamicResource UltraBodyFont}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="MinHeight" Value="{DynamicResource UltraProMenuItemHeight}" />
+                <Setter Property="Padding" Value="8,6" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="MenuItem">
-                            <Border Name="PanBack" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" SnapsToDevicePixels="True" Height="26">
+                            <Border Name="PanBack" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" SnapsToDevicePixels="True" MinHeight="{TemplateBinding MinHeight}" CornerRadius="7">
                                 <Grid SnapsToDevicePixels="False" UseLayoutRounding="False">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="Icon"/>
@@ -528,7 +687,7 @@
                                     <ColumnDefinition Width="13"/>  -->
                                     </Grid.ColumnDefinitions>
                                     <Path Name="Icon" VerticalAlignment="Center" Stretch="Uniform" Margin="8,0" Fill="{TemplateBinding Foreground}" Height="12" Width="15" />
-                                    <TextBlock Name="HeaderHost" Grid.Column="1" Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" Margin="0,0,40,0" VerticalAlignment="Center" Height="16" />
+                                    <TextBlock Name="HeaderHost" Grid.Column="1" Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}" Margin="0,0,24,0" VerticalAlignment="Center" MinHeight="16" TextWrapping="Wrap" TextTrimming="None" />
                                     <!--  <TextBlock x:Name="InputGestureText" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="5,2,0,2" DockPanel.Dock="Right" /> -->
                                 </Grid>
                             </Border>

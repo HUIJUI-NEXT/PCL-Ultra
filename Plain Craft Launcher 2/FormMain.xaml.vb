@@ -1,4 +1,4 @@
-Imports System.ComponentModel
+﻿Imports System.ComponentModel
 Imports System.Windows.Interop
 
 Public Class FormMain
@@ -275,6 +275,279 @@ Public Class FormMain
 
     '窗口加载
     Private IsWindowLoadFinished As Boolean = False
+    Private ProHomeLeft As MyPageLeft
+    Private ProAccountPreviousFocus As IInputElement
+    Private ProRailEnabled As Boolean = True
+    Private ReadOnly ProStatusTimer As New System.Windows.Threading.DispatcherTimer With {.Interval = TimeSpan.FromSeconds(1.2)}
+    Private ProNavigationGeneration As Integer
+
+    Private Sub ProRailSelected(sender As Object, Index As Integer) Handles ProNavigationRail.ItemSelected
+        If Index = 5 Then
+            PageChange(PageType.Ultra)
+            FrmUltra?.ShowWorkbench()
+        Else
+            TitleDock_ItemSelected(sender, Index)
+        End If
+    End Sub
+
+    Private Sub ProRailCommand(sender As Object, e As UltraProCommandEventArgs) Handles ProNavigationRail.CommandRequested
+        If e.CommandId = "commands" Then OpenProCommands() Else ProCommandInvoked(sender, e)
+    End Sub
+
+    Private Sub RefreshProRuntimeStatus(sender As Object, e As EventArgs)
+        If Not IsVisible OrElse WindowState = WindowState.Minimized Then Return
+        Try
+            Dim Tasks = LoaderTaskbar.ToList().Concat(UltraProTaskHistory.SnapshotFailures()).Distinct().Where(Function(Item) Item.Show).ToList()
+            ProNavigationRail.SetActivity(Tasks.Where(Function(Item) Item.State = LoadState.Loading OrElse Item.State = LoadState.Waiting).Count(), Tasks.Where(Function(Item) Item.State = LoadState.Failed).Count())
+            Dim Buttons = DockButtons()
+            For Index = 0 To Buttons.Length - 1
+                ProNavigationRail.SetItemVisible(Index, Buttons(Index).Visibility = Visibility.Visible)
+            Next
+        Catch ex As Exception
+            Logger.Trace("Pro 工作区状态暂不可用：" & ex.GetType().Name)
+        End Try
+    End Sub
+
+    Private Sub ProRuntimeLifetime(sender As Object, e As EventArgs) Handles Me.Loaded, Me.Activated, Me.Deactivated, Me.StateChanged
+        If Not IsLoaded OrElse Not IsVisible OrElse WindowState = WindowState.Minimized Then
+            ProStatusTimer.Stop()
+        Else
+            ProStatusTimer.Interval = TimeSpan.FromSeconds(If(IsActive, 1.2, 3.0))
+            ProStatusTimer.Start()
+        End If
+    End Sub
+
+    Private Sub RefreshProAccountIdentity()
+        If ProAccountAvatar Is Nothing Then Return
+        Try
+            ProAccountAvatar.RefreshCurrent()
+            Dim Identity = UltraProAvatarStore.GetCurrentIdentity()
+            ProAccountName.Text = If(Identity Is Nothing, "选择你的游戏角色", Identity.DisplayName)
+            BtnProCustomizeAvatar.IsEnabled = Identity IsNot Nothing
+        Catch ex As Exception
+            Logger.Trace("账号头像显示回退：" & ex.GetType().Name)
+            BtnProCustomizeAvatar.IsEnabled = False
+        End Try
+    End Sub
+
+    Private Sub ProAvatarChanged(sender As Object, e As UltraProAvatarChangedEventArgs)
+        If Dispatcher.CheckAccess() Then RefreshProAccountIdentity() Else Dispatcher.BeginInvoke(New Action(AddressOf RefreshProAccountIdentity))
+    End Sub
+
+    Private Sub ProLoginStateChanged(Loader As LoaderBase, NewState As LoadState, OldState As LoadState)
+        If PanProAccount IsNot Nothing AndAlso PanProAccount.Visibility = Visibility.Visible Then RefreshProAccountIdentity()
+    End Sub
+
+    Private Sub ProCustomizeAvatar_Click(sender As Object, e As RoutedEventArgs) Handles BtnProCustomizeAvatar.Click
+        UltraProAvatarEditor.ShowForCurrentAccount(Me)
+        RefreshProAccountIdentity()
+    End Sub
+
+    Private Sub ProVisibilityLifetime(sender As Object, e As DependencyPropertyChangedEventArgs) Handles Me.IsVisibleChanged
+        ProRuntimeLifetime(Me, EventArgs.Empty)
+    End Sub
+
+    Public Sub OpenProCommands()
+        If PanMsg.Children.Any() Then Return
+        If ProCommandPalette.IsOpen Then
+            ProCommandPalette.HidePalette()
+        Else
+            HideProAccountPanel()
+            ProCommandPalette.ShowPalette()
+        End If
+    End Sub
+
+    Private Sub ProCommandsButton_Click(sender As Object, e As RoutedEventArgs) Handles BtnTitleSearch.Click
+        OpenProCommands()
+    End Sub
+
+    Private Sub ProCommandInvoked(sender As Object, e As UltraProCommandEventArgs) Handles ProCommandPalette.CommandInvoked
+        Try
+            Select Case e.CommandId
+                Case "home" : PageChange(PageType.Launch)
+                Case "library" : PageChange(PageType.InstanceSelect)
+                Case "discover" : PageChange(PageType.Download)
+                Case "tasks" : PageChange(PageType.TaskManager)
+                Case "servers" : PageChange(PageType.Link)
+                Case "tools"
+                    PageChange(PageType.Ultra)
+                    FrmUltra?.ShowWorkbench()
+                Case "appearance"
+                    PageChange(PageType.Ultra)
+                    FrmUltra?.SelectProSection(0)
+                Case "settings" : PageChange(PageType.Setup, PageSubType.SetupUI)
+                Case "mods" : PageChange(PageType.Download, PageSubType.DownloadMod)
+                Case "packs" : PageChange(PageType.Download, PageSubType.DownloadPack)
+                Case "resources" : PageChange(PageType.Download, PageSubType.DownloadResourcePack)
+                Case "shaders" : PageChange(PageType.Download, PageSubType.DownloadShader)
+                Case "batchmods", "network", "diagnostics", "advanced"
+                    PageChange(PageType.Ultra)
+                    Dim Sections As New Dictionary(Of String, Integer) From {{"batchmods", 1}, {"network", 2}, {"diagnostics", 4}, {"advanced", 5}}
+                    FrmUltra?.SelectProSection(Sections(e.CommandId))
+                Case "compact", "comfortable", "spacious"
+                    Dim Options = UltraAppearance.Current
+                    Options.Density = e.CommandId
+                    UltraAppearance.Save(Options)
+                    Hint("布局密度已保存。", HintType.Green)
+                Case "contrast"
+                    Dim Options = UltraAppearance.Current
+                    Options.HighContrast = Not Options.HighContrast
+                    UltraAppearance.Save(Options)
+                    Hint(If(Options.HighContrast, "已增强 Pro 区域对比度", "已恢复标准对比度"), HintType.Green)
+                Case "multiplayer"
+                    UltraProMultiplayerWindow.ShowFor(Me)
+                Case "wallpaper"
+                    UltraWallpaperStatus.ManuallyPaused = Not UltraWallpaperStatus.ManuallyPaused
+                    Hint(If(UltraWallpaperStatus.ManuallyPaused, "动态壁纸已暂停", "动态壁纸已恢复"))
+                Case "copydiagnostics"
+                    Clipboard.SetText(UltraDiagnostics.CreateReport())
+                    Hint("环境摘要已复制，不包含账号令牌或原始日志。", HintType.Green)
+                Case "help" : PageChange(PageType.Other, PageSubType.OtherHelp)
+                Case "launcherfolder" : OpenExplorer(Paths.Base)
+                Case "releases" : OpenWebsite(UltraVersion.ReleasesUrl)
+                Case "account" : ShowProAccountPanel()
+                Case "folder"
+                    If Not String.IsNullOrWhiteSpace(McFolderSelected) AndAlso IO.Directory.Exists(McFolderSelected) Then
+                        OpenExplorer(McFolderSelected)
+                    Else
+                        Hint("还没有可打开的游戏目录，请先在游戏库中选择目录。")
+                    End If
+                Case "refresh"
+                    If TypeOf PageLeft Is IRefreshable Then CType(PageLeft, IRefreshable).Refresh()
+                    If TypeOf PageRight Is IRefreshable Then CType(PageRight, IRefreshable).Refresh()
+                Case "motion"
+                    Dim Reduced = Not UltraMotion.ReducedMotion
+                    Settings.Set("UltraReducedMotion", Reduced)
+                    UltraMotion.ReducedMotion = Reduced
+                    Hint(If(Reduced, "已开启减少动画", "已恢复界面动画"), HintType.Green)
+                Case "autotheme"
+                    Dim AutoTheme = UltraSystemTheme.Toggle()
+                    Hint(If(AutoTheme, "已跟随系统深浅色：浅色冰川 / 深色石墨（自定义与暖瓷保持手动）", "已停止跟随系统深浅色"), HintType.Green)
+                Case "resetwindow"
+                    ResetWindowGeometry()
+                Case "frost", "porcelain", "graphite"
+                    UltraAppearance.Save(UltraProDesign.WithPreset(UltraAppearance.Current, e.CommandId))
+                    Hint("材质已切换并保存。", HintType.Green)
+            End Select
+        Catch ex As Exception
+            Logger.Warn(ex, "执行 Pro 快捷命令失败")
+            Hint("操作未完成，请查看日志或使用页面中的对应入口。", HintType.Red)
+        End Try
+    End Sub
+
+    Private Sub ProMaterialButton_Click(sender As Object, e As RoutedEventArgs) Handles BtnTitleMaterial.Click
+        Dim Keys = {"frost", "porcelain", "graphite"}
+        Dim Index = Array.IndexOf(Keys, UltraAppearance.Current.MaterialPreset)
+        ProCommandInvoked(Me, New UltraProCommandEventArgs(Keys((Index + 1) Mod Keys.Length)))
+    End Sub
+
+    Private Sub ProAppearanceChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() ProAppearanceChanged(sender, e)))
+            Return
+        End If
+        Dim Key = UltraAppearance.Current.MaterialPreset
+        BtnTitleMaterial.ToolTip = "当前材质：" & If(Key = "porcelain", "暖瓷", If(Key = "graphite", "石墨", If(Key = "custom", "自定义", "冰川玻璃"))) & "；点击切换，完整配置见外观工作室。"
+        ApplyProWindowMaterial()
+        ShapeTitleLogo.Visibility = Visibility.Collapsed
+        LabTitleLogo.Visibility = Visibility.Collapsed
+        ApplyProPageCanvas()
+    End Sub
+
+    ''' <summary>旧窗口透明度设置映射到材质表面；顶层 HWND 与正文始终不透明。</summary>
+    Public Sub ApplyProWindowMaterial(Optional Value As Integer = -1)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() ApplyProWindowMaterial(Value)))
+            Return
+        End If
+        If Value < 0 Then Value = Settings.Get(Of Integer)("UiLauncherTransparent")
+        Dim Strength = Math.Max(0, Math.Min(600, Value)) / 1000.0 + 0.4
+        Dim Appearance = UltraAppearance.Current
+        Dim StrongContrast = Appearance.HighContrast OrElse SystemParameters.HighContrast
+        Opacity = 1
+        If ProChrome IsNot Nothing Then ProChrome.Opacity = If(StrongContrast, 1, Strength)
+        If ProCanvasSurface IsNot Nothing Then
+            Dim HasWallpaper = Appearance.WallpaperPath <> "" OrElse (ImgBack IsNot Nothing AndAlso ImgBack.Children.Count > 0)
+            '画布薄雾跟随顶栏透明度：作者把顶栏拉到 0% 时页面就该像玻璃一样通透，而不是白茫茫一层。
+            Dim CanvasFog = Math.Min(0.42, 0.7 * Strength)
+            ProCanvasSurface.Opacity = If(StrongContrast, 1, If(HasWallpaper, Appearance.TitleOpacity * CanvasFog, 1))
+        End If
+        ApplyProPageCanvas()
+    End Sub
+
+    ''' <summary>新工作区透明承接主画布，旧业务页面接入统一的语义画布。</summary>
+    Public Sub ApplyProPageCanvas()
+        If PanMainRight Is Nothing OrElse PanMainRight.Child Is Nothing Then Return
+        Dim Page = PanMainRight.Child
+        If TypeOf Page Is PageLaunchRight OrElse TypeOf Page Is PageSelectRight OrElse
+            TypeOf Page Is PageSpeedRight OrElse TypeOf Page Is PageUltra OrElse TypeOf Page Is PageDownloadInstall Then
+            PanMainRight.Background = Nothing
+        Else
+            '旧页面不再铺死灰色：有壁纸时和卡片一样透，顶栏多透它就多透。
+            Dim Appearance = UltraAppearance.Current
+            Dim HasWallpaper = Appearance.WallpaperPath <> ""
+            Dim Surface = TryCast(Application.Current.TryFindResource("UltraProBrushSurface"), SolidColorBrush)
+            If Surface Is Nothing Then
+                PanMainRight.SetResourceReference(Border.BackgroundProperty, "ColorBrushGray8")
+            Else
+                PanMainRight.Background = New SolidColorBrush(Surface.Color) With {
+                    .Opacity = If(HasWallpaper, UltraProDesign.CardGlassOpacity(Appearance), 1)
+                }
+            End If
+        End If
+    End Sub
+
+    Private Sub ProPreviewKeyDown(sender As Object, e As KeyEventArgs) Handles Me.PreviewKeyDown
+        If e.IsRepeat OrElse PanMsg Is Nothing OrElse PanMsg.Children.Any() Then Return
+        Dim Control = (Keyboard.Modifiers And ModifierKeys.Control) = ModifierKeys.Control
+        If Control AndAlso e.Key = Key.K Then
+            OpenProCommands() : e.Handled = True : Return
+        End If
+        If ProCommandPalette IsNot Nothing AndAlso ProCommandPalette.IsOpen Then Return
+        If Control AndAlso e.Key >= Key.D1 AndAlso e.Key <= Key.D7 Then
+            Dim Index = CInt(e.Key) - CInt(Key.D1)
+            Dim Button = DockButtons()(Index)
+            If Button.Visibility = Visibility.Visible Then Button.Checked = True
+            e.Handled = True
+        ElseIf Control AndAlso e.Key = Key.OemComma Then
+            PageChange(PageType.Setup, PageSubType.SetupUI) : e.Handled = True
+        End If
+    End Sub
+
+    Private Sub HideProAccountPanel()
+        If PanProAccount Is Nothing OrElse PanProAccount.Visibility <> Visibility.Visible Then Return
+        PanProAccount.Visibility = Visibility.Hidden
+        If ProAccountPreviousFocus IsNot Nothing Then Keyboard.Focus(ProAccountPreviousFocus)
+        ProAccountPreviousFocus = Nothing
+    End Sub
+
+    Public Sub ShowProAccountPanel(Optional RefreshLogin As Boolean = True)
+        ProCommandPalette?.HidePalette()
+        If PanProAccount.Visibility <> Visibility.Visible Then ProAccountPreviousFocus = Keyboard.FocusedElement
+        PanProAccount.Visibility = Visibility.Visible
+        PanProAccount.Opacity = 0
+        UltraMotion.ApplyOpacity(PanProAccount, 1, 140)
+        Dispatcher.BeginInvoke(New Action(Sub() BtnProAccountClose.Focus()))
+        If RefreshLogin Then FrmLaunchLeft.RefreshPage(True, False)
+        RefreshProAccountIdentity()
+    End Sub
+
+    Private Sub ProAccountBackdrop_Click(sender As Object, e As MouseButtonEventArgs)
+        HideProAccountPanel()
+        e.Handled = True
+    End Sub
+
+    Private Sub ProAccountButton_Click(sender As Object, e As RoutedEventArgs) Handles BtnTitleAccount.Click
+        If PanProAccount.Visibility = Visibility.Visible Then
+            HideProAccountPanel()
+        Else
+            ShowProAccountPanel()
+        End If
+    End Sub
+
+    Private Sub ProAccountClose_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnProAccountClose.Click
+        HideProAccountPanel()
+    End Sub
     Public Sub New()
         ApplicationStartTick = GetTimeMs()
         '窗体参数初始化
@@ -311,7 +584,21 @@ Public Class FormMain
         [AddHandler](DragDrop.DragOverEvent, New DragEventHandler(AddressOf HandleDrag), handledEventsToo:=True)
         '加载 UI
         InitializeComponent()
-        Opacity = 0
+        UltraProWindowChrome.Configure(Me)
+        Title = UltraVersion.WindowTitle
+        AddHandler UltraAppearance.Changed, AddressOf ProAppearanceChanged
+        AddHandler ProStatusTimer.Tick, AddressOf RefreshProRuntimeStatus
+        AddHandler UltraProAvatarStore.Changed, AddressOf ProAvatarChanged
+        AddHandler McLoginLoader.OnStateChangedUi, AddressOf ProLoginStateChanged
+        AddHandler Closed, Sub()
+                               RemoveHandler UltraAppearance.Changed, AddressOf ProAppearanceChanged
+                               ProStatusTimer.Stop()
+                               RemoveHandler ProStatusTimer.Tick, AddressOf RefreshProRuntimeStatus
+                               RemoveHandler UltraProAvatarStore.Changed, AddressOf ProAvatarChanged
+                               RemoveHandler McLoginLoader.OnStateChangedUi, AddressOf ProLoginStateChanged
+                           End Sub
+        ProAppearanceChanged(Me, EventArgs.Empty)
+        Opacity = 1
         '开启管理员权限下的文件拖拽
         If WindowsUtils.HasAdminRole() Then
             Static Helper As New DragHelper
@@ -327,8 +614,10 @@ Public Class FormMain
         '切换到首页
         If Not IsNothing(FrmLaunchLeft.Parent) Then FrmLaunchLeft.SetValue(ContentPresenter.ContentProperty, Nothing)
         If Not IsNothing(FrmLaunchRight.Parent) Then FrmLaunchRight.SetValue(ContentPresenter.ContentProperty, Nothing)
-        PanMainLeft.Child = FrmLaunchLeft
-        PageLeft = FrmLaunchLeft
+        ProAccountHost.Child = FrmLaunchLeft
+        ProHomeLeft = New MyPageLeft With {.Width = 0, .MinWidth = 0}
+        PanMainLeft.Child = ProHomeLeft
+        PageLeft = ProHomeLeft
         PanMainRight.Child = FrmLaunchRight
         PageRight = FrmLaunchRight
         FrmLaunchRight.PageState = MyPageRight.PageStates.ContentStay
@@ -371,8 +660,8 @@ Public Class FormMain
         '加载窗口
         ThemeRefreshMain()
         Try
-            Height = Settings.Get(Of Integer)("WindowHeight")
-            Width = Settings.Get(Of Integer)("WindowWidth")
+            Height = Math.Min(Math.Max(MinHeight, Settings.Get(Of Integer)("WindowHeight")), Math.Max(MinHeight, SystemParameters.WorkArea.Height - 24))
+            Width = Math.Min(Math.Max(MinWidth, Settings.Get(Of Integer)("WindowWidth")), Math.Max(MinWidth, SystemParameters.WorkArea.Width - 24))
         Catch ex As Exception '修复 #2019
             Logger.Error(ex, "读取窗口默认大小失败", LogBehavior.Toast)
             Height = MinHeight + 100
@@ -382,24 +671,33 @@ Public Class FormMain
         'MinWidth = 50
         Topmost = False
         If FrmStart IsNot Nothing Then FrmStart.Close(New TimeSpan(0, 0, 0, 0, 400 / AniSpeed))
-        '更改窗口
-        Top = (GetWPFSize(My.Computer.Screen.WorkingArea.Height) - Height) / 2
-        Left = (GetWPFSize(My.Computer.Screen.WorkingArea.Width) - Width) / 2
+        '更改窗口：优先回到上次位置，显示器变化或位置失效时回退到主屏居中
+        Try
+            Dim Restored = UltraProWindowGeometry.Resolve(
+                Settings.Get(Of Integer)("WindowLeft"), Settings.Get(Of Integer)("WindowTop"), Width, Height,
+                SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight,
+                SystemParameters.WorkArea.Left, SystemParameters.WorkArea.Top,
+                SystemParameters.WorkArea.Width, SystemParameters.WorkArea.Height)
+            Left = Restored.X
+            Top = Restored.Y
+        Catch ex As Exception
+            Logger.Warn(ex, "恢复窗口位置失败，改用主屏居中")
+            Top = (GetWPFSize(My.Computer.Screen.WorkingArea.Height) - Height) / 2
+            Left = (GetWPFSize(My.Computer.Screen.WorkingArea.Width) - Width) / 2
+        End Try
         IsSizeSaveable = True
         ShowWindowToTop()
         Dim HwndSource As Interop.HwndSource = PresentationSource.FromVisual(Me)
         HwndSource.AddHook(New Interop.HwndSourceHook(AddressOf WndProc))
         AniStart({
             AaCode(Sub() AniControlEnabled -= 1, 50),
-            AaOpacity(Me, Settings.Get(Of Integer)("UiLauncherTransparent") / 1000 + 0.4, 250, 100),
-            AaDouble(Sub(i) TransformPos.Y += i, -TransformPos.Y, 600, 100, New AniEaseOutBack(AniEasePower.Weak)),
-            AaDouble(Sub(i) TransformRotate.Angle += i, -TransformRotate.Angle, 500, 100, New AniEaseOutBack(AniEasePower.Weak)),
             AaCode(
             Sub()
                 PanBack.RenderTransform = Nothing
                 IsWindowLoadFinished = True
                 Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
-            End Sub, , True)
+            End Sub, 80)
         }, "Form Show")
         'Timer 启动
         AniStart()
@@ -578,31 +876,18 @@ Public Class FormMain
         RunInUiWait(
         Sub()
             IsHitTestVisible = False
-            If PanBack.RenderTransform Is Nothing Then
-                Dim TransformPos As New TranslateTransform(0, 0)
-                Dim TransformRotate As New RotateTransform(0)
-                Dim TransformScale As New ScaleTransform(1, 1)
-                PanBack.RenderTransform = New TransformGroup() With {.Children = New TransformCollection({TransformRotate, TransformPos, TransformScale})}
-                AniStart({
-                    AaOpacity(Me, -Opacity, 140, 40, New AniEaseOutFluent(AniEasePower.Weak)),
-                    AaDouble(
-                    Sub(i)
-                        TransformScale.ScaleX += i
-                        TransformScale.ScaleY += i
-                    End Sub, 0.88 - TransformScale.ScaleX, 180),
-                    AaDouble(Sub(i) TransformPos.Y += i, 20 - TransformPos.Y, 180, 0, New AniEaseOutFluent(AniEasePower.Weak)),
-                    AaDouble(Sub(i) TransformRotate.Angle += i, 0.6 - TransformRotate.Angle, 180, 0, New AniEaseInoutFluent(AniEasePower.Weak)),
-                    AaCode(
-                    Sub()
-                        IsHitTestVisible = False
-                        Top = -10000
-                        ShowInTaskbar = False
-                    End Sub, 210),
-                    AaCode(AddressOf EndProgramForce, 230)
-                }, "Form Close")
-            Else
+            If Not IsWindowLoadFinished OrElse Not AniRunning OrElse Not UltraMotion.Enabled Then
                 EndProgramForce()
+                Return
             End If
+            AniStart({
+                AaOpacity(PanMain, -PanMain.Opacity, 90),
+                AaCode(Sub()
+                           Top = -10000
+                           ShowInTaskbar = False
+                       End Sub, 100),
+                AaCode(AddressOf EndProgramForce, 110)
+            }, "Form Close")
             Logger.Info("收到关闭指令")
         End Sub)
     End Sub
@@ -648,11 +933,50 @@ Public Class FormMain
             Settings.Set("WindowWidth", Width)
         End If
         RectForm.Rect = New Rect(0, 0, BorderForm.ActualWidth, BorderForm.ActualHeight)
-        PanForm.Width = BorderForm.ActualWidth + 0.001
-        PanForm.Height = BorderForm.ActualHeight + 0.001
-        PanMain.Width = PanForm.Width
-        PanMain.Height = Math.Max(0, PanForm.Height - PanTitle.ActualHeight)
+        PanForm.Width = BorderForm.ActualWidth
+        PanForm.Height = BorderForm.ActualHeight
+        UpdateProWorkspaceLayout(If(ActualWidth > 0, ActualWidth, Width))
         If WindowState = WindowState.Maximized Then WindowState = WindowState.Normal '修复 #1938
+    End Sub
+
+    ''' <summary>记住窗口左上角；最大化和初始化阶段不写入，避免存下 -8 之类的边框坐标。</summary>
+    Private Sub FormMain_LocationChanged() Handles Me.LocationChanged
+        If Not IsSizeSaveable OrElse WindowState <> WindowState.Normal Then Return
+        Settings.Set("WindowLeft", CInt(Math.Round(Left)))
+        Settings.Set("WindowTop", CInt(Math.Round(Top)))
+    End Sub
+
+    ''' <summary>把窗口移回主屏工作区中央并立即保存位置。</summary>
+    Public Sub ResetWindowGeometry()
+        WindowState = WindowState.Normal
+        Dim Work = SystemParameters.WorkArea
+        Left = Math.Round(Work.Left + Math.Max(0, (Work.Width - Width) / 2))
+        Top = Math.Round(Work.Top + Math.Max(0, (Work.Height - Height) / 2))
+        Settings.Set("WindowLeft", CInt(Left))
+        Settings.Set("WindowTop", CInt(Top))
+        Hint("窗口位置已重置到主屏中央。", HintType.Green)
+    End Sub
+
+    ''' <summary>壳层的单一响应式布局入口；离屏测试与实际窗口使用相同断点。</summary>
+    Public Sub UpdateProWorkspaceLayout(ViewportWidth As Double)
+        If Double.IsNaN(ViewportWidth) OrElse Double.IsInfinity(ViewportWidth) Then ViewportWidth = 1180
+        Dim RailWidth = If(ProRailEnabled, If(ViewportWidth >= 1160, 174.0, 82.0), 0.0)
+        If ProNavigationRail IsNot Nothing Then
+            ProNavigationRail.Width = RailWidth
+            ProNavigationRail.Expanded = RailWidth > 100
+        End If
+        PanMain.Margin = New Thickness(RailWidth, 0, 0, 0)
+        PanLeft.Margin = PanMain.Margin
+        '为 13px 角部缩放手柄保留操作带，避免它覆盖滚动条底部。
+        PanMain.Width = Math.Max(0, PanForm.Width - RailWidth - 13)
+        PanMain.Height = Math.Max(0, PanForm.Height - PanTitle.ActualHeight - 13)
+        If TitleDock IsNot Nothing Then TitleDock.Compact = ViewportWidth < 1000
+        If LabProContext IsNot Nothing Then LabProContext.Visibility = Visibility.Collapsed
+        If BtnTitleSearch IsNot Nothing Then
+            BtnTitleSearch.Width = If(ViewportWidth < 1000, 190, 226)
+            BtnTitleSearch.Text = If(ViewportWidth < 1000, "快捷命令    Ctrl K", "搜索页面与操作    Ctrl K")
+        End If
+        If PanTitleInner IsNot Nothing Then PanTitleInner.Width = If(ViewportWidth < 1000, 78, 190)
     End Sub
 
     '最小化
@@ -745,8 +1069,8 @@ Public Class FormMain
                     FrmSetupUI.PanLogoChange.Visibility = Visibility.Collapsed
                 End If
             Case 1 '默认
-                ShapeTitleLogo.Visibility = Visibility.Visible
-                LabTitleLogo.Visibility = Visibility.Collapsed
+                ShapeTitleLogo.Visibility = Visibility.Collapsed
+                LabTitleLogo.Visibility = Visibility.Visible
                 ImageTitleLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then
                     FrmSetupUI.CheckLogoLeft.Visibility = Visibility.Collapsed
@@ -781,9 +1105,17 @@ Public Class FormMain
         FrmSetupUI?.CardLogo.TriggerForceResize()
         '标题栏文本
         LabTitleLogo.Text = "PCL Ultra"
+        'Pro 品牌字标取代旧的 PCL 描边字形；仅“自定义图片”仍使用用户提供的 Logo
+        Dim ProLogoType = Settings.Get(Of Integer)("UiLogoType")
+        ProEditionBadge.Visibility = If(ProLogoType = 3, Visibility.Collapsed, Visibility.Visible)
+        ProEditionBadge.Margin = New Thickness(9, 2, 0, 0)
+        ProBrand.Visibility = If(ProLogoType = 3, Visibility.Collapsed, Visibility.Visible)
+        ShapeTitleLogo.Visibility = Visibility.Collapsed
+        LabTitleLogo.Visibility = Visibility.Collapsed
         '标题栏文本是否居左
         PanTitleMain.ColumnDefinitions(0).Width = New GridLength(If(Settings.Get(Of Boolean)("UiLogoLeft") AndAlso Settings.Get(Of Integer)("UiLogoType") = 0, 0, 1), GridUnitType.Star)
         UltraAppearance.ApplyResources()
+        ProAppearanceChanged(Me, EventArgs.Empty)
     End Sub
 
 #End Region
@@ -793,6 +1125,11 @@ Public Class FormMain
     '按键事件
     Private Sub FormMain_KeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
         If e.IsRepeat Then Return
+        If e.Key = Key.Escape AndAlso PanProAccount.Visibility = Visibility.Visible Then
+            HideProAccountPanel()
+            e.Handled = True
+            Return
+        End If
         '修复按下 Alt 后误认为弹出系统菜单导致的冻结
         If e.SystemKey = Key.LeftAlt OrElse e.SystemKey = Key.RightAlt Then e.Handled = True
         '在有弹窗时：回车选择第一个，Esc 选择最后一个
@@ -848,7 +1185,9 @@ Public Class FormMain
             Return
         End If
         '调用启动游戏
-        If e.Key = Key.Enter AndAlso PageCurrent = FormMain.PageType.Launch Then
+        If e.Key = Key.Enter AndAlso PageCurrent = FormMain.PageType.Launch AndAlso
+            Not TypeOf Keyboard.FocusedElement Is System.Windows.Controls.Primitives.TextBoxBase AndAlso
+            Not TypeOf Keyboard.FocusedElement Is PasswordBox AndAlso Not TypeOf Keyboard.FocusedElement Is ComboBox Then
             If IsAprilEnabled AndAlso Not IsAprilGiveup Then
                 Hint("木大！")
             Else
@@ -1245,9 +1584,9 @@ Public Class FormMain
     Private Function PageNameGet(Stack As PageStackData) As String
         Select Case Stack.Page
             Case PageType.InstanceSelect
-                Return "版本选择"
+                Return ""
             Case PageType.TaskManager
-                Return "任务管理"
+                Return ""
             Case PageType.InstanceSetup
                 Return "版本设置 - " & If(PageInstanceLeft.Instance Is Nothing, "未知版本", PageInstanceLeft.Instance.Name)
             Case PageType.ResourceDetail
@@ -1377,9 +1716,12 @@ Public Class FormMain
     ''' <summary>
     ''' 通过点击导航栏改变页面。
     ''' </summary>
-    Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check
+    Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check, BtnTitleSelect6.Check
         If IsChangingPage Then Return
         PageChangeActual(Val(sender.Tag))
+    End Sub
+    Private Sub BtnTitleSettings_Click(sender As Object, e As RoutedEventArgs) Handles BtnTitleSettings.Click
+        PageChange(PageType.Setup, PageSubType.SetupUI)
     End Sub
     ''' <summary>
     ''' 通过点击返回按钮或手动触发返回来改变页面。
@@ -1397,6 +1739,7 @@ Public Class FormMain
     ''' 切换现有页面的实际方法。
     ''' </summary>
     Private Sub PageChangeActual(Stack As PageStackData, Optional SubType As PageSubType = -1)
+        HideProAccountPanel()
         Dim PreviousPage = PageCurrent
         Dim PreviousLast = PageLast
         Dim PreviousStack = PageStack.ToList()
@@ -1414,41 +1757,24 @@ Public Class FormMain
 #Region "子页面处理"
             Dim PageName As String = PageNameGet(Stack)
             If PageName = "" Then
-                '即将切换到一个顶级页面
                 PageChangeExit()
             Else
-                '即将切换到一个子页面
-                If PageStack.Any Then
-                    '子页面 → 另一个子页面，更新
-                    AniStart({
-                        AaOpacity(LabTitleInner, -LabTitleInner.Opacity, 130),
-                        AaCode(Sub() LabTitleInner.Text = PageName,, True),
-                        AaOpacity(LabTitleInner, 1, 150, 30)
-                    }, "FrmMain Titlebar SubLayer")
-                    If PageStack.Contains(Stack) Then
-                        '返回到更上层的子页面
-                        Do While PageStack.Contains(Stack)
-                            PageStack.RemoveAt(0)
-                        Loop
-                    Else
-                        '进入更深层的子页面
-                        PageStack.Insert(0, PageCurrent)
-                    End If
+                If PageStack.Contains(Stack) Then
+                    Do While PageStack.Contains(Stack)
+                        PageStack.RemoveAt(0)
+                    Loop
                 Else
-                    '主页面 → 子页面，进入
-                    PanTitleInner.Visibility = Visibility.Visible
-                    PanTitleMain.IsHitTestVisible = False
-                    PanTitleInner.IsHitTestVisible = True
-                    PageNameRefresh(Stack)
-                    AniStart({
-                        AaOpacity(PanTitleMain, -PanTitleMain.Opacity, 150),
-                        AaX(PanTitleMain, 12 - PanTitleMain.Margin.Left, 150,, New AniEaseInFluent(AniEasePower.Weak)),
-                        AaOpacity(PanTitleInner, 1 - PanTitleInner.Opacity, 150, 200),
-                        AaX(PanTitleInner, -PanTitleInner.Margin.Left, 350, 200, New AniEaseOutBack),
-                        AaCode(Sub() PanTitleMain.Visibility = Visibility.Collapsed,, True)
-                    }, "FrmMain Titlebar FirstLayer")
                     PageStack.Insert(0, PageCurrent)
                 End If
+                AniStop("FrmMain Titlebar FirstLayer")
+                AniStop("FrmMain Titlebar SubLayer")
+                LabTitleInner.Text = PageName
+                PanTitleInner.Visibility = Visibility.Visible
+                PanTitleInner.IsHitTestVisible = True
+                PanTitleInner.Opacity = 1
+                PanTitleMain.Visibility = Visibility.Visible
+                PanTitleMain.IsHitTestVisible = True
+                PanTitleMain.Opacity = 1
             End If
 #End Region
 
@@ -1457,7 +1783,7 @@ Public Class FormMain
             PageCurrent = Stack
             Select Case Stack.Page
                 Case PageType.Launch '启动
-                    PageChangeAnim(FrmLaunchLeft, FrmLaunchRight)
+                    PageChangeAnim(ProHomeLeft, FrmLaunchRight)
                 Case PageType.Download '下载
                     If FrmDownloadLeft Is Nothing Then FrmDownloadLeft = New PageDownloadLeft
                     'PageGet 方法会在未设置 SubType 时指定默认值，并建立相关页面的实例
@@ -1508,9 +1834,9 @@ Public Class FormMain
             AniStop("FrmMain Titlebar FirstLayer")
             AniStop("FrmMain Titlebar SubLayer")
             Dim IsSubPage = PageNameGet(PageCurrent) <> ""
-            PanTitleMain.Visibility = If(IsSubPage, Visibility.Collapsed, Visibility.Visible)
-            PanTitleMain.IsHitTestVisible = Not IsSubPage
-            PanTitleMain.Opacity = If(IsSubPage, 0, 1)
+            PanTitleMain.Visibility = Visibility.Visible
+            PanTitleMain.IsHitTestVisible = True
+            PanTitleMain.Opacity = 1
             PanTitleMain.Margin = New Thickness(0)
             PanTitleInner.Visibility = If(IsSubPage, Visibility.Visible, Visibility.Collapsed)
             PanTitleInner.IsHitTestVisible = IsSubPage
@@ -1523,6 +1849,10 @@ Public Class FormMain
         End Try
     End Sub
     Private Sub PageChangeAnim(TargetLeft As FrameworkElement, TargetRight As FrameworkElement)
+        ProNavigationGeneration += 1
+        Dim NavigationVersion = ProNavigationGeneration
+        AniStop("FrmMain PageChangeLeft")
+        AniStop("FrmMain PageChangeRight")
         AniStop("FrmMain LeftChange")
         AniStop("PageLeft PageChange") '停止左边栏变更导致的右页面切换动画，防止它与本动画一起触发多次 PageOnEnter
         AniControlEnabled += 1
@@ -1531,6 +1861,23 @@ Public Class FormMain
         If TargetRight IsNot Nothing AndAlso TargetRight.Parent IsNot Nothing Then TargetRight.SetValue(ContentPresenter.ContentProperty, Nothing)
         PageLeft = TargetLeft
         PageRight = TargetRight
+        If Not UltraMotion.Enabled Then
+            Try
+                TryCast(PanMainRight.Child, MyPageRight)?.PageOnForceExit()
+                PanMainLeft.Child = TargetLeft
+                PanMainRight.Child = TargetRight
+                ApplyProPageCanvas()
+                TargetLeft.Opacity = 1 : TargetRight.Opacity = 1
+                TargetLeft.IsHitTestVisible = True : TargetRight.IsHitTestVisible = True
+            Finally
+                AniControlEnabled -= 1
+            End Try
+            PanMainLeft_Resize(PanMainLeft.ActualWidth)
+            CType(TargetLeft, MyPageLeft).TriggerShowAnimation()
+            CType(TargetRight, MyPageRight).PageOnEnter()
+            BtnExtraBack.ShowRefresh()
+            Return
+        End If
         '触发页面通用动画
         CType(PanMainLeft.Child, MyPageLeft).TriggerHideAnimation()
         CType(PanMainRight.Child, MyPageRight).PageOnExit()
@@ -1539,61 +1886,65 @@ Public Class FormMain
         AniStart({
             AaCode(
             Sub()
+                If NavigationVersion <> ProNavigationGeneration Then Return
                 AniControlEnabled += 1
-                '把新页面添加进容器
-                PanMainLeft.Child = PageLeft
-                PageLeft.Opacity = 0
-                PanMainLeft.Background = Nothing
-                AniControlEnabled -= 1
+                Try
+                    '把新页面添加进容器，回调仅能操作自己捕获的目标。
+                    PanMainLeft.Child = TargetLeft
+                    TargetLeft.Opacity = 0
+                    PanMainLeft.Background = Nothing
+                Finally
+                    AniControlEnabled -= 1
+                End Try
                 RunInUi(Sub() PanMainLeft_Resize(PanMainLeft.ActualWidth), True)
-            End Sub, 110),
+            End Sub, 80),
             AaCode(
             Sub()
+                If NavigationVersion <> ProNavigationGeneration Then Return
                 '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
                 PageLeft.Opacity = 1
                 PageLeft.TriggerShowAnimation()
-            End Sub, 30, True)
+            End Sub, 0, True)
         }, "FrmMain PageChangeLeft")
         AniStart({
             AaCode(
             Sub()
+                If NavigationVersion <> ProNavigationGeneration Then Return
                 AniControlEnabled += 1
-                CType(PanMainRight.Child, MyPageRight).PageOnForceExit()
-                '把新页面添加进容器
-                PanMainRight.Child = PageRight
-                PageRight.Opacity = 0
-                PanMainRight.Background = Nothing
-                AniControlEnabled -= 1
+                Try
+                    CType(PanMainRight.Child, MyPageRight).PageOnForceExit()
+                    PanMainRight.Child = TargetRight
+                    TargetRight.Opacity = 0
+                    PanMainRight.Background = Nothing
+                    ApplyProPageCanvas()
+                Finally
+                    AniControlEnabled -= 1
+                End Try
                 RunInUi(Sub() BtnExtraBack.ShowRefresh(), True)
-            End Sub, 110),
+            End Sub, 80),
             AaCode(
             Sub()
+                If NavigationVersion <> ProNavigationGeneration Then Return
                 '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
                 PageRight.Opacity = 1
                 PageRight.PageOnEnter()
-            End Sub, 30, True)
+            End Sub, 0, True)
         }, "FrmMain PageChangeRight")
     End Sub
     ''' <summary>
     ''' 退出子界面。
     ''' </summary>
     Private Sub PageChangeExit()
-        If PageStack.Any Then
-            '子页面 → 主页面，退出
-            PanTitleMain.Visibility = Visibility.Visible
-            PanTitleMain.IsHitTestVisible = True
-            PanTitleInner.IsHitTestVisible = False
-            AniStart({
-                AaOpacity(PanTitleInner, -PanTitleInner.Opacity, 150),
-                AaX(PanTitleInner, -18 - PanTitleInner.Margin.Left, 150,, New AniEaseInFluent),
-                AaOpacity(PanTitleMain, 1 - PanTitleMain.Opacity, 150, 200),
-                AaX(PanTitleMain, -PanTitleMain.Margin.Left, 350, 200, New AniEaseOutBack(AniEasePower.Weak)),
-                AaCode(Sub() PanTitleInner.Visibility = Visibility.Collapsed,, True)
-            }, "FrmMain Titlebar FirstLayer")
-            PageStack.Clear()
-        Else
-            '主页面 → 主页面，无事发生
-        End If
+        AniStop("FrmMain Titlebar FirstLayer")
+        AniStop("FrmMain Titlebar SubLayer")
+        PanTitleMain.Visibility = Visibility.Visible
+        PanTitleMain.IsHitTestVisible = True
+        PanTitleMain.Opacity = 1
+        PanTitleMain.Margin = New Thickness(0)
+        PanTitleInner.Visibility = Visibility.Collapsed
+        PanTitleInner.IsHitTestVisible = False
+        PanTitleInner.Opacity = 1
+        PageStack.Clear()
     End Sub
 
     '左边栏改变
@@ -1603,7 +1954,7 @@ Public Class FormMain
     End Sub
     Private Sub PanMainLeft_Resize(NewWidth As Double)
         Dim Delta As Double = NewWidth - RectLeftBackground.Width
-        If Math.Abs(Delta) > 0.1 AndAlso AniControlEnabled = 0 Then
+        If Math.Abs(Delta) > 0.1 AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
             If PanMain.Opacity < 0.1 Then PanMainLeft.IsHitTestVisible = False '避免左边栏指向背景未能完美覆盖左边栏
             If NewWidth > 0 Then
                 '宽度足够，显示
@@ -1674,7 +2025,7 @@ Public Class FormMain
         PageChange(PageType.TaskManager)
     End Sub
     Private Function BtnExtraDownload_ShowCheck() As Boolean
-        Return HasDownloadingTask() AndAlso Not PageCurrent = PageType.TaskManager
+        Return (HasDownloadingTask() OrElse UltraProTaskHistory.SnapshotFailures().Length > 0) AndAlso Not PageCurrent = PageType.TaskManager
     End Function
 
     '投降
@@ -1738,25 +2089,38 @@ Public Class FormMain
 
     'Ultra：顶栏玻璃 Dock
     Private Function DockButtons() As MyRadioButton()
-        Return {BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect2, BtnTitleSelect3, BtnTitleSelect4, BtnTitleSelect5}
+        Return {BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect2, BtnTitleSelect3, BtnTitleSelect4, BtnTitleSelect5, BtnTitleSelect6}
     End Function
 
     Private Sub DockInit() Handles Me.Loaded
         Try
+            If Not Settings.Get(Of Boolean)("UltraProNavigationMigrated") Then
+                '旧版将联机强制隐藏；新工作区是独立服务器列表，迁移时恢复入口。
+                Settings.Set("UiHiddenPageLink", False)
+                Settings.Set("UltraProNavigationMigrated", True)
+            End If
             RemoveHandler TitleDock.ItemSelected, AddressOf TitleDock_ItemSelected
             AddHandler TitleDock.ItemSelected, AddressOf TitleDock_ItemSelected
             TitleDock.SetItems(
-                {"启动", "下载", "联机", "设置", "更多", "Ultra"},
-                {ChrW(&HE768), ChrW(&HE896), ChrW(&HE774), ChrW(&HE713), ChrW(&HE712), ChrW(&HE945)})
+                {"首页", "游戏库", "发现", "任务", "更多", "工具", "联机"},
+                {ChrW(&HE80F), ChrW(&HE8F1), ChrW(&HE721), ChrW(&HE9D5), ChrW(&HE712), ChrW(&HE770), ChrW(&HE774)})
             TitleDock.SelectItem(0, False)
-            TitleDock.Visibility = Visibility.Visible
+            TitleDock.Visibility = Visibility.Collapsed
             PanTitleSelect.Visibility = Visibility.Collapsed
+            ProNavigationRail.Visibility = Visibility.Visible
+            ProRailEnabled = True
             SyncDockFromPage(PageCurrent)
             PageSetupUI.HiddenRefresh()
+            FormMain_SizeChanged()
             Logger.Info("Ultra Dock 已启用（玻璃条 + 滑块）")
         Catch ex As Exception
             TitleDock.Visibility = Visibility.Collapsed
             PanTitleSelect.Visibility = Visibility.Visible
+            ProNavigationRail.Visibility = Visibility.Collapsed
+            ProRailEnabled = False
+            PanTitle.Height = 120
+            PanTitle.RowDefinitions(1).Height = New GridLength(56)
+            FormMain_SizeChanged()
             Logger.Warn(ex, "初始化 Ultra Dock 失败，回退原生导航")
         End Try
     End Sub
@@ -1775,26 +2139,42 @@ Public Class FormMain
     ''' <summary>页面切换后，把 Dock 的高亮同步到当前主页面。</summary>
     Private Sub SyncDockFromPage(Stack As PageStackData)
         Try
+            If LabProContext IsNot Nothing Then
+                Dim Contexts As New Dictionary(Of PageType, String) From {
+                    {PageType.Launch, "你的游戏工作台"}, {PageType.InstanceSelect, "本地实例与收藏"},
+                    {PageType.InstanceSetup, "实例配置"}, {PageType.Download, "发现与安装"},
+                    {PageType.TaskManager, "下载与任务"}, {PageType.Ultra, "Pro 工具与外观"},
+                    {PageType.Link, "Minecraft 服务器"}, {PageType.Setup, "启动器设置"},
+                    {PageType.Other, "帮助与关于"}}
+                Dim Context As String = "返回上一级"
+                Contexts.TryGetValue(CType(Stack, PageType), Context)
+                LabProContext.Text = If(Context, "返回上一级")
+            End If
             Dim Idx As Integer = -1
             Select Case CType(Stack, PageType)
                 Case PageType.Launch
                     Idx = 0
-                Case PageType.Download
+                Case PageType.InstanceSelect, PageType.InstanceSetup
                     Idx = 1
-                Case PageType.Link
+                Case PageType.Download, PageType.ResourceDetail
                     Idx = 2
-                Case PageType.Setup
+                Case PageType.Link
+                    Idx = 6
+                Case PageType.TaskManager
                     Idx = 3
-                Case PageType.Other
-                    Idx = 4
                 Case PageType.Ultra
                     Idx = 5
+                Case PageType.Other, PageType.HelpDetail
+                    Idx = 4
+                Case PageType.Setup
+                    Idx = -1
             End Select
             If Idx >= 0 Then
                 IsChangingPage = True
                 Try
                     DockButtons()(Idx).SetChecked(True, False, False)
                     If TitleDock IsNot Nothing AndAlso TitleDock.IsReady Then TitleDock.SelectItem(Idx, False)
+                    ProNavigationRail?.SetSelected(Idx)
                 Finally
                     IsChangingPage = False
                 End Try

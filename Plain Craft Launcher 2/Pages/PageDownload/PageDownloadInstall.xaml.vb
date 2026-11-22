@@ -1,4 +1,75 @@
 Public Class PageDownloadInstall
+    Private ReadOnly ProVersionFilterTimer As New Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(180)}
+    Private ProFilterTimerAttached As Boolean
+
+    Private Sub ProVersionFilterChanged(Optional sender As Object = Nothing, Optional e As Object = Nothing) Handles TextProVersionSearch.TextChanged, ComboProVersionChannel.SelectionChanged
+        If MinecraftVersions Is Nothing OrElse IsInSelectPage Then Return
+        If Not IsLoaded Then
+            ApplyProVersionFilters()
+            Return
+        End If
+        If Not ProFilterTimerAttached Then
+            AddHandler ProVersionFilterTimer.Tick, AddressOf ApplyProVersionFilters
+            ProFilterTimerAttached = True
+        End If
+        ProVersionFilterTimer.Stop()
+        ProVersionFilterTimer.Start()
+    End Sub
+
+    Public Sub ApplyProVersionFilters(Optional sender As Object = Nothing, Optional e As EventArgs = Nothing)
+        ProVersionFilterTimer.Stop()
+        If MinecraftVersions Is Nothing OrElse IsInSelectPage Then Return
+        ShowMinecraftVersionList()
+    End Sub
+
+    Private Sub ClearProVersionFilters(sender As Object, e As MouseButtonEventArgs) Handles BtnProVersionReset.Click
+        ProVersionFilterTimer.Stop()
+        TextProVersionSearch.Text = ""
+        ComboProVersionChannel.SelectedIndex = 0
+        ApplyProVersionFilters()
+    End Sub
+
+    Private Sub ProInstallUnloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        ProVersionFilterTimer.Stop()
+    End Sub
+
+    Public Shared Function MatchesProVersion(VersionId As String, Category As String, Query As String, Channel As String) As Boolean
+        If Not String.IsNullOrWhiteSpace(Channel) AndAlso Channel <> "全部版本" AndAlso Category <> Channel Then Return False
+        Dim AliasName = If(Category = "正式版", "release", If(Category = "预览版", "snapshot preview", If(Category = "远古版", "old alpha beta", "special april fool")))
+        Dim SearchText = If(VersionId, "") & " " & Category & " " & AliasName
+        Dim Terms = If(Query, "").Trim().Split(New Char() {" "c, ChrW(9)}, StringSplitOptions.RemoveEmptyEntries)
+        Return Terms.All(Function(Term) SearchText.IndexOf(Term, StringComparison.OrdinalIgnoreCase) >= 0)
+    End Function
+
+    Private Sub SetProInstallStage(Selecting As Boolean)
+        PanProVersionFilters.Visibility = If(Selecting, Visibility.Collapsed, Visibility.Visible)
+        PanProVersionEmpty.Visibility = If(Not Selecting AndAlso MinecraftVersions IsNot Nothing AndAlso PanMinecraft.Children.Count = 0, Visibility.Visible, Visibility.Collapsed)
+        Dim Modifying = TypeOf Me Is PageDownloadModify
+        LabProInstallTitle.Text = If(Selecting, If(Modifying, "调整实例组件", "配置你的游戏实例"), If(Modifying, "选择要切换的游戏版本", "安装你的下一段冒险"))
+        LabProInstallLead.Text = If(Selecting, "Minecraft " & VanillaName & " · 选择组件并确认配置。", If(Modifying, "选择版本不会立即修改实例，确认组件后才会提交更改。", "先选择游戏版本，再按需添加加载器与兼容组件。"))
+        LabProConfirmStep.Text = If(Modifying, "03  确认修改", "03  确认安装")
+        ProVersionStep.SetResourceReference(Border.BackgroundProperty, If(Selecting, "UltraProBrushCanvas", "UltraProBrushAccentSoft"))
+        ProComponentStep.SetResourceReference(Border.BackgroundProperty, If(Selecting, "UltraProBrushAccentSoft", "UltraProBrushCanvas"))
+    End Sub
+
+    Private Sub RefreshProInstallSelection()
+        If LabProInstallSelection Is Nothing OrElse VanillaName Is Nothing Then Return
+        Dim Components As New List(Of String) From {"Minecraft " & VanillaName}
+        If SelectedFabric IsNot Nothing Then Components.Add("Fabric")
+        If SelectedForge IsNot Nothing Then Components.Add("Forge")
+        If SelectedNeoForge IsNot Nothing Then Components.Add("NeoForge")
+        If SelectedLiteLoader IsNot Nothing Then Components.Add("LiteLoader")
+        If SelectedOptiFine IsNot Nothing Then Components.Add("OptiFine")
+        If SelectedFabricApi IsNot Nothing Then Components.Add("Fabric API")
+        If SelectedOptiFabric IsNot Nothing Then Components.Add("OptiFabric")
+        LabProInstallSelection.Text = TextSelectName.Text & vbCrLf & String.Join(" · ", Components)
+        LabProInstallActionHint.Text = "点击下方“" & BtnStart.Text & "”后才会创建任务；你可以在任务中心查看进度或取消。"
+    End Sub
+
+    Private Sub OpenProInstallTasks(sender As Object, e As MouseButtonEventArgs) Handles BtnProInstallTasks.Click
+        FrmMain.PageChange(FormMain.PageType.TaskManager)
+    End Sub
+
 
     Public Sub ControlInit()
         DisabledPageAnimControls.Add(BtnStart)
@@ -47,7 +118,9 @@ Public Class PageDownloadInstall
     ''' </summary>
     Public Sub PrepareSelectPage()
         IsInSelectPage = True
-        PanInner.Margin = New Thickness(25, 10, 25, 40)
+        ProVersionFilterTimer.Stop()
+        SetProInstallStage(True)
+        PanInner.Margin = New Thickness(28, 24, 28, 40)
         PanSelect.Visibility = Visibility.Visible
         PanSelect.IsHitTestVisible = True
         PanMinecraft.IsHitTestVisible = False
@@ -116,8 +189,9 @@ Public Class PageDownloadInstall
     Public Sub ExitSelectPage() Handles BtnBack.Click
         If Not IsInSelectPage Then Return
         IsInSelectPage = False
+        SetProInstallStage(False)
 
-        PanInner.Margin = New Thickness(25, 10, 25, 25)
+        PanInner.Margin = New Thickness(28, 24, 28, 28)
 
         DisabledPageAnimControls.Add(BtnStart)
         BtnStart.Show = False
@@ -350,6 +424,7 @@ Public Class PageDownloadInstall
             HintModOptiFine.Visibility = Visibility.Collapsed
         End If
         '结束
+        RefreshProInstallSelection()
         Ongoing = False
     End Sub
     ''' <summary>
@@ -428,6 +503,7 @@ Public Class PageDownloadInstall
     End Sub
     Private Sub TextSelectName_TextChanged(sender As Object, e As TextChangedEventArgs) Handles TextSelectName.TextChanged
         IsSelectNameEdited = True
+        RefreshProInstallSelection()
     End Sub
     Private Sub TextSelectName_ValidateChanged(sender As Object, e As EventArgs) Handles TextSelectName.ValidateChanged
         BtnStart.IsEnabled = TextSelectName.IsValidated
@@ -448,7 +524,11 @@ Public Class PageDownloadInstall
     '结果数据化
     Public Overridable Sub ShowMinecraftVersionList()
         ExitSelectPage() '返回
+        If MinecraftVersions Is Nothing Then Return
         Try
+            Dim Query = If(TextProVersionSearch.Text, "").Trim()
+            Dim SelectedChannel = TryCast(ComboProVersionChannel.SelectedItem, ComboBoxItem)
+            Dim Channel = If(SelectedChannel Is Nothing, "全部版本", CStr(SelectedChannel.Content))
             Dim Dict As New Dictionary(Of String, List(Of JObject)) From {
                 {"正式版", New List(Of JObject)}, {"预览版", New List(Of JObject)}, {"远古版", New List(Of JObject)}, {"愚人节版", New List(Of JObject)}
             }
@@ -494,6 +574,7 @@ Public Class PageDownloadInstall
                         Type = "远古版"
                 End Select
                 '加入辞典
+                If Not MatchesProVersion(CStr(Version("id")), Type, Query, Channel) Then Continue For
                 Dict(Type).Add(Version)
             Next
             '排序
@@ -502,15 +583,23 @@ Public Class PageDownloadInstall
             Next
             '清空当前
             PanMinecraft.Children.Clear()
+            Dim MatchCount = Dict.Values.Sum(Function(Items) Items.Count)
+            LabProVersionCount.Text = "显示 " & MatchCount & " / " & MinecraftVersions.Count & " 个版本 · 按发布时间分组"
+            BtnProVersionReset.IsEnabled = Query.Length > 0 OrElse Channel <> "全部版本"
+            PanProVersionEmpty.Visibility = If(MatchCount = 0, Visibility.Visible, Visibility.Collapsed)
             '添加最新版本
-            Dim CardInfo As New MyCard With {.Title = "最新版本", .Margin = New Thickness(0, 15, 0, 15)}
+            Dim CardInfo As New MyCard With {.Title = "快速安装 · 最新版本", .Margin = New Thickness(0, 0, 0, 15)}
             Dim PinnedVersions As New List(Of JObject)
-            Dim Release As JObject = Dict("正式版")(0).DeepClone()
-            Release("lore") = "最新正式版，发布于 " & Release("releaseTime").Value(Of Date).ToString("yyyy'/'MM'/'dd HH':'mm")
-            PinnedVersions.Add(Release)
-            If Dict("正式版")(0)("releaseTime").Value(Of Date) < Dict("预览版")(0)("releaseTime").Value(Of Date) Then
-                Dim Snapshot As JObject = Dict("预览版")(0).DeepClone()
-                Snapshot("lore") = "最新预览版，发布于 " & Snapshot("releaseTime").Value(Of Date).ToString("yyyy'/'MM'/'dd HH':'mm")
+            Dim LatestRelease = Dict("正式版").FirstOrDefault()
+            Dim LatestSnapshot = Dict("预览版").FirstOrDefault()
+            If LatestRelease IsNot Nothing Then
+                Dim Release As JObject = LatestRelease.DeepClone()
+                Release("lore") = "正式版 · 发布于 " & Release("releaseTime").Value(Of Date).ToString("yyyy'/'MM'/'dd HH':'mm")
+                PinnedVersions.Add(Release)
+            End If
+            If LatestSnapshot IsNot Nothing AndAlso (LatestRelease Is Nothing OrElse LatestRelease("releaseTime").Value(Of Date) < LatestSnapshot("releaseTime").Value(Of Date)) Then
+                Dim Snapshot As JObject = LatestSnapshot.DeepClone()
+                Snapshot("lore") = "预览版 · 发布于 " & Snapshot("releaseTime").Value(Of Date).ToString("yyyy'/'MM'/'dd HH':'mm")
                 PinnedVersions.Add(Snapshot)
             End If
             Dim PanInfo As New StackPanel With {.Margin = New Thickness(20, MyCard.SwapedHeight, 18, 0), .VerticalAlignment = VerticalAlignment.Top, .RenderTransform = New TranslateTransform(0, 0)}
@@ -518,19 +607,23 @@ Public Class PageDownloadInstall
             CardInfo.SwapControl = PanInfo
             CardInfo.SetContentBuilder(PinnedVersions, '使用 Lambda 转发点击事件，避免 #535
                 Function(Version) McDownloadListItem(Version, Sub(sender, e) MinecraftSelected(sender, e), False))
-            CardInfo.BuildContent()
-            PanMinecraft.Children.Insert(0, CardInfo)
+            If PinnedVersions.Any() AndAlso Query.Length = 0 Then
+                CardInfo.BuildContent()
+                PanMinecraft.Children.Insert(0, CardInfo)
+            End If
             '添加其他版本
             For Each Pair As KeyValuePair(Of String, List(Of JObject)) In Dict
                 If Not Pair.Value.Any() Then Continue For
                 '增加卡片
-                Dim NewCard As New MyCard With {.Title = Pair.Key, .Margin = New Thickness(0, 0, 0, 15)}
+                Dim NewCard As New MyCard With {.Title = Pair.Key & " · " & Pair.Value.Count & " 个版本", .Margin = New Thickness(0, 0, 0, 15)}
                 Dim NewStack As New StackPanel With {.Margin = New Thickness(20, MyCard.SwapedHeight, 18, 0), .VerticalAlignment = VerticalAlignment.Top, .RenderTransform = New TranslateTransform(0, 0)}
                 NewCard.Children.Add(NewStack)
                 NewCard.SwapControl = NewStack
                 NewCard.SetContentBuilder(Pair.Value,
                     Function(Version) McDownloadListItem(Version, Sub(sender, e) MinecraftSelected(sender, e), False))
-                NewCard.IsSwapped = True
+                Dim ExpandMatches = Query.Length > 0 AndAlso Pair.Value.Count <= 80
+                NewCard.IsSwapped = Not ExpandMatches
+                If ExpandMatches Then NewCard.BuildContent()
                 PanMinecraft.Children.Add(NewCard)
             Next
         Catch ex As Exception

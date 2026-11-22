@@ -1,40 +1,48 @@
-<local:MyPageRight
-     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-     xmlns:local="clr-namespace:PCL" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-     mc:Ignorable="d" x:Class="PageSpeedRight"
-     PanScroll="PanBack">
-     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
-        <StackPanel x:Name="PanMain" Margin="25,25,25,10" Grid.IsSharedSizeScope="True">
-            <!--<local:MyCard Title="UI 的示例下载任务">
-                <Grid Margin="25,40,15,10" Height="156">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="45" />
-                        <ColumnDefinition />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="26" />
-                        <RowDefinition Height="26" />
-                        <RowDefinition Height="26" />
-                        <RowDefinition Height="26" />
-                        <RowDefinition Height="26" />
-                        <RowDefinition Height="26" />
-                    </Grid.RowDefinitions>
-                    <Path Stretch="Uniform" Data="F1 M 23.7501,33.25L 34.8334,44.3333L 52.2499,22.1668L 56.9999,26.9168L 34.8334,53.8333L 19.0001,38L 23.7501,33.25 Z" Height="16" Width="16" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="0" Fill="{DynamicResource ColorBrush3}" Margin="0,2.5,14,0" VerticalAlignment="Top" />
-                    <TextBlock Text="完成了的分任务" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="0" />
-                    <Path Stretch="Uniform" Data="F1 M2.5,0 L0,2.5 7.5,10 0,17.5 2.5,20 10,12.5 17.5,20 20,17.5 12.5,10 20,2.5 17.5,0 10,7.5 2.5,0Z" Height="15" Width="15" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="1" Fill="{DynamicResource ColorBrush3}" Margin="0,1,14,0" VerticalAlignment="Top" />
-                    <TextBlock Text="搞定" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="1" />
-                    <TextBlock Text="98%" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="2" Foreground="{DynamicResource ColorBrush3}" Margin="0,0.5,14,0" />
-                    <TextBlock Text="正在进行中的分任务示例" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="2" />
-                    <Path Stretch="Uniform" Data="F1 M5,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 Z" Width="18" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="3" Fill="{DynamicResource ColorBrush3}" Margin="0,7,14,0" VerticalAlignment="Top" Height="6" />
-                    <TextBlock Text="还没开始" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="3" />
-                    <Path Stretch="Uniform" Data="F1 M5,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 Z" Width="16" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="4" Fill="{DynamicResource ColorBrush3}" Margin="0,7.5,14,0" VerticalAlignment="Top" Height="6" />
-                    <TextBlock Text="等待中 = 摸鱼" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="4" />
-                    <Path Stretch="Uniform" Data="F1 M5,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 m15,0 a5,5 360 1 0 0,0.0001 Z" Width="16" HorizontalAlignment="Center" Grid.Column="0" Grid.Row="5" Fill="{DynamicResource ColorBrush3}" Margin="0,7.5,14,0" VerticalAlignment="Top" Height="6" />
-                    <TextBlock Text="摸鱼一时爽，一直摸鱼一直爽" HorizontalAlignment="Left" Grid.Column="1" Grid.Row="5" />
+﻿<local:MyPageRight xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:PCL" x:Class="PageSpeedRight" PanScroll="PanBack">
+    <Grid Margin="{DynamicResource UltraProPagePadding}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,18">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="任务中心" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource UltraProBrushText}"/><TextBlock x:Name="LabProTaskSummary" Text="下载、安装与启动状态，在这里一目了然。" Margin="0,6,16,0" TextWrapping="Wrap" Foreground="{DynamicResource UltraProBrushMuted}"/></StackPanel>
+            <Border Grid.Column="1" CornerRadius="99" VerticalAlignment="Top" Background="{DynamicResource UltraProBrushAccentSoft}" Padding="16,7"><TextBlock x:Name="LabTaskTotal" Text="0 个任务" Foreground="{DynamicResource UltraProBrushAccent}" FontWeight="SemiBold"/></Border>
+        </Grid>
+        <Border Grid.Row="1" CornerRadius="18" Padding="{DynamicResource UltraProContentPadding}" Margin="0,0,0,16" BorderThickness="1" BorderBrush="{DynamicResource UltraProBrushCardBorder}" Background="{DynamicResource UltraProBrushSurface}">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <UniformGrid Columns="4" Margin="0,0,0,12">
+                    <StackPanel><TextBlock Text="进行中" FontSize="11.5" Foreground="{DynamicResource UltraProBrushMuted}"/><TextBlock x:Name="LabTaskRunning" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{DynamicResource UltraProBrushText}"/></StackPanel>
+                    <StackPanel><TextBlock Text="等待开始" FontSize="11.5" Foreground="{DynamicResource UltraProBrushMuted}"/><TextBlock x:Name="LabTaskWaiting" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{DynamicResource UltraProBrushText}"/></StackPanel>
+                    <StackPanel><TextBlock Text="需要处理" FontSize="11.5" Foreground="{DynamicResource UltraProBrushMuted}"/><TextBlock x:Name="LabTaskFailed" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{DynamicResource UltraProBrushText}"/></StackPanel>
+                    <StackPanel><TextBlock Text="实时下载速度" FontSize="11.5" Foreground="{DynamicResource UltraProBrushMuted}"/><TextBlock x:Name="LabTaskSpeed" Text="0 B/s" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource UltraProBrushAccent}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel>
+                </UniformGrid>
+                <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,18,0"><TextBlock x:Name="LabQueueProgress" Text="队列空闲" FontSize="11.5" Margin="0,0,0,6" Foreground="{DynamicResource UltraProBrushMuted}"/><ProgressBar x:Name="ProQueueProgress" Minimum="0" Maximum="100" Value="0" Height="4" BorderThickness="0" Background="{DynamicResource UltraProBrushAccentSoft}" Foreground="{DynamicResource UltraProBrushAccent}"/></StackPanel>
+                    <TextBlock Grid.Column="1" x:Name="LabTransferDetail" Text="0 个剩余文件" VerticalAlignment="Bottom" FontSize="11.5" Foreground="{DynamicResource UltraProBrushMuted}"/>
                 </Grid>
-                <local:MyIconButton Logo="F1 M2,0 L0,2 8,10 0,18 2,20 10,12 18,20 20,18 12,10 20,2 18,0 10,8 2,0Z" Height="20" Margin="0,10,10,0" ToolTip="取消" LogoScale="1.1" HorizontalAlignment="Right" VerticalAlignment="Top" />
-            </local:MyCard> -->
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="2" Margin="0,0,0,10">
+            <WrapPanel>
+                <local:MyButton x:Name="BtnTaskAll" Text="全部" MinWidth="70" Height="{DynamicResource UltraProActionHeight}" Margin="0,0,8,8"/>
+                <local:MyButton x:Name="BtnTaskRunning" Text="进行中" MinWidth="86" Height="{DynamicResource UltraProActionHeight}" Margin="0,0,8,8"/>
+                <local:MyButton x:Name="BtnTaskWaiting" Text="等待中" MinWidth="86" Height="{DynamicResource UltraProActionHeight}" Margin="0,0,8,8"/>
+                <local:MyButton x:Name="BtnTaskFailed" Text="需要处理" MinWidth="98" Height="{DynamicResource UltraProActionHeight}" Margin="0,0,8,8"/>
+            </WrapPanel>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border CornerRadius="10" Padding="14,0" MinHeight="{DynamicResource UltraProActionHeight}" BorderThickness="1" BorderBrush="{DynamicResource UltraProBrushBorder}" Background="{DynamicResource UltraProBrushSurfaceRaised}" Margin="0,0,10,0">
+                    <Grid><TextBox x:Name="TextTaskSearch" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource UltraProBrushText}" VerticalContentAlignment="Center" MaxLength="120" AutomationProperties.Name="按任务名称搜索"/>
+                        <TextBlock Text="搜索任务名称" Foreground="{DynamicResource UltraProBrushMuted}" IsHitTestVisible="False" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource BasedOnTextBlock}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=TextTaskSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                    </Grid>
+                </Border>
+                <local:MyButton Grid.Column="1" x:Name="BtnTaskReset" Text="重置筛选" MinWidth="86" Height="{DynamicResource UltraProActionHeight}"/>
+            </Grid>
+            <TextBlock x:Name="LabTaskResults" Text="任务会按实际状态更新；完成或取消后自动移出队列。" FontSize="11.5" Margin="0,8,0,0" Foreground="{DynamicResource UltraProBrushMuted}" TextWrapping="Wrap"/>
         </StackPanel>
-    </local:MyScrollViewer>
+        <Grid Grid.Row="3">
+            <local:MyScrollViewer x:Name="PanBack" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="PanMain" Margin="0,0,0,12" Grid.IsSharedSizeScope="True"/></local:MyScrollViewer>
+            <Border x:Name="PanProTaskEmpty" CornerRadius="18" VerticalAlignment="Center" HorizontalAlignment="Stretch" MaxWidth="560" Padding="{DynamicResource UltraProContentPadding}" Background="{DynamicResource UltraProBrushSurface}" BorderBrush="{DynamicResource UltraProBrushCardBorder}" BorderThickness="1">
+                <StackPanel><TextBlock Text="✓" FontSize="25" Foreground="{DynamicResource UltraProBrushAccent}" HorizontalAlignment="Center"/><TextBlock x:Name="LabTaskEmptyTitle" Text="一切就绪，当前没有任务" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource UltraProBrushText}"/><TextBlock x:Name="LabTaskEmptyDetail" Text="从发现页安装游戏或下载资源后，可在这里查看实际进度。失败详情会保留到你关闭。" Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource UltraProBrushMuted}"/></StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </local:MyPageRight>

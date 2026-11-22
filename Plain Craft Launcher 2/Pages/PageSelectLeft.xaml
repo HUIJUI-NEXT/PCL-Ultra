@@ -9,7 +9,11 @@
                 <RowDefinition />
                 <RowDefinition Height="5" />
             </Grid.RowDefinitions>
-            <local:MyScrollViewer DeltaMult="0.7" Grid.Row="1" MaxWidth="300" MinWidth="250" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource ScrollViewerFullMargin}">
+            <StackPanel Grid.Row="0" Margin="16,18,10,10">
+                <TextBlock Text="游戏目录" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock x:Name="LabFolderSummary" Text="管理实例来源" FontSize="12" Opacity="0.68" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <local:MyScrollViewer DeltaMult="0.7" Grid.Row="1" Width="190" MaxWidth="210" MinWidth="170" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource ScrollViewerFullMargin}">
                 <StackPanel x:Name="PanList" />
             </local:MyScrollViewer>
         </Grid>

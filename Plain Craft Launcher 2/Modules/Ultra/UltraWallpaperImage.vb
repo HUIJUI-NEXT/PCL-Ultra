@@ -11,12 +11,12 @@ Public NotInheritable Class UltraWallpaperImage
         Token.ThrowIfCancellationRequested()
         Using Stream As New FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read)
             If Stream.Length > 64L * 1024 * 1024 Then Throw New InvalidDataException("静态壁纸超过64 MiB限制。")
-            '先读取尺寸，避免默认把很小的图片放大到2560像素。
+            '先读取尺寸，避免默认把很小的图片放大到解码尺寸。
             Dim Header = BitmapDecoder.Create(Stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None)
             If Header.Frames.Count = 0 Then Throw New InvalidDataException("图片没有可解码帧。")
             Dim Width = Header.Frames(0).PixelWidth
             Dim Height = Header.Frames(0).PixelHeight
-            If Width <= 0 OrElse Height <= 0 OrElse CLng(Width) * Height > 100000000L Then Throw New InvalidDataException("壁纸像素尺寸超过安全解码限制。")
+            If Width <= 0 OrElse Height <= 0 OrElse CLng(Width) * Height > 120000000L Then Throw New InvalidDataException("壁纸像素尺寸超过安全解码限制。")
             Dim Orientation As Integer = 1
             Dim Metadata = TryCast(Header.Frames(0).Metadata, BitmapMetadata)
             If Metadata IsNot Nothing Then
@@ -35,12 +35,11 @@ Public NotInheritable Class UltraWallpaperImage
             Result.BeginInit()
             Result.CacheOption = BitmapCacheOption.OnLoad
             Result.StreamSource = Stream
-            If Width > 2560 OrElse Height > 2560 Then
-                If Width >= Height Then
-                    Result.DecodePixelWidth = 2560
-                Else
-                    Result.DecodePixelHeight = 2560
-                End If
+            '默认按原始分辨率解码；仅在像素总量超过 4000 万时等比缩小，兼顾原画质与大图内存。
+            Const MaxPixels As Long = 40000000L
+            If CLng(Width) * Height > MaxPixels Then
+                Dim Ratio = Math.Sqrt(MaxPixels / (CDbl(Width) * Height))
+                Result.DecodePixelWidth = Math.Max(1, CInt(Math.Round(Width * Ratio)))
             End If
             Result.EndInit()
             Token.ThrowIfCancellationRequested()

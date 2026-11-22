@@ -6,6 +6,15 @@ Imports PCL
 
 Public Class PageLinkMain
     Private Const INVITE_CODE_VERSION As Integer = 2
+    Private ProServers As UltraServerBrowser
+
+    Private Sub InitProServerBrowser(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If ProServers IsNot Nothing Then Return
+        ProServers = New UltraServerBrowser()
+        ProServerContainer.Children.Add(ProServers)
+        '原版P2P房间需要未公开的官方配置，不能向用户伪装为可用中继。
+        LegacyLinkHost.Visibility = Visibility.Collapsed
+    End Sub
 
     '===============================
     '  状态机与前端页面
@@ -47,7 +56,7 @@ Public Class PageLinkMain
 
     '让加载器的 成功/失败 事件触发状态切换
     Private Sub LoaderInit() Handles Me.Initialized
-        PageLoaderInit(Load, PanLoad, PanContent, PanAlways, LinkLoader, AutoRun:=False)
+        'Pro服务器列表不启动旧房间加载器，保留旧命名控件以兼容已有引用。
         AddHandler LinkLoader.OnStateChangedUi,
         Sub(Loader As LoaderBase, NewState As LoadState, OldState As LoadState)
             Select Case NewState
@@ -188,14 +197,8 @@ Public Class PageLinkMain
     ''' 切换到联机页并立即加入指定房间。
     ''' </summary>
     Public Shared Sub Join(Code As String)
-        If LinkState <> LinkStates.Waiting Then
-            Hint("你已经在联机房间中了！", HintType.Red)
-        ElseIf FrmMain.PageCurrent = FormMain.PageType.Link Then
-            FrmLinkMain.JoinInternal(Code)
-        Else
-            AutoJoinCode = Code
-            FrmMain.PageChange(FormMain.PageType.Link, FormMain.PageSubType.LinkMain)
-        End If
+        Hint("旧P2P邀请码依赖未公开的房间服务；Pro支持输入真实服务器地址加入。", HintType.Blue)
+        FrmMain.PageChange(FormMain.PageType.Link, FormMain.PageSubType.LinkMain)
     End Sub
     '在进入页面时自动尝试加入房间
     Private Shared AutoJoinCode As String = Nothing
@@ -990,7 +993,7 @@ ForcedPass:
 #Region "定时任务"
 
     '启动
-    Private Sub StartTimerThread() Handles Me.Loaded
+    Private Sub StartTimerThread()
         Static IsTimerStarted As Boolean = False
         If IsTimerStarted Then Return
         RunInNewThread(

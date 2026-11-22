@@ -3,7 +3,7 @@ Imports System.Windows.Documents
 Imports System.Windows.Media.Animation
 
 ''' <summary>
-''' PCL Ultra 专属页面：六边形战力雷达 + 本地环境体检 + CurseForge Key 管理。
+''' PCL Ultra Pro 工具页：本地环境体检、性能设置、网络诊断与下载兼容选项。
 ''' 所有数值均由本地真实数据计算（版本、模组、整合包、Java、启动就绪度、外观配置），不做假数据填充。
 ''' 动效统一使用 PCL 原生动画引擎（AniStart）与 WPF 缓动，遵守全局动画开关。
 ''' </summary>
@@ -34,10 +34,12 @@ Public Class PageUltra
 
     Private RefreshGeneration As Integer
     Private BuiltTheme As String = ""
+    Private WorkspaceChanging As Boolean
 
 #Region "初始化与入口"
 
     Private Sub PageUltra_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        ResolveBrushes()
         PanBack.ScrollToHome()
         Refresh()
         UpdateKeyState()
@@ -46,9 +48,68 @@ Public Class PageUltra
         UpdateLangState()
         UpdateAccountState()
         UpdateDownloadState()
-        UpdateThemeState()
-        UpdatePerfState()
+        If StudioNavigator.SelectedIndex < 0 Then ShowWorkspace(-1)
         '卡片入场由 MyPageRight 统一调度，避免两套动画同时覆盖 RenderTransform。
+    End Sub
+
+    Public Sub SelectProSection(Index As Integer)
+        ShowWorkspace(Math.Max(0, Math.Min(5, Index)))
+    End Sub
+
+    Public Sub ShowWorkbench()
+        ShowWorkspace(-1)
+    End Sub
+
+    Private Sub Studio_SizeChanged(sender As Object, e As SizeChangedEventArgs) Handles StudioWorkspaceHost.SizeChanged
+        If StudioToolsIndex IsNot Nothing Then StudioToolsIndex.Columns = If(e.NewSize.Width >= 850, 3, 2)
+    End Sub
+
+    Private Sub ShowWorkspace(Index As Integer)
+        If StudioWorkspaceHost Is Nothing Then Return
+        WorkspaceChanging = True
+        Try
+            Dim Sections As FrameworkElement() = {WorkspaceAppearance, WorkspaceMods, WorkspaceNetwork, WorkspaceAccount, WorkspaceDiagnostics, WorkspaceAdvanced}
+            WorkspaceOverview.Visibility = If(Index < 0, Visibility.Visible, Visibility.Collapsed)
+            For SectionIndex = 0 To Sections.Length - 1
+                Sections(SectionIndex).Visibility = If(SectionIndex = Index, Visibility.Visible, Visibility.Collapsed)
+            Next
+            StudioNavigator.SelectedIndex = Index + 1
+            BtnStudioHome.IsEnabled = Index >= 0
+            If Index = 0 Then UpdateThemeState()
+            If Index = 5 Then UpdatePerfState()
+            PanBack.ScrollToHome()
+        Finally
+            WorkspaceChanging = False
+        End Try
+    End Sub
+
+    Private Sub StudioNavigator_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If WorkspaceChanging OrElse StudioNavigator Is Nothing OrElse StudioNavigator.SelectedIndex < 0 Then Return
+        ShowWorkspace(StudioNavigator.SelectedIndex - 1)
+    End Sub
+
+    Private Sub StudioHome_Click(sender As Object, e As MouseButtonEventArgs)
+        ShowWorkspace(-1)
+    End Sub
+
+    Private Sub WorkspaceTile_Click(sender As Object, e As RoutedEventArgs)
+        Dim Tile = TryCast(sender, FrameworkElement)
+        Dim Index As Integer
+        If Tile IsNot Nothing AndAlso Integer.TryParse(CStr(Tile.Tag), Index) Then ShowWorkspace(Index)
+    End Sub
+
+    Private Sub OpenProAbout(sender As Object, e As MouseButtonEventArgs) Handles BtnProAbout.Click
+        FrmMain.PageChange(FormMain.PageType.Other, FormMain.PageSubType.OtherAbout)
+    End Sub
+
+    Private Sub OpenProHelp(sender As Object, e As MouseButtonEventArgs) Handles BtnProHelp.Click
+        FrmMain.PageChange(FormMain.PageType.Other, FormMain.PageSubType.OtherHelp)
+    End Sub
+
+
+
+    Private Sub BtnMultiplayer_Click(sender As Object, e As RoutedEventArgs) Handles BtnMultiplayer.Click
+        UltraProMultiplayerWindow.ShowFor(Windows.Window.GetWindow(Me))
     End Sub
 
     Private Sub BtnUltraRefresh_Click(sender As Object, e As RoutedEventArgs) Handles BtnUltraRefresh.Click
@@ -61,6 +122,8 @@ Public Class PageUltra
         RefreshGeneration += 1
         Dim Generation = RefreshGeneration
         BtnUltraRefresh.IsEnabled = False
+        BtnUltraRefresh.Text = "正在扫描…"
+        LabWorkspaceStatus.Text = "正在读取本地实例、模组与 Java；你可以继续使用其他工具。"
         Dim SwAll As Stopwatch = Stopwatch.StartNew()
         Try
             Dim McKey As String = ""
@@ -73,33 +136,32 @@ Public Class PageUltra
             Dim Result = Await System.Threading.Tasks.Task.Run(Function() ModUltra.GetCached(Of UltraEnvironmentSnapshot)(CacheKey, 10000, Function() UltraEnvironmentService.Collect(McKey, JavaCount, ModernCount)))
             If Generation <> RefreshGeneration OrElse Not IsLoaded Then Return
             LastStats = Result
+            LabStudioInstances.Text = Result.VersionCount.ToString()
+            LabStudioMods.Text = Result.ModTotal.ToString()
+            LabStudioJava.Text = Result.JavaCount.ToString()
+            LabWorkspaceStatus.Text = "本地摘要已更新 · " & DateTime.Now.ToString("HH:mm") & " · 数据是文件清点，不代表启动成功率。"
             Sw.Stop()
-            Values = Score(LastStats)
             ResolveBrushes()
 
             ' 缓存命中时复用已构建的视觉树，只重放动效：切页近乎零成本
             Dim NeedRebuild As Boolean = (Not _Built) OrElse (_BuiltMcKey <> McKey) OrElse (Not ModUltra.LastCacheHit) OrElse BuiltTheme <> ModUltraTheme.CurrentTheme
             If NeedRebuild Then
-                DrawEmblem()
-                BuildHero()
-                BuildStats()
-                DrawRadar()
-                BuildMetrics(LastStats)
                 BuildSummary(LastStats)
                 _Built = True
                 _BuiltMcKey = McKey
                 BuiltTheme = ModUltraTheme.CurrentTheme
             End If
-            AnimateRadar()
-            AnimateHero()
-            AnimateStats()
 
             SwAll.Stop()
             Logger.Info($"Ultra 面板就绪：数据 {Sw.ElapsedMilliseconds} ms（{(If(ModUltra.LastCacheHit, "缓存命中", "磁盘扫描"))}），渲染 {SwAll.ElapsedMilliseconds - Sw.ElapsedMilliseconds} ms，重建={NeedRebuild}")
         Catch ex As Exception
             Logger.Warn(ex, "刷新 Ultra 面板失败")
+            If Generation = RefreshGeneration Then LabWorkspaceStatus.Text = "本地摘要读取失败。点击「刷新摘要」重试，其他工具仍可使用。"
         Finally
-            If Generation = RefreshGeneration Then BtnUltraRefresh.IsEnabled = True
+            If Generation = RefreshGeneration Then
+                BtnUltraRefresh.IsEnabled = True
+                BtnUltraRefresh.Text = "刷新摘要"
+            End If
         End Try
     End Sub
 
@@ -525,10 +587,14 @@ Public Class PageUltra
 
     Private Sub BuildSummary(st As UltraEnvironmentSnapshot)
         PanSummary.Children.Clear()
+        If st.McPath Is Nothing Then
+            PanSummary.Children.Add(New TextBlock With {.Text = "本地环境摘要尚未完成。可点击顶部刷新摘要后重试，其他设置不受影响。", .TextWrapping = TextWrapping.Wrap})
+            Return
+        End If
 
         Dim keyState As String
         Try
-            keyState = If(String.IsNullOrWhiteSpace(CurseForgeAPIKey), "未配置", "已配置")
+            keyState = If(String.IsNullOrWhiteSpace(CurseForgeAPIKey), "未配置（公开/镜像可用性取决于来源和服务授权）", "已配置（可选兼容Key）")
         Catch
             keyState = "未知"
         End Try
@@ -537,8 +603,8 @@ Public Class PageUltra
             "版本标识：" & VersionDisplay & "（构建 " & VersionCode & "）",
             "Minecraft 文件夹：" & If(st.McPath = "", "未设置", st.McPath),
             "本地环境：版本 " & st.VersionCount & " 个 · 模组 " & st.ModTotal & " 个 · Java " & st.JavaCount & " 个",
-            "CurseForge Key：" & keyState,
-            "Ultra 特性：六边形战力雷达 · 环境体检 · 自带 Key 管理 · 零数据上传"
+            "CurseForge 兼容Key：" & keyState,
+            "性能数据为本机文件清点，不代表模组兼容性或启动成功率"
         }
 
         Dim AuthorLine As New TextBlock With {.Text = "作者：Huijui123 · github.com/Huijui12325", .FontSize = 12, .Margin = New Thickness(0, 3, 0, 3)}
@@ -674,15 +740,27 @@ Public Class PageUltra
             Return
         End If
         BtnProxyTest.IsEnabled = False
-        LabProxyTip.Text = "正在通过代理测试……"
+        BtnProxyTest.Text = "测试中…"
+        LabProxyTip.Text = $"正在通过 {Host}:{Port} 测试……"
         RunInNewThread(Sub()
-                           Dim R1 As String = ModUltra.TestProxy(Host, Port, "https://www.google.com/generate_204", 10000)
-                           Dim R2 As String = ModUltra.TestProxy(Host, Port, "https://console.curseforge.com/", 10000)
+                           Dim R1 As String, R2 As String
+                           Try
+                               R1 = ModUltra.TestProxy(Host, Port, "https://www.google.com/generate_204", 10000)
+                               R2 = ModUltra.TestProxy(Host, Port, "https://console.curseforge.com/", 10000)
+                           Catch ex As Exception
+                               RunInUi(Sub()
+                                           LabProxyTip.Text = "代理测试未完成：" & ex.Message & "；可修改配置后重试。"
+                                           BtnProxyTest.IsEnabled = True
+                                           BtnProxyTest.Text = "重新测试"
+                                       End Sub)
+                               Return
+                           End Try
                            RunInUi(Sub()
-                                       LabProxyTip.Text = $"Google：{R1}　|　CurseForge 控制台：{R2}"
+                                       LabProxyTip.Text = $"{Host}:{Port} · Google：{R1}　|　CurseForge 控制台：{R2}"
                                        BtnProxyTest.IsEnabled = True
+                                       BtnProxyTest.Text = "重新测试"
                                        If R1 = "HTTP 204" OrElse R1 = "HTTP 200" Then
-                                           Hint("代理可用，Google 能通！现在可以去申请 Key 了", HintType.Green)
+                                           Hint("该测试端点经代理可达；其他资源源站仍取决于服务状态。", HintType.Green)
                                        Else
                                            Hint("代理没通，检查地址端口或代理软件是否在运行", HintType.Red)
                                        End If
@@ -714,27 +792,37 @@ Public Class PageUltra
     Private Async Sub BtnNetCheck_Click(sender As Object, e As RoutedEventArgs) Handles BtnNetCheck.Click
         If Not BtnNetCheck.IsEnabled Then Return
         BtnNetCheck.IsEnabled = False
+        BtnNetCheck.Text = "正在检测…"
+        LabNetProgress.Text = "正在并行请求 4 个资源端点，单个端点可能需要十几秒。"
         LabCfState.Text = "CurseForge API：检测中……"
         LabMdState.Text = "Modrinth API：检测中……"
         LabLauncherState.Text = "启动器源（Mojang）：检测中……"
         LabMirrorState.Text = "镜像源（BMCLAPI）：检测中……"
         Try
-            Dim Urls = {"https://api.curseforge.com/v1/games?pageSize=1", "https://api.modrinth.com/v2/search?limit=1", "https://launchermeta.mojang.com/mc/game/version_manifest.json", "https://bmclapi2.bangbang93.com/mc/game/version_manifest.json"}
+            Dim Urls = {"https://api.curseforge.com/v1/mods/search?gameId=432&pageSize=1", "https://api.modrinth.com/v2/search?limit=1", "https://launchermeta.mojang.com/mc/game/version_manifest.json", "https://bmclapi2.bangbang93.com/mc/game/version_manifest.json"}
             Dim Results = Await System.Threading.Tasks.Task.WhenAll(Urls.Select(Function(url) System.Threading.Tasks.Task.Run(Function() ProbeEndpoint(url))))
             LabCfState.Text = "CurseForge API：" & Results(0)
             LabMdState.Text = "Modrinth API：" & Results(1)
             LabLauncherState.Text = "启动器源（Mojang）：" & Results(2)
             LabMirrorState.Text = "镜像源（BMCLAPI）：" & Results(3)
+            LabNetProgress.Text = "检测已完成。结果反映当前网络与服务响应；授权失败不等于网络不可达。"
         Catch ex As Exception
             Logger.Warn(ex, "网络诊断失败")
             LabCfState.Text = "检测未完成，请重试。"
+            LabNetProgress.Text = "检测未完成，可重新检测；已显示的其他结果会保留。"
         Finally
             BtnNetCheck.IsEnabled = True
+            BtnNetCheck.Text = "重新检测"
         End Try
     End Sub
 
     Private Function ProbeEndpoint(url As String) As String
         Try
+            Dim Endpoint As Uri = Nothing
+            If Uri.TryCreate(url, UriKind.Absolute, Endpoint) AndAlso Endpoint.Host.Equals("api.curseforge.com", StringComparison.OrdinalIgnoreCase) Then
+                DlModRequest(url)
+                Return "资源请求链路成功（可能经由MCIM镜像）"
+            End If
             NetRequestByLoader(url, 12000, True)
             Return "可达（请求成功）"
         Catch ex As Exception
@@ -745,10 +833,10 @@ Public Class PageUltra
             Dim hr = If(we IsNot Nothing, TryCast(we.Response, System.Net.HttpWebResponse), Nothing)
             If hr IsNot Nothing Then
                 Dim code As Integer = CInt(hr.StatusCode)
-                If code = 401 OrElse code = 403 Then Return "可达（未授权，需要 Key）"
+                If code = 401 OrElse code = 403 Then Return "服务端可达，但该接口拒绝当前请求（HTTP " & code & "）"
                 Return "可达（HTTP " & code & "）"
             End If
-            If msg.Contains("403") OrElse msg.Contains("Forbidden") Then Return "可达（未授权，需要 Key）"
+            If msg.Contains("403") OrElse msg.Contains("Forbidden") Then Return "服务端可达，但该接口未授权；可切换镜像"
             Return "不可达：" & msg
         End Try
     End Function
@@ -1018,48 +1106,60 @@ Public Class PageUltra
 
     Private Sub UpdateDownloadState()
         Try
-            TxtDlThreads.Text = Settings.Get(Of Integer)("ToolDownloadThread").ToString
-            TxtDlSpeed.Text = Settings.Get(Of Integer)("ToolDownloadSpeed").ToString
+            TxtDlThreads.Text = NetTaskThreadLimit.ToString()
+            Dim Cap = NetTaskSpeedLimitHigh
+            TxtDlSpeed.Text = If(Cap < 0, "0", (Cap / 1048576.0).ToString("0.0", Globalization.CultureInfo.InvariantCulture))
             Dim Src As Integer = Settings.Get(Of Integer)("ToolDownloadSource")
             ComboDlSource.SelectedIndex = If(Src = 2, 2, If(Src = 0, 1, 0))
-            LabDlTip.Text = "默认 63 线程已经很高；NeoForge 卡住时优先切「镜像」源，并把速度上限设为 0。"
+            LabDlTip.Text = "速度单位为 MiB/s；0 表示不限速。并发越高不一定越快，限速会向下取到支持的档位。"
         Catch ex As Exception
             Logger.Warn(ex, "读取下载设置失败")
         End Try
     End Sub
 
-    Private Function ApplyDownload(Threads As Integer, Speed As Integer, Source As Integer) As Boolean
+    Private Function ApplyDownload(Threads As Integer, Speed As Double, Source As Integer) As Boolean
         If Threads < 1 OrElse Threads > 256 Then
-            Hint("线程数请填 1-256", HintType.Red)
+            Hint("线程数请填 1–256", HintType.Red)
             Return False
         End If
-        If Speed < 0 OrElse Speed > 100 Then
-            Hint("速度上限请填 0-100（0 为不限速）", HintType.Red)
+        If Double.IsNaN(Speed) OrElse Double.IsInfinity(Speed) OrElse Speed < 0 OrElse Speed > 20 OrElse (Speed > 0 AndAlso Speed < 0.1) Then
+            Hint("速度上限请填 0（不限速）或 0.1–20 MiB/s", HintType.Red)
             Return False
         End If
-        Settings.Set("ToolDownloadThread", Threads)
-        Settings.Set("ToolDownloadSpeed", Speed)
+        Dim SpeedIndex As Integer
+        If Speed = 0 Then
+            SpeedIndex = 42
+        ElseIf Speed <= 1.5 Then
+            SpeedIndex = Math.Max(0, CInt(Math.Floor(Speed * 10 + 0.0000001)) - 1)
+        ElseIf Speed <= 10 Then
+            SpeedIndex = CInt(Math.Floor(Speed * 2 + 0.0000001)) + 11
+        Else
+            SpeedIndex = CInt(Math.Floor(Speed + 0.0000001)) + 21
+        End If
+        Settings.Set("ToolDownloadThread", Threads - 1)
+        Settings.Set("ToolDownloadSpeed", SpeedIndex)
         Settings.Set("ToolDownloadSource", Source)
         UpdateDownloadState()
-        UpdateThemeState()
-        UpdatePerfState()
         Return True
     End Function
 
     Private Sub BtnDlApply_Click(sender As Object, e As RoutedEventArgs) Handles BtnDlApply.Click
-        Dim Threads, Speed As Integer
-        If Not Integer.TryParse(If(TxtDlThreads.Text, "").Trim, Threads) Then Threads = 63
-        If Not Integer.TryParse(If(TxtDlSpeed.Text, "").Trim, Speed) Then Speed = 42
+        Dim Threads As Integer, Speed As Double
+        If Not Integer.TryParse(If(TxtDlThreads.Text, "").Trim(), Threads) OrElse
+           Not Double.TryParse(If(TxtDlSpeed.Text, "").Trim(), Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, Speed) Then
+            Hint("请输入有效的线程数和速度上限；小数使用点号。", HintType.Red)
+            Return
+        End If
         Dim Src As Integer = If(ComboDlSource.SelectedIndex = 2, 2, If(ComboDlSource.SelectedIndex = 1, 0, 1))
         If ApplyDownload(Threads, Speed, Src) Then Hint("下载参数已应用", HintType.Green)
     End Sub
 
     Private Sub BtnDlFast_Click(sender As Object, e As RoutedEventArgs) Handles BtnDlFast.Click
-        If ApplyDownload(128, 0, 2) Then Hint("已切换到「一键加速」：128 线程 / 镜像源 / 不限速", HintType.Green)
+        If ApplyDownload(16, 0, 1) Then Hint("已应用稳健预设：16 并发、自动选源、不限速；实际速度取决于网络和服务器。", HintType.Green)
     End Sub
 
     Private Sub BtnDlDefault_Click(sender As Object, e As RoutedEventArgs) Handles BtnDlDefault.Click
-        If ApplyDownload(63, 42, 1) Then Hint("已恢复默认下载参数")
+        If ApplyDownload(64, 0, 1) Then Hint("已恢复默认下载参数：64 并发、自动选源、不限速")
     End Sub
 
 #End Region
@@ -1076,13 +1176,14 @@ Public Class PageUltra
                     Name = Settings.Get(Of String)("LoginLegacyName").Split("¨")(0).Trim
                 Case McLoginType.Auth
                     TypeName = "第三方"
-                    Name = Settings.Get(Of String)("LoginAuthEmail").Split("¨")(0).Trim
+                    Name = Settings.Get(Of String)("CacheAuthName")
                     Extra = Settings.Get(Of String)("CacheAuthServerServer")
                 Case McLoginType.Ms
                     TypeName = "微软正版"
-                    Name = Settings.Get(Of String)("LoginMsEmail").Split("¨")(0).Trim
+                    Name = Settings.Get(Of String)("CacheMsV2Name")
                 Case McLoginType.Nide
-                    TypeName = "网易"
+                    TypeName = "统一通行证"
+                    Name = Settings.Get(Of String)("CacheNideName")
             End Select
             If String.IsNullOrWhiteSpace(Name) Then Name = "（未填写）"
             LabAccountState.Text = $"当前账号：{TypeName} · {Name}"
@@ -1095,18 +1196,18 @@ Public Class PageUltra
     End Sub
 
     Private Sub BtnAccountOffline_Click(sender As Object, e As RoutedEventArgs) Handles BtnAccountOffline.Click
-        FrmMain.PageChange(FormMain.PageType.Launch)
-        Hint("已跳到登录区：选「离线」后填用户名即可")
+        FrmMain.ShowProAccountPanel()
+        Hint("已打开账号面板：选「离线」后填用户名即可")
     End Sub
 
     Private Sub BtnAccountAuth_Click(sender As Object, e As RoutedEventArgs) Handles BtnAccountAuth.Click
-        FrmMain.PageChange(FormMain.PageType.Launch)
-        Hint("已跳到登录区：第三方登录需要填 authlib 服务器地址")
+        FrmMain.ShowProAccountPanel()
+        Hint("已打开账号面板：第三方登录需要填 authlib 服务器地址")
     End Sub
 
     Private Sub BtnAccountMs_Click(sender As Object, e As RoutedEventArgs) Handles BtnAccountMs.Click
-        FrmMain.PageChange(FormMain.PageType.Launch)
-        Hint("已跳到登录区：微软登录需自备 Client ID")
+        FrmMain.ShowProAccountPanel()
+        Hint("已打开账号面板：微软登录需自备 Client ID")
     End Sub
 
 #End Region
@@ -1233,25 +1334,25 @@ Public Class PageUltra
 
     Private Sub BtnKeyGet_Click(sender As Object, e As RoutedEventArgs) Handles BtnKeyGet.Click
         OpenWebsite("https://console.curseforge.com/")
-        Hint("已打开 CurseForge for Studios 控制台：登录 → API Keys → Create API Key，复制生成的 Key 粘贴回来")
+        Hint("已打开 CurseForge 可选开发者 Key 控制台；无需Key的搜索/镜像路径仍会尝试。", HintType.Blue)
     End Sub
     Private Sub BtnKeySave_Click(sender As Object, e As RoutedEventArgs) Handles BtnKeySave.Click
         Dim k As String = If(TextKey.Text, "").Trim
         If k.Length = 0 Then
-            Hint("请先粘贴一个 CurseForge API Key 再保存", HintType.Red)
+            CurseForgeAPIKey = ""
+            UpdateKeyState()
+            BuildSummary(LastStats)
+            Hint("已清除可选Key；系统仍会尝试公开搜索和镜像源。", HintType.Green)
             Return
         End If
-        If k.Length < 20 Then
+        If k.Length < 20 OrElse k.Length > 512 OrElse k.Contains(vbCr) OrElse k.Contains(vbLf) Then
             Hint("这个 Key 看起来不完整，请确认整串都复制进来了", HintType.Red)
             Return
         End If
         CurseForgeAPIKey = k
-        If Not k.StartsWith("$2a$10$") Then
-            Hint("已保存，但注意：官方 Key 通常以 $2a$10$ 开头，你这段格式可能不对，请用「校验」确认", HintType.Red)
-        End If
         UpdateKeyState()
         BuildSummary(LastStats)
-        Hint("CurseForge Key 已保存到 PCL\UltraSecret.json", HintType.Green)
+        Hint("可选Key已应用到本次会话；常规搜索不要求先填写。", HintType.Green)
     End Sub
 
     Private Sub BtnKeyClear_Click(sender As Object, e As RoutedEventArgs) Handles BtnKeyClear.Click
@@ -1262,16 +1363,22 @@ Public Class PageUltra
     End Sub
 
     Private Sub BtnKeyCheck_Click(sender As Object, e As RoutedEventArgs) Handles BtnKeyCheck.Click
+        If Not BtnKeyCheck.IsEnabled Then Return
         Dim k As String = ""
         Try
             k = CurseForgeAPIKey
         Catch
         End Try
         If String.IsNullOrWhiteSpace(k) Then
-            Hint("还没有保存 Key，无法校验", HintType.Red)
+            Hint("当前未配置Key；公开/镜像请求仍可尝试，官方受限接口可能返回未授权。", HintType.Blue)
             Return
         End If
 
+        BtnKeyCheck.IsEnabled = False
+        BtnKeySave.IsEnabled = False
+        BtnKeyClear.IsEnabled = False
+        BtnKeyCheck.Text = "校验中…"
+        LabKeyState.Text = "正在请求官方测试端点……"
         Hint("正在向 CurseForge 校验 Key……")
         RunInNewThread(Sub()
                            Dim ok As Boolean = False
@@ -1284,9 +1391,16 @@ Public Class PageUltra
                                msg = ex.Message
                            End Try
                            RunInUi(Sub()
+                                       BtnKeyCheck.IsEnabled = True
+                                       BtnKeySave.IsEnabled = True
+                                       BtnKeyClear.IsEnabled = True
+                                       BtnKeyCheck.Text = "校验"
+                                       UpdateKeyState()
                                        If ok Then
-                                           Hint("Key 校验通过，CurseForge 资源搜索已可用！", HintType.Green)
+                                           LabKeyTip.Text = "官方测试端点请求成功，不代表所有资源或镜像均可用。"
+                                           Hint("该官方端点请求成功；不代表所有资源或镜像均可用。", HintType.Green)
                                        Else
+                                           LabKeyTip.Text = "官方端点校验未通过。可检查网络或授权后重试；公开搜索与镜像仍会按下载策略尝试。"
                                            Hint("Key 校验失败：" & msg, HintType.Red)
                                        End If
                                    End Sub)
@@ -1297,18 +1411,15 @@ Public Class PageUltra
         Try
             Dim k As String = CurseForgeAPIKey
             If String.IsNullOrWhiteSpace(k) Then
-                LabKeyState.Text = "当前状态：未配置"
-                LabKeyState.SetValue(TextBlock.ForegroundProperty, New SolidColorBrush(Color.FromRgb(200, 70, 70)))
-                LabKeyTip.Text = "未配置时可以正常使用 Modrinth / 官方源下载；只有 CurseForge 的搜索与下载会被拒绝。" &
-                                 "Key 在 console.curseforge.com 免费申请（API Keys → Create Key，填任意项目名即可）。"
+                LabKeyState.Text = "当前状态：未配置（无需阻止搜索）"
+                LabKeyState.SetValue(TextBlock.ForegroundProperty, TextBrush)
+                LabKeyTip.Text = "PCL会按下载源设置尝试MCIM镜像或官方请求。若当前公开接口返回未授权，个人开发者Key可作为可选兼容项；这不代表所有CurseForge端点无Key可用。"
             Else
-                Dim prefix As String = k.Substring(0, Math.Min(6, k.Length))
-                LabKeyState.Text = $"当前状态：已配置（长度 {k.Length}，前缀 {prefix}…）"
+                LabKeyState.Text = "已配置可选兼容Key"
                 LabKeyState.SetValue(TextBlock.ForegroundProperty, New SolidColorBrush(Color.FromRgb(46, 160, 96)))
-                LabKeyTip.Text = "Key 以明文保存在 " & Paths.BaseThenName & "UltraSecret.json，仅存于本机，不会上传。" &
-                                 " 点击「校验」会向 CurseForge 发一次只读请求来验证有效性。"
+                LabKeyTip.Text = "Key仅用于官方端点明确需要授权时的兼容回退，公开/镜像搜索仍由下载源策略决定；保存在本机配置中，请勿截图或分享。"
             End If
-            TextKey.Text = k
+            TextKey.Text = ""
         Catch ex As Exception
             Logger.Warn(ex, "刷新 Key 状态失败")
         End Try

@@ -49,10 +49,12 @@ Public Class MyResourceItem
             PanTags.Visibility = If(Tags.Any(), Visibility.Visible, Visibility.Collapsed)
             For Each TagText In Tags
                 Dim BorderTag As New Border With {
-                    .Background = New MyColor("#11000000"), .Padding = New Thickness(3, 1, 3, 1), .CornerRadius = New CornerRadius(3),
-                    .Margin = New Thickness(0, 0, 3, 0), .SnapsToDevicePixels = True, .UseLayoutRounding = False}
+                    .Padding = New Thickness(5, 0, 5, 0), .CornerRadius = New CornerRadius(5),
+                    .Margin = New Thickness(0, 0, 4, 0), .SnapsToDevicePixels = True}
+                BorderTag.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccentSoft")
                 Dim LabTag As New TextBlock With {
-                    .Text = TagText, .Foreground = New MyColor("#868686"), .FontSize = 11}
+                    .Text = TagText, .FontSize = 11}
+                LabTag.SetResourceReference(TextBlock.ForegroundProperty, "UltraProBrushAccent")
                 BorderTag.Child = LabTag
                 PanTags.Children.Add(BorderTag)
             Next
@@ -66,7 +68,7 @@ Public Class MyResourceItem
     '触发点击事件
     Public Event Click(sender As Object, e As MouseButtonEventArgs)
     Private Sub Button_MouseUp(sender As Object, e As MouseButtonEventArgs) Handles Me.PreviewMouseLeftButtonUp
-        If IsMouseDown Then
+        If IsMouseDown AndAlso CanInteraction AndAlso IsEnabled Then
             RaiseEvent Click(sender, e)
             If e.Handled Then Return
             Logger.Info($"按下资源工程列表项：{LabTitle.Text}")
@@ -118,7 +120,7 @@ Public Class MyResourceItem
     '鼠标点击判定
     Private IsMouseDown As Boolean = False
     Private Sub Button_MouseDown(sender As Object, e As MouseButtonEventArgs) Handles Me.PreviewMouseLeftButtonDown
-        If IsMouseOver AndAlso CanInteraction Then IsMouseDown = True
+        If IsMouseOver AndAlso CanInteraction AndAlso IsEnabled Then IsMouseDown = True
     End Sub
     Private Sub Button_MouseLeave(sender As Object, e As Object) Handles Me.MouseLeave, Me.PreviewMouseLeftButtonUp
         IsMouseDown = False
@@ -134,23 +136,18 @@ Public Class MyResourceItem
             If _RectBack Is Nothing Then
                 Dim Rect As New Border With {
                     .Name = "RectBack",
-                    .CornerRadius = New CornerRadius(3),
-                    .RenderTransform = New ScaleTransform(0.8, 0.8),
-                    .RenderTransformOrigin = New Point(0.5, 0.5),
-                    .BorderThickness = New Thickness(GetWPFSize(1)),
+                    .CornerRadius = New CornerRadius(9),
+                    .BorderThickness = New Thickness(1),
                     .SnapsToDevicePixels = True,
                     .IsHitTestVisible = False,
                     .Opacity = 0
                 }
-                Rect.SetResourceReference(Border.BackgroundProperty, "ColorBrush7")
-                Rect.SetResourceReference(Border.BorderBrushProperty, "ColorBrush6")
+                Rect.SetResourceReference(Border.BackgroundProperty, "UltraProBrushAccentSoft")
+                Rect.SetResourceReference(Border.BorderBrushProperty, "UltraProBrushBorder")
                 SetColumnSpan(Rect, 999)
                 SetRowSpan(Rect, 999)
                 Children.Insert(0, Rect)
                 _RectBack = Rect
-                '<!--<Border x:Name = "RectBack" CornerRadius="3" RenderTransformOrigin="0.5,0.5" SnapsToDevicePixels="True" 
-                'IsHitTestVisible = "False" Opacity="0" BorderThickness="1" 
-                'Grid.ColumnSpan = "4" Background="{DynamicResource ColorBrush7}" BorderBrush="{DynamicResource ColorBrush6}"/>-->
             End If
             Return _RectBack
         End Get
@@ -158,57 +155,62 @@ Public Class MyResourceItem
 
 #End Region
 
-    Private StateLast As String
+    Private HoverOpacity As Double
+    Private MotionSubscribed As Boolean
     ''' <summary>
     ''' 是否允许交互。目前仅用于 PageDownloadResourceDetail 的顶部栏展示：若关闭碰撞检测，则无法展开 Tooltip。
     ''' </summary>
-    Public Property CanInteraction As Boolean = True
-    Public Sub RefreshColor(sender As Object, e As EventArgs) Handles Me.MouseEnter, Me.MouseLeave, Me.MouseLeftButtonDown, Me.MouseLeftButtonUp
-        If Not CanInteraction Then Return
-        '判断当前颜色
-        Dim StateNew As String, Time As Integer
-        If IsMouseOver Then
-            If IsMouseDown Then
-                StateNew = "MouseDown"
-                Time = 120
-            Else
-                StateNew = "MouseOver"
-                Time = 120
-            End If
-        Else
-            StateNew = "Idle"
-            Time = 180
+    Private InteractionEnabled As Boolean = True
+    Public Property CanInteraction As Boolean
+        Get
+            Return InteractionEnabled
+        End Get
+        Set(value As Boolean)
+            If InteractionEnabled = value Then Return
+            InteractionEnabled = value
+            IsMouseDown = False
+            RefreshColor(Me, EventArgs.Empty)
+        End Set
+    End Property
+    Public Sub RefreshColor(sender As Object, e As EventArgs) Handles Me.MouseEnter, Me.MouseLeave, Me.PreviewMouseLeftButtonDown, Me.PreviewMouseLeftButtonUp
+        Dim Target = If(CanInteraction AndAlso IsEnabled AndAlso IsMouseOver, If(IsMouseDown, 1.0, 0.75), 0.0)
+        If Target = HoverOpacity Then Return
+        HoverOpacity = Target
+        UltraMotion.ApplyOpacity(RectBack, Target, If(Target = 0, 130, 90))
+    End Sub
+
+    Private Sub AvailabilityChanged(sender As Object, e As DependencyPropertyChangedEventArgs) Handles Me.IsEnabledChanged
+        IsMouseDown = False
+        RefreshColor(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub AttachHover(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
         End If
-        If StateLast = StateNew Then Return
-        StateLast = StateNew
-        '触发颜色动画
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
-            '有动画
-            Dim Ani As New List(Of AniData)
-            If IsMouseOver Then
-                Ani.AddRange({
-                    AaColor(RectBack, Border.BackgroundProperty, If(IsMouseDown, "ColorBrush6", "ColorBrushBg1"), Time),
-                    AaOpacity(RectBack, 1 - RectBack.Opacity, Time,, New AniEaseOutFluent)
-                })
-                If IsMouseDown Then
-                    Ani.Add(AaScaleTransform(RectBack, 0.996 - CType(RectBack.RenderTransform, ScaleTransform).ScaleX, Time * 1.2,, New AniEaseOutFluent))
-                Else
-                    Ani.Add(AaScaleTransform(RectBack, 1 - CType(RectBack.RenderTransform, ScaleTransform).ScaleX, Time * 1.2,, New AniEaseOutFluent))
-                End If
-            Else
-                Ani.AddRange({
-                    AaOpacity(RectBack, -RectBack.Opacity, Time),
-                    AaColor(RectBack, Border.BackgroundProperty, If(IsMouseDown, "ColorBrush6", "ColorBrush7"), Time),
-                    AaScaleTransform(RectBack, 0.996 - CType(RectBack.RenderTransform, ScaleTransform).ScaleX, Time,, New AniEaseOutFluent),
-                    AaScaleTransform(RectBack, -0.196, 1,,, True)
-                })
-            End If
-            AniStart(Ani, "MyResourceItem Color " & Uuid)
-        Else
-            '无动画
-            AniStop("MyResourceItem Color " & Uuid)
-            If _RectBack IsNot Nothing Then RectBack.Opacity = 0
+        RefreshColor(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty)))
+            Return
         End If
+        If Not UltraMotion.Enabled AndAlso _RectBack IsNot Nothing Then
+            _RectBack.BeginAnimation(UIElement.OpacityProperty, Nothing)
+            _RectBack.Opacity = HoverOpacity
+        End If
+    End Sub
+
+    Private Sub ResetHover(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        IsMouseDown = False
+        HoverOpacity = 0
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        If _RectBack Is Nothing Then Return
+        _RectBack.BeginAnimation(UIElement.OpacityProperty, Nothing)
+        _RectBack.Opacity = 0
     End Sub
 
 End Class

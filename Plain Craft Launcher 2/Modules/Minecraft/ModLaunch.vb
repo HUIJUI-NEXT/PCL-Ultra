@@ -1488,15 +1488,11 @@ NextInstance:
                 Args.Add($"--quickPlayMultiplayer") : Args.Add(Server)
             Else
                 '老版本
-                If Server.Contains(":") Then
-                    '包含端口号
-                    Args.Add("--server") : Args.Add(Server.Split(":")(0))
-                    Args.Add("--port") : Args.Add(Server.Split(":")(1))
-                Else
-                    '不包含端口号
-                    Args.Add("--server") : Args.Add(Server)
-                    Args.Add("--port") : Args.Add("25565")
-                End If
+                Dim Parsed As UltraServerBrowser.ServerAddress = Nothing
+                Dim AddressError As String = Nothing
+                If Not UltraServerBrowser.TryParseAddress(Server, Parsed, AddressError) Then Throw New Exception("$服务器地址无效：" & AddressError)
+                Args.Add("--server") : Args.Add(Parsed.Host)
+                Args.Add("--port") : Args.Add(Parsed.Port.ToString(Globalization.CultureInfo.InvariantCulture))
                 If McInstanceSelected.Version.HasOptiFine Then Hint("OptiFine 与自动进入服务器可能不兼容，有概率导致材质丢失甚至游戏崩溃！", HintType.Red)
             End If
         End If

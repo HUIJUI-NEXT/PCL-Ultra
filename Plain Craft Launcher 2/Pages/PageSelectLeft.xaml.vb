@@ -1,4 +1,4 @@
-﻿Public Class PageSelectLeft
+Public Class PageSelectLeft
     Implements IRefreshable
 
     Private Sub PageSelectLeft_Initialized(sender As Object, e As EventArgs) Handles Me.Initialized
@@ -24,12 +24,13 @@
                 If IsEqual Then Return
             End If
             McFolderListLast = McFolderList
+            If FrmSelectLeft.LabFolderSummary IsNot Nothing Then FrmSelectLeft.LabFolderSummary.Text = McFolderList.Count & " 个目录来源"
 
             '创建 UI
             FrmSelectLeft.PanList.Children.Clear()
 
             '文件夹列表
-            FrmSelectLeft.PanList.Children.Add(New TextBlock With {.Text = "文件夹列表", .Margin = New Thickness(13, 18, 5, 4), .Opacity = 0.6, .FontSize = 12})
+            FrmSelectLeft.PanList.Children.Add(New TextBlock With {.Text = "Minecraft 目录", .Margin = New Thickness(13, 12, 5, 4), .Opacity = 0.68, .FontSize = 12})
             For Each Folder As McFolder In McFolderList.ToArray
                 '添加控件
                 Dim ContMenu As ContextMenu = Nothing
@@ -85,7 +86,7 @@
             Next
 
             '标题文本
-            FrmSelectLeft.PanList.Children.Add(New TextBlock With {.Text = "添加或导入", .Margin = New Thickness(13, 18, 5, 4), .Opacity = 0.6, .FontSize = 12})
+            FrmSelectLeft.PanList.Children.Add(New TextBlock With {.Text = "导入与管理", .Margin = New Thickness(13, 16, 5, 4), .Opacity = 0.68, .FontSize = 12})
 
             '确认创建按钮状态
             If Not DirectoryUtils.Exists(Paths.Base & ".minecraft\") Then

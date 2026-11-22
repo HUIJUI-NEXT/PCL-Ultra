@@ -398,16 +398,30 @@ Public Class MyPageRight
 
 #Region "动画"
 
+    Private Const MaxAnimatedPageControls As Integer = 8
+
+    Private Function IsInAnimationViewport(Control As FrameworkElement) As Boolean
+        If Not IsLoaded OrElse ActualWidth <= 0 OrElse ActualHeight <= 0 Then Return True
+        If Control.ActualWidth <= 0 OrElse Control.ActualHeight <= 0 Then Return False
+        Try
+            Dim Bounds = Control.TransformToAncestor(Me).TransformBounds(New Rect(0, 0, Control.ActualWidth, Control.ActualHeight))
+            Return Bounds.IntersectsWith(New Rect(0, 0, ActualWidth, ActualHeight))
+        Catch ex As InvalidOperationException
+            Return False
+        End Try
+    End Function
+
     '逐个进入动画
     Public Sub TriggerEnterAnimation(ParamArray Elements As FrameworkElement())
         '先停止退出组，避免原生透明度动画继续改写新入场动画的基础值。
         AniStop("PageRight PageChange " & PageUuid)
-        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing)
+        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToArray()
         For Each Element In RealElements
             Element.Visibility = Visibility.Visible '页面均处于默认的隐藏状态
         Next
         Dim AniList As New List(Of AniData)
         Dim Delay As Integer = 0
+        Dim AnimatedCount As Integer = 0
         '基础动画
         For Each Element In RealElements
             For Each Control As FrameworkElement In GetAllAnimControls(Element, True)
@@ -418,9 +432,14 @@ Public Class MyPageRight
             For Each Control As FrameworkElement In GetAllAnimControls(Element)
                 If TypeOf Control Is MyExtraTextButton Then
                     CType(Control, MyExtraTextButton).Show = True
+                ElseIf Not UltraMotion.Enabled OrElse AnimatedCount >= MaxAnimatedPageControls OrElse Not IsInAnimationViewport(Control) Then
+                    Control.BeginAnimation(UIElement.OpacityProperty, Nothing)
+                    Control.Opacity = 1
+                    Control.RenderTransform = Transform.Identity
                 Else
-                    UltraMotionCatalog.Play(Control, Settings.Get(Of Integer)("UltraMotionPreset"), Math.Min(160, Delay))
-                    Delay += 25
+                    UltraMotionCatalog.Play(Control, Settings.Get(Of Integer)("UltraMotionPreset"), Math.Min(48, Delay))
+                    Delay += 8
+                    AnimatedCount += 1
                 End If
             Next
         Next
@@ -428,19 +447,24 @@ Public Class MyPageRight
         Dim Scroll As MyScrollBar = GetFirstScrollViewer(RealElements)
         If Scroll IsNot Nothing Then
             If TypeOf Scroll.RenderTransform IsNot TranslateTransform Then Scroll.RenderTransform = New TranslateTransform(10, 0)
-            AniList.Add(AaTranslateX(Scroll, -CType(Scroll.RenderTransform, TranslateTransform).X, 350, 0, New AniEaseOutFluent))
+            If UltraMotion.Enabled Then
+                AniList.Add(AaTranslateX(Scroll, -CType(Scroll.RenderTransform, TranslateTransform).X, 350, 0, New AniEaseOutFluent))
+            Else
+                CType(Scroll.RenderTransform, TranslateTransform).X = 0
+            End If
         End If
         '结束
-        Dim MotionMs = If(UltraMotion.Enabled, CInt(UltraMotion.Duration(140 + (Math.Max(0, Settings.Get(Of Integer)("UltraMotionPreset")) Mod 10) * 32).TotalMilliseconds) + Math.Min(160, Delay), 1)
+        Dim MotionMs = If(UltraMotion.Enabled AndAlso AnimatedCount > 0, CInt(UltraMotion.Duration(140 + (Math.Max(0, Settings.Get(Of Integer)("UltraMotionPreset")) Mod 10) * 32).TotalMilliseconds) + Math.Min(48, Delay), 1)
         AniList.Add(AaCode(Sub() PageOnEnterAnimationFinished(), MotionMs))
         AniStart(AniList, "PageRight PageChange " & PageUuid, True)
     End Sub
 
     '逐个退出动画
     Public Sub TriggerExitAnimation(ParamArray Elements As FrameworkElement())
-        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing)
+        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToArray()
         Dim AniList As New List(Of AniData)
         Dim Delay As Integer = 0
+        Dim AnimatedCount As Integer = 0
         For Each Element In RealElements
             For Each Control As FrameworkElement In GetAllAnimControls(Element)
                 If TypeOf Control Is MyExtraTextButton Then
@@ -449,9 +473,14 @@ Public Class MyPageRight
                     Control.IsHitTestVisible = False
                     Control.BeginAnimation(UIElement.OpacityProperty, Nothing)
                     Control.RenderTransform = New TranslateTransform()
-                    AniList.Add(AaOpacity(Control, -1, 70, Delay))
-                    AniList.Add(AaTranslateY(Control, -6, 70, Delay))
-                    Delay += 15
+                    If UltraMotion.Enabled AndAlso AnimatedCount < MaxAnimatedPageControls AndAlso IsInAnimationViewport(Control) Then
+                        AniList.Add(AaOpacity(Control, -1, 70, Delay))
+                        AniList.Add(AaTranslateY(Control, -6, 70, Delay))
+                        Delay = Math.Min(42, Delay + 6)
+                        AnimatedCount += 1
+                    Else
+                        Control.Opacity = 0
+                    End If
                 End If
             Next
         Next
@@ -459,7 +488,7 @@ Public Class MyPageRight
         Dim Scroll As MyScrollBar = GetFirstScrollViewer(RealElements)
         If Scroll IsNot Nothing Then
             If TypeOf Scroll.RenderTransform IsNot TranslateTransform Then Scroll.RenderTransform = New TranslateTransform
-            AniList.Add(AaTranslateX(Scroll, 10 - CType(Scroll.RenderTransform, TranslateTransform).X, 90, 0, New AniEaseInFluent))
+            If UltraMotion.Enabled Then AniList.Add(AaTranslateX(Scroll, 10 - CType(Scroll.RenderTransform, TranslateTransform).X, 90, 0, New AniEaseInFluent))
         End If
         '结束
         AniList.Add(AaCode(

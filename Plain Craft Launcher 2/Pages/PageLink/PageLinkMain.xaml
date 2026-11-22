@@ -5,6 +5,8 @@
              mc:Ignorable="d" x:Class="PageLinkMain"
              d:DesignWidth="800" d:DesignHeight="800">
     <Grid>
+        <Grid x:Name="ProServerContainer"/>
+    <Grid x:Name="LegacyLinkHost" Visibility="Collapsed">
         <Grid x:Name="PanLoad">
             <local:MyCard HorizontalAlignment="Center" VerticalAlignment="Center" x:Name="CardLoad" MinWidth="300">
                 <Grid>
@@ -203,5 +205,6 @@
         <Grid x:Name="PanAlways" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="15" Opacity="0.5">
             <local:MyTextButton Text="示例文本 www.meloong.com" Opacity="0.4" />
         </Grid>
+    </Grid>
     </Grid>
 </local:MyPageRight>

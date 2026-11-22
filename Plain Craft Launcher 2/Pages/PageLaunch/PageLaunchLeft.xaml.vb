@@ -121,6 +121,7 @@ Public Class PageLaunchLeft
     ''' 切换至启动中页面。
     ''' </summary>
     Public Sub PageChangeToLaunching()
+        FrmMain.ShowProAccountPanel(False)
         '修改登陆方式
         Select Case Settings.Get(Of McLoginType)("LoginType")
             Case McLoginType.Legacy
@@ -317,6 +318,7 @@ UnknownType:
                 PanTypeOne.Visibility = Visibility.Collapsed
                 RadioLoginType5.Visibility = Visibility.Visible
                 RadioLoginType0.Visibility = Visibility.Visible
+                RadioLoginType4.Visibility = Visibility.Visible
             Case 1 '仅正版
                 If Settings.Get(Of String)("CacheMsV2Access") = "" Then
                     Type = PageType.Ms
@@ -330,6 +332,7 @@ UnknownType:
                 LabTypeOne.Text = "正版登录"
                 RadioLoginType5.Visibility = Visibility.Visible
                 RadioLoginType0.Visibility = Visibility.Collapsed
+                RadioLoginType4.Visibility = Visibility.Collapsed
             Case 2 '仅离线
                 Type = PageType.Legacy
                 Settings.Set("LoginType", McLoginType.Legacy)
@@ -355,8 +358,13 @@ UnknownType:
                     Type = PageType.AuthSkin
                 End If
                 Settings.Set("LoginType", McLoginType.Auth)
-                PanType.Visibility = Visibility.Collapsed
-                PanTypeOne.Visibility = Visibility.Visible
+                '第三方服务器可以随时更换，因此保留登录方式切换条
+                PanType.Visibility = Visibility.Visible
+                PanTypeOne.Visibility = Visibility.Collapsed
+                RadioLoginType5.Visibility = Visibility.Visible
+                RadioLoginType0.Visibility = Visibility.Visible
+                RadioLoginType4.Visibility = Visibility.Visible
+                RadioLoginType4.Checked = True
                 PathTypeOne.Data = (New GeometryConverter).ConvertFromString(Logo.IconButtonCard)
                 LabTypeOne.Text = If(McInstanceSelected Is Nothing, Settings.Get(Of String)("CacheAuthServerName"), Settings.Get(Of String)("VersionServerAuthName", Instance:=McInstanceSelected))
                 If LabTypeOne.Text = "" Then LabTypeOne.Text = "第三方登录"
@@ -364,14 +372,36 @@ UnknownType:
                 Logger.Error($"未知的登录页面：{LoginPageType}", LogBehavior.Toast)
                 GoTo UnknownType
         End Select
+        '登录类型切换后同步本地欢迎语，不等待下次联网登录。
+        FrmLaunchRight?.RefreshProIdentity()
         '刷新页面
         If PageCurrent = Type Then Return
         PageChange(Type, Anim).Reload(KeepInput)
         Dim Control As MyRadioButton = FindName("RadioLoginType" & Settings.Get(Of McLoginType)("LoginType"))
         If Control IsNot Nothing Then Control.Checked = True
     End Sub
-    Private Sub RadioLoginType_Change(sender As Object, raiseByMouse As Boolean) Handles RadioLoginType0.Check, RadioLoginType5.Check
-        If raiseByMouse Then RefreshPage(True, True)
+    Private Sub RadioLoginType_Change(sender As Object, raiseByMouse As Boolean) Handles RadioLoginType0.Check, RadioLoginType5.Check, RadioLoginType4.Check
+        If Not raiseByMouse Then Return
+        If RadioLoginType4.Checked Then
+            '选择第三方时先确保认证服务器可用；取消则退回原登录方式
+            If Not UltraProThirdPartyLogin.Ensure() Then
+                RestoreLoginRadio()
+                Return
+            End If
+        End If
+        RefreshPage(True, True)
+    End Sub
+
+    ''' <summary>把登录方式单选框恢复成设置里记录的类型，不触发页面切换。</summary>
+    Private Sub RestoreLoginRadio()
+        Select Case Settings.Get(Of McLoginType)("LoginType")
+            Case McLoginType.Ms
+                RadioLoginType5.Checked = True
+            Case McLoginType.Auth
+                RadioLoginType4.Checked = True
+            Case Else
+                RadioLoginType0.Checked = True
+        End Select
     End Sub
 
 #End Region

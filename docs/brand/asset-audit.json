@@ -1,0 +1,30 @@
+{
+  "threshold_max_rgb": 18,
+  "removed_edge_connected_pixels": 359924,
+  "preserved_disconnected_dark_pixels": 4158,
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "source_sha256": "aebdc79fa29f15a0ee0f30529ee55b55d9678ea0f48d7b6de4e96267c2ba1a0f",
+  "source_kind": "user-provided JPEG; no character generation or redraw",
+  "transparent_corners": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "ico_sizes": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    128,
+    256
+  ],
+  "splash_dimensions": [
+    900,
+    480
+  ]
+}

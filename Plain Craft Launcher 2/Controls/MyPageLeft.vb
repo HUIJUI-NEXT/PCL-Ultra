@@ -1,6 +1,25 @@
-Public Class MyPageLeft
+﻿Public Class MyPageLeft
     Inherits Grid
     Private Uuid As Integer = GetUuid()
+
+    Private Shared Sub SettleControlTransform(Item As FrameworkElement)
+        '列表项拥有自己的按压缩放；页面动效不能把它替换成平移或矩阵。
+        Item.RenderTransform = If(TypeOf Item Is MyListItem, DirectCast(New ScaleTransform(1, 1), Transform), Transform.Identity)
+    End Sub
+
+    Private Sub SettlePageTransforms()
+        RenderTransform = Transform.Identity
+        If AnimatedControl Is Nothing Then Return
+        For Each Item As FrameworkElement In GetAllAnimControls(True)
+            SettleControlTransform(Item)
+            If TypeOf Item Is MyListItem Then CType(Item, MyListItem).IsMouseOverAnimationEnabled = True
+        Next
+    End Sub
+
+    Private Sub CancelPageAnimationOnUnload(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        AniStop("PageLeft PageChange " & Uuid)
+        SettlePageTransforms()
+    End Sub
 
     '执行逐个进入动画的控件
     Public Property AnimatedControl As String '需要在 Loaded 之后才能获取到控件，所以不能用 Binding 直接绑定（#6664）
@@ -14,70 +33,86 @@ Public Class MyPageLeft
     Public Shared ReadOnly AnimatedControlProperty As DependencyProperty = DependencyProperty.Register("AnimatedControl", GetType(String), GetType(MyPageLeft), New PropertyMetadata(Nothing))
 
     Public Sub TriggerShowAnimation()
-        If AnimatedControl Is Nothing Then
-            '缩放动画
-            If TypeOf RenderTransform IsNot ScaleTransform Then
-                RenderTransform = New ScaleTransform(0.96, 0.96)
-                RenderTransformOrigin = New Point(0.5, 0.5)
+        If Not UltraMotion.Enabled Then
+            AniStop("PageLeft PageChange " & Uuid)
+            Opacity = 1 : RenderTransform = Transform.Identity
+            If AnimatedControl IsNot Nothing Then
+                For Each Item As FrameworkElement In GetAllAnimControls(True)
+                    Item.Opacity = If(TypeOf Item Is TextBlock, 0.6, 1)
+                    SettleControlTransform(Item)
+                    If TypeOf Item Is MyListItem Then CType(Item, MyListItem).IsMouseOverAnimationEnabled = True
+                Next
             End If
+            Return
+        End If
+        AniStop("PageLeft PageChange " & Uuid)
+        If AnimatedControl Is Nothing Then
+            RenderTransform = New TranslateTransform(0, 6)
             Opacity = 0
             AniStart({
-                AaScaleTransform(Me, 1 - CType(RenderTransform, ScaleTransform).ScaleX, 400,, New AniEaseOutBack(2)),
-                AaOpacity(Me, 1, 100)
+                AaTranslateY(Me, -6, 160,, New AniEaseOutFluent),
+                AaOpacity(Me, 1, 120),
+                AaCode(Sub() RenderTransform = Transform.Identity,, True)
             }, "PageLeft PageChange " & Uuid)
         Else
-            '逐个进入动画
             Dim AniList As New List(Of AniData)
-            Dim Id As Integer = 0, Delay As Integer = 0
+            Dim Index As Integer = 0
             For Each Element As FrameworkElement In GetAllAnimControls(True)
                 Element = MyVirtualizingElement.TryInit(Element)
-                If Element.Visibility = Visibility.Collapsed Then
-                    '还原之前的隐藏动画可能导致的改变（#2436）
-                    Element.Opacity = 1
-                    Element.RenderTransform = New TranslateTransform(0, 0)
+                If Element.Visibility = Visibility.Collapsed OrElse Index >= 10 Then
+                    Element.Opacity = If(TypeOf Element Is TextBlock, 0.6, 1)
+                    SettleControlTransform(Element)
                     If TypeOf Element Is MyListItem Then CType(Element, MyListItem).IsMouseOverAnimationEnabled = True
-                Else
-                    Element.Opacity = 0
-                    Element.RenderTransform = New TranslateTransform(-25, 0)
-                    If TypeOf Element Is MyListItem Then CType(Element, MyListItem).IsMouseOverAnimationEnabled = False
-                    AniList.Add(AaOpacity(Element, If(TypeOf Element Is TextBlock, 0.6, 1), 100, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
-                    AniList.Add(AaTranslateX(Element, 5, 200, Delay, New AniEaseOutFluent))
-                    AniList.Add(AaTranslateX(Element, 20, 300, Delay, New AniEaseOutBack(AniEasePower.Weak)))
-                    If TypeOf Element Is MyListItem Then
-                        AniList.Add(AaCode(
-                        Sub()
-                            CType(Element, MyListItem).IsMouseOverAnimationEnabled = True
-                            CType(Element, MyListItem).RefreshColor(Me, New EventArgs)
-                        End Sub, Delay + 280))
-                    End If
-                    Delay += Math.Max(15 - Id, 7) * 2
-                    Id += 1
+                    Continue For
                 End If
+                Dim Target = Element
+                Dim Delay = Math.Min(48, Index * 6)
+                Target.Opacity = 0
+                Dim IsListItem = TypeOf Target Is MyListItem
+                Target.RenderTransform = If(IsListItem, DirectCast(New ScaleTransform(1, 1), Transform), New TranslateTransform(-6, 0))
+                If TypeOf Target Is MyListItem Then CType(Target, MyListItem).IsMouseOverAnimationEnabled = False
+                AniList.Add(AaOpacity(Target, If(TypeOf Target Is TextBlock, 0.6, 1), 120, Delay))
+                If Not IsListItem Then AniList.Add(AaTranslateX(Target, 6, 160, Delay, New AniEaseOutFluent))
+                AniList.Add(AaCode(Sub()
+                                       SettleControlTransform(Target)
+                                       If TypeOf Target Is MyListItem Then
+                                           CType(Target, MyListItem).IsMouseOverAnimationEnabled = True
+                                           CType(Target, MyListItem).RefreshColor(Me, EventArgs.Empty)
+                                       End If
+                                   End Sub, Delay + 160))
+                Index += 1
             Next
             AniStart(AniList, "PageLeft PageChange " & Uuid)
         End If
     End Sub
     Public Sub TriggerHideAnimation()
+        AniStop("PageLeft PageChange " & Uuid)
+        If Not UltraMotion.Enabled Then
+            Opacity = 0 : SettlePageTransforms()
+            Return
+        End If
         If AnimatedControl Is Nothing Then
-            '缩放动画
-            If TypeOf RenderTransform IsNot ScaleTransform Then
-                RenderTransform = New ScaleTransform(1, 1)
-                RenderTransformOrigin = New Point(0.5, 0.5)
-            End If
+            RenderTransform = New TranslateTransform()
             AniStart({
-                AaScaleTransform(Me, 0.95 - CType(RenderTransform, ScaleTransform).ScaleX, 110,, New AniEaseInFluent(AniEasePower.Weak)),
-                AaOpacity(Me, -Opacity, 80, 30)
+                AaTranslateY(Me, -3, 80,, New AniEaseInFluent),
+                AaOpacity(Me, -Opacity, 80),
+                AaCode(AddressOf SettlePageTransforms,, True)
             }, "PageLeft PageChange " & Uuid)
         Else
-            '逐个退出动画
             Dim AniList As New List(Of AniData)
-            Dim Id As Integer = 0
-            Dim Controls = GetAllAnimControls()
-            For Each Element As FrameworkElement In Controls
-                AniList.Add(AaOpacity(Element, -Element.Opacity, 50, 70 / Controls.Count * Id))
-                AniList.Add(AaTranslateX(Element, -6, 50, 70 / Controls.Count * Id))
-                Id += 1
+            Dim Index As Integer = 0
+            For Each Element As FrameworkElement In GetAllAnimControls()
+                If Index < 10 Then
+                    Dim Delay = Math.Min(42, Index * 6)
+                    Element.RenderTransform = If(TypeOf Element Is MyListItem, DirectCast(New ScaleTransform(1, 1), Transform), New TranslateTransform())
+                    AniList.Add(AaOpacity(Element, -Element.Opacity, 60, Delay))
+                    If Not TypeOf Element Is MyListItem Then AniList.Add(AaTranslateX(Element, -3, 60, Delay))
+                Else
+                    Element.Opacity = 0 : SettleControlTransform(Element)
+                End If
+                Index += 1
             Next
+            AniList.Add(AaCode(AddressOf SettlePageTransforms,, True))
             AniStart(AniList, "PageLeft PageChange " & Uuid)
         End If
     End Sub

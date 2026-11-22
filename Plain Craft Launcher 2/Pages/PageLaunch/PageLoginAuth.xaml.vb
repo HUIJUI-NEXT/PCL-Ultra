@@ -22,6 +22,29 @@ Public Class PageLoginAuth
             End If
         End If
         IsFirstLoad = False
+        RefreshServerLine()
+    End Sub
+
+    ''' <summary>刷新底部显示的认证服务器地址。</summary>
+    Private Sub RefreshServerLine()
+        Dim Address As String = UltraProThirdPartyLogin.CurrentServer()
+        If String.IsNullOrWhiteSpace(Address) Then
+            LabAuthServer.Text = "尚未选择第三方认证服务器"
+        Else
+            Dim Host As String = Address
+            Try
+                Host = New Uri(Address).Host
+            Catch
+            End Try
+            LabAuthServer.Text = "认证服务器：" & Host
+        End If
+    End Sub
+
+    Private Sub BtnAuthServer_Click(sender As Object, e As EventArgs) Handles BtnAuthServer.Click
+        If UltraProThirdPartyLogin.Choose() Then
+            RefreshServerLine()
+            FrmLaunchLeft?.RefreshPage(True, False)
+        End If
     End Sub
     ''' <summary>
     ''' 获取当前页面的登录信息。

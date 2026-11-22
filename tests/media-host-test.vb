@@ -3,20 +3,75 @@ Imports System.IO
 Imports System.Reflection
 Imports System.Windows
 Imports System.Windows.Threading
+Imports System.Windows.Media
+Imports MeloongCore
 Imports PCL
 
 Module MediaHostTest
     Private Failure As Exception
+    Private Checks As Integer
+    Private Sub Check(Value As Boolean, Message As String)
+        If Not Value Then Throw New Exception(Message)
+        Checks += 1
+    End Sub
+    Private Sub ColorBoundaryChecks(App As System.Windows.Application)
+        Dim Gradient As New LinearGradientBrush(Colors.Red, Colors.Blue, 90) With {.Opacity = 0.5, .ColorInterpolationMode = ColorInterpolationMode.SRgbLinearInterpolation}
+        Gradient.Freeze()
+        Dim Sample As New ModBase.MyColor(DirectCast(Gradient, Object))
+        Check(Sample.R = 128 AndAlso Sample.B = 128 AndAlso Sample.G = 0 AndAlso Sample.A = 128, "Boxed gradient midpoint/opacity conversion failed")
+        Dim Typed As New ModBase.MyColor(DirectCast(Gradient, Brush))
+        Check(Typed = Sample, "Brush and object color conversions disagreed")
+        Check(Gradient.IsFrozen AndAlso Gradient.GradientStops(0).Color = Colors.Red AndAlso Gradient.Opacity = 0.5, "Color conversion mutated the shared gradient")
+        Dim Solid As New SolidColorBrush(Colors.Cyan) With {.Opacity = 0.25}
+        Check(New ModBase.MyColor(Solid).A = 64, "Solid brush opacity was lost")
+        Dim Radial As New RadialGradientBrush(Colors.Red, Colors.Blue)
+        Check(New ModBase.MyColor(DirectCast(Radial, Object)).A = 255, "Radial gradient conversion failed")
+        Check(New ModBase.MyColor(DirectCast(New ImageBrush(), Object)).A = 0, "Non-color brush did not use transparent fallback")
+        Check(New ModBase.MyColor(DirectCast(Color.FromArgb(77, 1, 2, 3), Object)).A = 77, "Boxed WPF color conversion failed")
+        Check(New ModBase.MyColor(DirectCast(System.Drawing.Color.FromArgb(66, 1, 2, 3), Object)).A = 66, "Boxed drawing color conversion failed")
+        Dim Rejected As Boolean
+        Try
+            Dim Unsupported As New ModBase.MyColor(New Object())
+        Catch ex As ArgumentException
+            Rejected = True
+        End Try
+        Check(Rejected, "Unsupported color object was not rejected explicitly")
+        App.Resources("MediaTestSolid") = Solid
+        Dim Subject As New System.Windows.Controls.Border With {.Background = Gradient}
+        Dim Animation = ModAnimation.AaColor(Subject, System.Windows.Controls.Border.BackgroundProperty, "MediaTestSolid", 100)
+        Animation.TimeFinished = 100
+        GetType(ModAnimation).GetMethod("AniRun", BindingFlags.Static Or BindingFlags.NonPublic).Invoke(Nothing, {Animation})
+        Dim Animated = TryCast(Subject.Background, SolidColorBrush)
+        Check(Animated IsNot Nothing AndAlso Animated.Color.A = 64 AndAlso Animated.Color.G = 255 AndAlso Animated.Color.B = 255, "Gradient-to-solid animation did not reach the effective target color")
+        App.Resources("MediaTestGradient") = Gradient
+        Animation = ModAnimation.AaColor(Subject, System.Windows.Controls.Border.BackgroundProperty, "MediaTestGradient", 100)
+        Animation.TimeFinished = 100
+        GetType(ModAnimation).GetMethod("AniRun", BindingFlags.Static Or BindingFlags.NonPublic).Invoke(Nothing, {Animation})
+        Check(DirectCast(Subject.Background, SolidColorBrush).Color.A = 128, "Gradient target could not be interpolated safely")
+        Check(CStr(DirectCast(Animation.Obj, Object())(2)) = "MediaTestGradient", "Gradient animation lost its final dynamic resource reference")
+        Console.WriteLine("PASS shared color/gradient boundary: " & Checks & " checks")
+    End Sub
     <STAThread>
     Sub Main(Args As String())
         Try
+            Check(Threading.Thread.CurrentThread.GetApartmentState() = Threading.ApartmentState.STA, "Native media fixture requires STA")
+            MeloongCore.Main.Init("PCL-Media-Host-Isolated")
+            ConfigProviders.Default = New JsonConfigProvider(Path.Combine(Paths.BaseThenName, "core-config.json"))
+            For Each Entry In Settings.Entries.Values
+                If Entry.Source = Settings.Sources.Instance Then Continue For
+                Entry.Source = Settings.Sources.Normal : Entry.Encrypted = False : Entry.OnChanged = Nothing
+                Entry.Set(Entry.DefaultValue, Nothing)
+            Next
+            Settings.Entries("SystemSystemCache").Set(Path.Combine(Paths.Base, "isolated-cache"), Nothing)
             Dim App As New System.Windows.Application With {.ShutdownMode = ShutdownMode.OnExplicitShutdown}
             AddHandler App.DispatcherUnhandledException, Sub(sender, e)
-                                                            Failure = e.Exception
+                                                            If Failure Is Nothing Then Failure = e.Exception
                                                             Console.Error.WriteLine(e.Exception.ToString())
                                                             e.Handled = True
                                                         End Sub
-            Dim Folder = Path.Combine(Path.GetTempPath(), "ultra-native-media-" & Guid.NewGuid().ToString("N"))
+            Check(Path.GetFullPath(Paths.BaseThenName).StartsWith(Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory), StringComparison.OrdinalIgnoreCase), "Media configuration escaped isolated copy")
+            ColorBoundaryChecks(App)
+            Dim Folder = Path.Combine(Paths.BaseThenName, "media-fixture")
             Directory.CreateDirectory(Folder)
             Dim Hex = "47494638396101000100800000000000FFFFFF21F904000A0000002C000000000100010000020244010021F90400190000002C00000000010001000002024C01003B"
             Dim Bytes(Hex.Length \ 2 - 1) As Byte

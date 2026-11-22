@@ -63,7 +63,7 @@ Public Class MyCheckBox
         End Try
     End Sub
     Private Sub SyncUI()
-        If AniControlEnabled = 0 AndAlso IsLoaded Then '防止默认属性变更触发动画
+        If AniControlEnabled = 0 AndAlso IsLoaded AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             AllowMouseDown = False
             If Checked Then
                 '由无变有
@@ -73,7 +73,7 @@ Public Class MyCheckBox
                       AaScale(ShapeBorder, 6, AnimationTimeOfCheck * 2, AnimationTimeOfCheck * 0.7, New AniEaseOutBack, , True)
                  }, "MyCheckBox Scale " & Uuid)
                 AniStart({
-                      AaColor(ShapeBorder, Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver, "ColorBrush3", "ColorBrush2"), "ColorBrushGray5"), AnimationTimeOfCheck)
+                      AaColor(ShapeBorder, Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush2"), "ColorBrushGray5"), AnimationTimeOfCheck)
                  }, "MyCheckBox BorderColor " & Uuid)
                 AniStart({
                       AaCode(Sub() AllowMouseDown = True, AnimationTimeOfCheck * 2)
@@ -86,7 +86,7 @@ Public Class MyCheckBox
                       AaScale(ShapeBorder, 6, AnimationTimeOfCheck * 2, AnimationTimeOfCheck * 0.7, New AniEaseOutBack, , True)
                  }, "MyCheckBox Scale " & Uuid)
                 AniStart({
-                      AaColor(ShapeBorder, Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver, "ColorBrush3", "ColorBrush1"), "ColorBrushGray5"), AnimationTimeOfCheck)
+                      AaColor(ShapeBorder, Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush1"), "ColorBrushGray5"), AnimationTimeOfCheck)
                  }, "MyCheckBox BorderColor " & Uuid)
                 AniStart({
                       AaCode(Sub() AllowMouseDown = True, AnimationTimeOfCheck * 2)
@@ -97,14 +97,16 @@ Public Class MyCheckBox
             AniStop("MyCheckBox Scale " & Uuid)
             AniStop("MyCheckBox BorderColor " & Uuid)
             AniStop("MyCheckBox AllowMouseDown " & Uuid)
+            AllowMouseDown = True
+            ShapeBorder.Width = 18 : ShapeBorder.Height = 18
             If Checked Then
                 CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX = 1
                 CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleY = 1
-                ShapeBorder.SetResourceReference(Border.BorderBrushProperty, If(IsEnabled, "ColorBrush2", "ColorBrushGray5"))
+                ShapeBorder.SetResourceReference(Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush2"), "ColorBrushGray5"))
             Else
                 CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX = 0
                 CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleY = 0
-                ShapeBorder.SetResourceReference(Border.BorderBrushProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"))
+                ShapeBorder.SetResourceReference(Border.BorderBrushProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush1"), "ColorBrushGray5"))
             End If
         End If
     End Sub
@@ -131,84 +133,125 @@ Public Class MyCheckBox
 
     Private MouseDowned As Boolean = False
     Private AllowMouseDown As Boolean = True
+    Private IsKeyboardDown As Boolean
+    Private MotionSubscribed As Boolean
+
+    Private Sub InvokeClick()
+        If Not IsEnabled Then Return
+        Logger.Info($"按下复选框（{(Not Checked)}）：{Text}")
+        SetChecked(Not Checked, True)
+    End Sub
     Private Sub Checkbox_MouseUp() Handles Me.MouseLeftButtonUp
         If Not MouseDowned Then Return
-        Logger.Info($"按下复选框（{(Not Checked)}）：{Text}")
-        MouseDowned = False
-        SetChecked(Not Checked, True)
-        AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, "ColorBrushHalfWhite", 100), "MyCheckBox Background " & Uuid)
+        Dim Confirm = IsEnabled AndAlso IsMouseOver
+        CancelPress()
+        If Confirm Then InvokeClick()
     End Sub
     Private Sub Checkbox_MouseDown() Handles Me.MouseLeftButtonDown
-        If Not AllowMouseDown Then Return
-        MouseDowned = True
+        If Not IsEnabled OrElse Not AllowMouseDown Then Return
         Focus()
-        AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, "ColorBrushBg1", 100), "MyCheckBox Background " & Uuid)
-        If Checked Then
-            AniStart({
-                     AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, 1000, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
-                     AaScaleTransform(ShapeCheck, 0.9 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, 1000, , New AniEaseOutFluent(AniEasePower.Strong))
-                 }, "MyCheckBox Scale " & Uuid)
-        Else
-            AniStart(AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, 1000, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
-        End If
+        MouseDowned = CaptureMouse()
+        RefreshPress()
     End Sub
     Private Sub Checkbox_MouseLeave() Handles Me.MouseLeave
-        If Not MouseDowned Then Return
+        If MouseDowned Then CancelPress()
+    End Sub
+    Private Sub Checkbox_LostCapture() Handles Me.LostMouseCapture
+        If MouseDowned Then CancelPress()
+    End Sub
+    Private Sub CancelPress()
         MouseDowned = False
-        AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, "ColorBrushHalfWhite", 100), "MyCheckBox Background " & Uuid)
-        If Checked Then
+        IsKeyboardDown = False
+        If IsMouseCaptured Then ReleaseMouseCapture()
+        RefreshPress()
+    End Sub
+    Private Sub RefreshPress()
+        Dim Pressed = IsEnabled AndAlso (MouseDowned OrElse IsKeyboardDown)
+        Dim Width = If(Pressed, 16.5, 18)
+        Dim Scale = If(Checked, If(Pressed, 0.9, 1), 0)
+        Dim Background = If(Pressed, "ColorBrushBg1", "ColorBrushHalfWhite")
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
+            AniStart(AaColor(ShapeBorder, Border.BackgroundProperty, Background, 100), "MyCheckBox Background " & Uuid)
             AniStart({
-                     AaScale(ShapeBorder, 18 - ShapeBorder.Width, 400, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
-                     AaScaleTransform(ShapeCheck, 1 - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, 500, , New AniEaseOutFluent(AniEasePower.Strong))
+                     AaScale(ShapeBorder, Width - ShapeBorder.Width, If(Pressed, 1000, 400), , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True),
+                     AaScaleTransform(ShapeCheck, Scale - CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX, If(Pressed, 1000, 500), , New AniEaseOutFluent(AniEasePower.Strong))
                  }, "MyCheckBox Scale " & Uuid)
         Else
-            AniStart(AaScale(ShapeBorder, 18 - ShapeBorder.Width, 400, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyCheckBox Scale " & Uuid)
+            AniStop("MyCheckBox Scale " & Uuid) : AniStop("MyCheckBox Background " & Uuid)
+            ShapeBorder.Width = Width : ShapeBorder.Height = Width
+            CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleX = Scale
+            CType(ShapeCheck.RenderTransform, ScaleTransform).ScaleY = Scale
+            ShapeBorder.SetResourceReference(Border.BackgroundProperty, Background)
         End If
+    End Sub
+    Private Sub Checkbox_KeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
+        If Not IsEnabled OrElse e.OriginalSource IsNot Me Then Return
+        If e.Key = Key.Escape Then
+            CancelPress() : Return
+        End If
+        If e.Key <> Key.Space AndAlso e.Key <> Key.Enter Then Return
+        e.Handled = True
+        If e.IsRepeat Then Return
+        If e.Key = Key.Space Then
+            IsKeyboardDown = True : RefreshPress()
+        Else
+            InvokeClick()
+        End If
+    End Sub
+    Private Sub Checkbox_KeyUp(sender As Object, e As KeyEventArgs) Handles Me.KeyUp
+        If e.Key <> Key.Space OrElse Not IsKeyboardDown OrElse e.OriginalSource IsNot Me Then Return
+        Dim Confirm = IsEnabled AndAlso IsKeyboardFocusWithin
+        CancelPress() : e.Handled = True
+        If Confirm Then InvokeClick()
+    End Sub
+    Private Sub Checkbox_FocusChanged() Handles Me.GotKeyboardFocus, Me.LostKeyboardFocus
+        If Not IsKeyboardFocusWithin Then CancelPress()
+        RefreshColor()
+    End Sub
+    Private Sub Checkbox_Loaded() Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        RefreshColor()
+    End Sub
+    Private Sub Checkbox_Unloaded() Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        CancelPress()
+        For Each AnimationName As String In {"Scale", "BorderColor", "AllowMouseDown", "TextColor", "Background"}
+            AniStop("MyCheckBox " & AnimationName & " " & Uuid)
+        Next
+        AllowMouseDown = True
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        If Not UltraMotion.Enabled Then CancelPress() : SyncUI()
+        RefreshColor()
     End Sub
 
     '指向动画
 
     Private Const AnimationTimeOfMouseIn As Integer = 100
     Private Const AnimationTimeOfMouseOut As Integer = 200
-    Private Sub Checkbox_IsEnabledChanged() Handles Me.IsEnabledChanged
-        If IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
-            '有动画
-            If IsEnabled Then
-                '可用
-                Checkbox_MouseLeaveAnimation()
-            Else
-                '不可用
-                AniStart({
-                         AaColor(ShapeBorder, Border.BorderBrushProperty, ColorGray5 - ShapeBorder.BorderBrush, AnimationTimeOfMouseOut)
-                 }, "MyCheckBox BorderColor " & Uuid)
-                AniStart({
-                         AaColor(LabText, TextBlock.ForegroundProperty, ColorGray5 - LabText.Foreground, AnimationTimeOfMouseOut)
-                 }, "MyCheckBox TextColor " & Uuid)
-            End If
+    Private Sub RefreshColor() Handles Me.IsEnabledChanged, Me.MouseEnter, Me.MouseLeave
+        If Not IsEnabled Then CancelPress()
+        Dim Active = IsEnabled AndAlso (IsMouseOver OrElse IsKeyboardFocusWithin)
+        Dim BorderKey = If(Not IsEnabled, "ColorBrushGray5", If(Active, "ColorBrush3", If(Checked, "ColorBrush2", "ColorBrush1")))
+        Dim TextKey = If(Not IsEnabled, "ColorBrushGray5", If(Active, "ColorBrush3", "ColorBrush1"))
+        ShapeBorder.BorderThickness = New Thickness(If(IsEnabled AndAlso IsKeyboardFocusWithin, 2, 1.1))
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
+            Dim Duration = If(Active, AnimationTimeOfMouseIn, AnimationTimeOfMouseOut)
+            AniStart(AaColor(ShapeBorder, Border.BorderBrushProperty, BorderKey, Duration), "MyCheckBox BorderColor " & Uuid)
+            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, TextKey, Duration), "MyCheckBox TextColor " & Uuid)
         Else
-            '无动画
             AniStop("MyCheckBox TextColor " & Uuid)
             AniStop("MyCheckBox BorderColor " & Uuid)
-            LabText.SetResourceReference(TextBlock.ForegroundProperty, If(Me.IsEnabled, "ColorBrush1", "ColorBrushGray5"))
-            ShapeBorder.SetResourceReference(Border.BorderBrushProperty, If(Me.IsEnabled, If(Checked, "ColorBrush2", "ColorBrush1"), "ColorBrushGray5"))
+            LabText.SetResourceReference(TextBlock.ForegroundProperty, TextKey)
+            ShapeBorder.SetResourceReference(Border.BorderBrushProperty, BorderKey)
         End If
-    End Sub
-    Private Sub Checkbox_MouseEnterAnimation() Handles Me.MouseEnter
-        AniStart({
-                 AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseIn)
-         }, "MyCheckBox TextColor " & Uuid)
-        AniStart({
-                 AaColor(ShapeBorder, Border.BorderBrushProperty, "ColorBrush3", AnimationTimeOfMouseIn)
-         }, "MyCheckBox BorderColor " & Uuid)
-    End Sub
-    Private Sub Checkbox_MouseLeaveAnimation() Handles Me.MouseLeave
-        If Not IsEnabled Then Return 'MouseLeave 比 IsEnabledChanged 后执行，所以如果自定义事件修改了 IsEnabled，将导致显示错误
-        AniStart({
-                 AaColor(LabText, TextBlock.ForegroundProperty, If(Me.IsEnabled, "ColorBrush1", "ColorBrushGray5"), AnimationTimeOfMouseOut)
-         }, "MyCheckBox TextColor " & Uuid)
-        AniStart({
-                 AaColor(ShapeBorder, Border.BorderBrushProperty, If(Me.IsEnabled, If(Checked, "ColorBrush2", "ColorBrush1"), "ColorBrushGray5"), AnimationTimeOfMouseOut)
-         }, "MyCheckBox BorderColor " & Uuid)
     End Sub
 
 #Region "设置"

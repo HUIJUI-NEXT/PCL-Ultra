@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,10 @@
 <a href="https://github.com/Meloong-Git/PCL">Upstream PCL</a> · <a href="../../issues">Сообщить об ошибке</a> · <a href="../../issues/new">Предложить функцию</a> · <a href="../../releases">История изменений</a>
 
 </div>
+
+> **Этот перевод относится к версии 2.0.0.** Актуальная версия — **2.1.9**; см. [README.md](README.md) и [docs/RELEASE-2.1.9.md](docs/RELEASE-2.1.9.md).
+
+
 
 ## Версия 2.0.0
 

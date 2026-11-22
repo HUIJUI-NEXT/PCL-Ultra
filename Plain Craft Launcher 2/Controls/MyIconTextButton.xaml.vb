@@ -64,110 +64,132 @@ Public Class MyIconTextButton
     Public Shared ReadOnly ColorTypeProperty As DependencyProperty =
         DependencyProperty.Register("ColorType", GetType(ColorState), GetType(MyIconTextButton), New PropertyMetadata(ColorState.Black))
 
-    '点击事件
-
+    '鼠标与键盘共享确认入口，保留原有 Click 和 RaiseCustomEvent 顺序。
     Public Event Click(sender As Object, e As RouteEventArgs)
-    Private IsMouseDown As Boolean = False
-    Private Sub MyIconTextButton_MouseUp() Handles Me.MouseLeftButtonUp
-        If Not IsMouseDown Then Return
+    Private IsMouseDown As Boolean
+    Private IsKeyboardDown As Boolean
+    Private MotionSubscribed As Boolean
+
+    Private Sub Button_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        RefreshColor()
+    End Sub
+
+    Private Sub Button_Unloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        CancelPress()
+        AniStop("MyIconTextButton Checked " & Uuid)
+        AniStop("MyIconTextButton Color " & Uuid)
+    End Sub
+
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(sender, e)))
+            Return
+        End If
+        If IsLoaded Then RefreshColor()
+    End Sub
+
+    Private Sub CancelPress()
+        IsMouseDown = False
+        IsKeyboardDown = False
+        If IsMouseCaptured Then ReleaseMouseCapture()
+    End Sub
+
+    Private Sub InvokeClick()
+        If Not IsEnabled Then Return
         Logger.Info($"按下带图标按钮：{Text}")
-        IsMouseDown = False
         RaiseEvent Click(Me, New RouteEventArgs(True))
-        RaiseCustomEvent() '自定义事件
+        RaiseCustomEvent()
+    End Sub
+
+    Private Sub MyIconTextButton_MouseUp(sender As Object, e As MouseButtonEventArgs) Handles Me.MouseLeftButtonUp
+        If Not IsMouseDown Then Return
+        Dim Confirm = IsEnabled AndAlso IsMouseOver
+        CancelPress()
+        RefreshColor()
+        If Confirm Then InvokeClick()
+    End Sub
+
+    Private Sub MyIconTextButton_MouseDown(sender As Object, e As MouseButtonEventArgs) Handles Me.MouseLeftButtonDown
+        If Not IsEnabled Then Return
+        Focus()
+        IsMouseDown = CaptureMouse()
         RefreshColor()
     End Sub
-    Private Sub MyIconTextButton_MouseDown() Handles Me.MouseLeftButtonDown
-        IsMouseDown = True
+
+    Private Sub MyIconTextButton_MouseLeave(sender As Object, e As MouseEventArgs) Handles Me.MouseLeave
+        CancelPress()
         RefreshColor()
     End Sub
-    Private Sub MyIconTextButton_MouseLeave() Handles Me.MouseLeave
+
+    Private Sub MyIconTextButton_LostCapture(sender As Object, e As MouseEventArgs) Handles Me.LostMouseCapture
+        If Not IsMouseDown Then Return
         IsMouseDown = False
         RefreshColor()
     End Sub
 
-    '动画
+    Private Sub Button_KeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
+        If Not IsEnabled OrElse e.IsRepeat OrElse e.OriginalSource IsNot Me Then Return
+        If e.Key = Key.Escape Then
+            CancelPress()
+            RefreshColor()
+            Return
+        End If
+        If e.Key <> Key.Enter AndAlso e.Key <> Key.Space Then Return
+        e.Handled = True
+        If e.Key = Key.Space Then
+            IsKeyboardDown = True
+            RefreshColor()
+        Else
+            InvokeClick()
+        End If
+    End Sub
 
-    Private Const AnimationTimeOfMouseIn As Integer = 100 '鼠标指向动画长度
-    Private Const AnimationTimeOfMouseOut As Integer = 150 '鼠标移出动画长度
-    Private Sub RefreshColor(Optional obj = Nothing, Optional e = Nothing) Handles Me.MouseEnter, Me.Loaded, Me.IsEnabledChanged
+    Private Sub Button_KeyUp(sender As Object, e As KeyEventArgs) Handles Me.KeyUp
+        If e.Key <> Key.Space OrElse Not IsKeyboardDown Then Return
+        IsKeyboardDown = False
+        RefreshColor()
+        e.Handled = True
+        If IsKeyboardFocusWithin Then InvokeClick()
+    End Sub
+
+    Private Sub Button_FocusChanged(sender As Object, e As KeyboardFocusChangedEventArgs) Handles Me.GotKeyboardFocus, Me.LostKeyboardFocus
+        If Not IsKeyboardFocusWithin Then CancelPress()
+        RefreshColor()
+    End Sub
+
+    Private Const AnimationTimeOfMouseIn As Integer = 100
+    Private Const AnimationTimeOfMouseOut As Integer = 160
+    Private Sub RefreshColor(Optional obj As Object = Nothing, Optional e As Object = Nothing) Handles Me.MouseEnter, Me.IsEnabledChanged
         Try
-            If IsLoaded AndAlso AniControlEnabled = 0 AndAlso Not False.Equals(e) Then '防止默认属性变更触发动画，若强制不执行动画，则 e 为 False
-
-                Select Case ColorType
-                    Case ColorState.Black
-                        If IsMouseDown Then
-                            '按下
-                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrush6", 70), "MyIconTextButton Color " & Uuid)
-                        ElseIf IsMouseOver Then
-                            '指向
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush3", AnimationTimeOfMouseIn),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseIn)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushBg1", AnimationTimeOfMouseIn), "MyIconTextButton Color " & Uuid)
-                        ElseIf IsEnabled Then
-                            '正常
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush1", AnimationTimeOfMouseOut),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush1", AnimationTimeOfMouseOut)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyIconTextButton Color " & Uuid)
-                        Else
-                            '禁用
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrushGray5", 100),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrushGray5", 100)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyIconTextButton Color " & Uuid)
-                        End If
-                    Case ColorState.Highlight
-                        If IsMouseDown Then
-                            '按下
-                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrush6", 70), "MyIconTextButton Color " & Uuid)
-                        ElseIf IsMouseOver Then
-                            '指向
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush3", AnimationTimeOfMouseIn),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseIn)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, "ColorBrushBg1", AnimationTimeOfMouseIn), "MyIconTextButton Color " & Uuid)
-                        ElseIf IsEnabled Then
-                            '正常
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrush3", AnimationTimeOfMouseOut),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseOut)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyIconTextButton Color " & Uuid)
-                        Else
-                            '禁用
-                            AniStart({
-                                AaColor(ShapeLogo, Shapes.Path.FillProperty, "ColorBrushGray5", 100),
-                                AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrushGray5", 100)
-                            }, "MyIconTextButton Checked " & Uuid)
-                            AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyIconTextButton Color " & Uuid)
-                        End If
-                End Select
-
+            If Not IsEnabled Then CancelPress()
+            Dim Active = IsEnabled AndAlso (IsMouseOver OrElse IsKeyboardFocusWithin)
+            Dim Pressed = IsEnabled AndAlso (IsMouseDown OrElse IsKeyboardDown)
+            Dim TextKey = If(Not IsEnabled, "ColorBrushGray5", If(Active OrElse ColorType = ColorState.Highlight, "ColorBrush3", "ColorBrush1"))
+            Dim BackgroundKey = If(Pressed, "ColorBrush6", If(Active, "ColorBrushBg1", "ColorBrushSemiTransparent"))
+            If IsKeyboardFocusWithin AndAlso IsEnabled Then
+                SetResourceReference(BorderBrushProperty, "ColorBrush3")
             Else
-
-                '不使用动画
+                BorderBrush = Brushes.Transparent
+            End If
+            If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled AndAlso Not False.Equals(e) Then
+                Dim Duration = If(Active, AnimationTimeOfMouseIn, AnimationTimeOfMouseOut)
+                AniStart({AaColor(ShapeLogo, Shapes.Path.FillProperty, TextKey, Duration), AaColor(LabText, TextBlock.ForegroundProperty, TextKey, Duration)}, "MyIconTextButton Checked " & Uuid)
+                AniStart(AaColor(Me, BackgroundProperty, BackgroundKey, If(Pressed, 70, Duration)), "MyIconTextButton Color " & Uuid)
+            Else
                 AniStop("MyIconTextButton Checked " & Uuid)
                 AniStop("MyIconTextButton Color " & Uuid)
-                Select Case ColorType
-                    Case ColorState.Black
-                        Background = ColorSemiTransparent
-                        ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"))
-                        LabText.SetResourceReference(TextBlock.ForegroundProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"))
-                    Case ColorState.Highlight
-                        Background = ColorSemiTransparent
-                        ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, If(IsEnabled, "ColorBrush3", "ColorBrushGray5"))
-                        LabText.SetResourceReference(TextBlock.ForegroundProperty, If(IsEnabled, "ColorBrush3", "ColorBrushGray5"))
-                End Select
-
+                ShapeLogo.SetResourceReference(Shapes.Path.FillProperty, TextKey)
+                LabText.SetResourceReference(TextBlock.ForegroundProperty, TextKey)
+                SetResourceReference(BackgroundProperty, BackgroundKey)
             End If
         Catch ex As Exception
             Logger.Warn(ex, "刷新带图标按钮颜色出错")
         End Try
     End Sub
-
 End Class

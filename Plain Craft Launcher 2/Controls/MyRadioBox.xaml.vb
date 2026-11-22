@@ -99,7 +99,7 @@ Public Class MyRadioBox
         End Try
     End Sub
     Private Sub SyncUI()
-        If AniControlEnabled = 0 AndAlso IsLoaded Then '防止默认属性变更触发动画
+        If AniControlEnabled = 0 AndAlso IsLoaded AndAlso UltraMotion.Enabled Then '防止默认属性变更触发动画
             If Checked Then
                 '由无变有
                 If ShapeDot.Opacity < 0.01 Then ShapeDot.Opacity = 1
@@ -112,7 +112,7 @@ Public Class MyRadioBox
                           AaOpacity(ShapeDot, 1 - ShapeDot.Opacity, AnimationTimeOfCheck * 0.5, AnimationTimeOfCheck * 0.6)
                      }, "MyRadioBox Dot " & Uuid)
                 AniStart({
-                          AaColor(ShapeBorder, Ellipse.StrokeProperty, If(IsMouseOver, "ColorBrush3", If(IsEnabled, "ColorBrush2", "ColorBrushGray5")), AnimationTimeOfCheck)
+                          AaColor(ShapeBorder, Ellipse.StrokeProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush2"), "ColorBrushGray5"), AnimationTimeOfCheck)
                      }, "MyRadioBox BorderColor " & Uuid)
             Else
                 '由有变无
@@ -124,7 +124,7 @@ Public Class MyRadioBox
                           AaOpacity(ShapeDot, -ShapeDot.Opacity, AnimationTimeOfCheck * 0.5, AnimationTimeOfCheck * 0.2)
                      }, "MyRadioBox Dot " & Uuid)
                 AniStart({
-                          AaColor(ShapeBorder, Ellipse.StrokeProperty, If(IsMouseOver, "ColorBrush3", If(IsEnabled, "ColorBrush1", "ColorBrushGray5")), AnimationTimeOfCheck)
+                          AaColor(ShapeBorder, Ellipse.StrokeProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush1"), "ColorBrushGray5"), AnimationTimeOfCheck)
                      }, "MyRadioBox BorderColor " & Uuid)
             End If
         Else
@@ -132,18 +132,19 @@ Public Class MyRadioBox
             AniStop("MyRadioBox Border " & Uuid)
             AniStop("MyRadioBox Dot " & Uuid)
             AniStop("MyRadioBox BorderColor " & Uuid)
+            ShapeBorder.Width = 18 : ShapeBorder.Height = 18
             If Checked Then
                 ShapeDot.Width = 9
                 ShapeDot.Height = 9
                 ShapeDot.Opacity = 1
                 ShapeDot.Margin = New Thickness(5.5, 0, 0, 0)
-                ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(IsEnabled, "ColorBrush2", "ColorBrushGray5"))
+                ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush2"), "ColorBrushGray5"))
             Else
                 ShapeDot.Width = 0
                 ShapeDot.Height = 0
                 ShapeDot.Opacity = 0
                 ShapeDot.Margin = New Thickness(10, 0, 0, 0)
-                ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"))
+                ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(IsEnabled, If(IsMouseOver OrElse IsKeyboardFocusWithin, "ColorBrush3", "ColorBrush1"), "ColorBrushGray5"))
             End If
         End If
     End Sub
@@ -167,29 +168,118 @@ Public Class MyRadioBox
     '点击事件
 
     Private MouseDowned As Boolean = False
-    Private AllowMouseDown As Boolean = True
-    Private Sub Radiobox_MouseUp() Handles Me.MouseLeftButtonUp
-        If Not MouseDowned Then Return
+    Private IsKeyboardDown As Boolean
+    Private MotionSubscribed As Boolean
+
+    Private Sub InvokeClick()
+        If Not IsEnabled Then Return
         Logger.Info($"按下单选框：{Text}")
         SetChecked(True, True)
-        MouseDowned = False
-        AniStart(AaColor(ShapeBorder, Ellipse.FillProperty, "ColorBrushHalfWhite", 100), "MyRadioBox Background " & Uuid)
+    End Sub
+    Private Sub Radiobox_MouseUp() Handles Me.MouseLeftButtonUp
+        If Not MouseDowned Then Return
+        Dim Confirm = IsEnabled AndAlso IsMouseOver
+        CancelPress()
+        If Confirm Then InvokeClick()
     End Sub
     Private Sub Radiobox_MouseDown() Handles Me.MouseLeftButtonDown
-        MouseDowned = True
+        If Not IsEnabled Then Return
         Focus()
-        AniStart(AaColor(ShapeBorder, Ellipse.FillProperty, "ColorBrushBg1", 100), "MyRadioBox Background " & Uuid)
-        If Not Checked Then
-            AniStart(AaScale(ShapeBorder, 16.5 - ShapeBorder.Width, 1000, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyRadioBox Border " & Uuid)
-        End If
+        MouseDowned = CaptureMouse()
+        RefreshPress()
     End Sub
     Private Sub Radiobox_MouseLeave() Handles Me.MouseLeave
-        If Not MouseDowned Then Return
+        If MouseDowned Then CancelPress()
+    End Sub
+    Private Sub Radiobox_LostCapture() Handles Me.LostMouseCapture
+        If MouseDowned Then CancelPress()
+    End Sub
+    Private Sub CancelPress()
         MouseDowned = False
-        AniStart(AaColor(ShapeBorder, Ellipse.FillProperty, "ColorBrushHalfWhite", 100), "MyRadioBox Background " & Uuid)
-        If Not Checked Then
-            AniStart(AaScale(ShapeBorder, 18 - ShapeBorder.Width, 400, , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyRadioBox Border " & Uuid)
+        IsKeyboardDown = False
+        If IsMouseCaptured Then ReleaseMouseCapture()
+        RefreshPress()
+    End Sub
+    Private Sub RefreshPress()
+        Dim Pressed = IsEnabled AndAlso (MouseDowned OrElse IsKeyboardDown)
+        Dim Width = If(Pressed AndAlso Not Checked, 16.5, 18)
+        Dim Background = If(Pressed, "ColorBrushBg1", "ColorBrushHalfWhite")
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
+            AniStart(AaColor(ShapeBorder, Ellipse.FillProperty, Background, 100), "MyRadioBox Background " & Uuid)
+            If Not Checked Then AniStart(AaScale(ShapeBorder, Width - ShapeBorder.Width, If(Pressed, 1000, 400), , New AniEaseOutFluent(AniEasePower.Strong), Absolute:=True), "MyRadioBox Border " & Uuid)
+        Else
+            AniStop("MyRadioBox Background " & Uuid) : AniStop("MyRadioBox Border " & Uuid)
+            ShapeBorder.Width = Width : ShapeBorder.Height = Width
+            ShapeBorder.SetResourceReference(Ellipse.FillProperty, Background)
         End If
+    End Sub
+    Private Sub Radiobox_KeyDown(sender As Object, e As KeyEventArgs) Handles Me.KeyDown
+        If Not IsEnabled OrElse e.OriginalSource IsNot Me Then Return
+        If e.Key = Key.Escape Then
+            CancelPress() : Return
+        End If
+        If e.Key = Key.Left OrElse e.Key = Key.Up OrElse e.Key = Key.Right OrElse e.Key = Key.Down Then
+            '组与 SetChecked 保持一致：只在同一个实际 Panel 的直接子项间导航。
+            Dim Container = TryCast(Parent, Panel)
+            If Container Is Nothing Then Return
+            Dim Options As New List(Of MyRadioBox)
+            For Each Child As UIElement In Container.Children
+                Dim OptionBox = TryCast(Child, MyRadioBox)
+                If OptionBox IsNot Nothing AndAlso OptionBox.IsEnabled AndAlso OptionBox.IsVisible AndAlso OptionBox.Focusable Then Options.Add(OptionBox)
+            Next
+            Dim Index = Options.IndexOf(Me)
+            If Index < 0 OrElse Options.Count < 2 Then Return
+            Dim Offset = If(e.Key = Key.Left OrElse e.Key = Key.Up, -1, 1)
+            Dim Target = Options((Index + Offset + Options.Count) Mod Options.Count)
+            CancelPress()
+            If Target.Focus() Then Target.SetChecked(True, True)
+            e.Handled = True
+            Return
+        End If
+        If e.Key <> Key.Space AndAlso e.Key <> Key.Enter Then Return
+        e.Handled = True
+        If e.IsRepeat Then Return
+        If e.Key = Key.Space Then
+            IsKeyboardDown = True : RefreshPress()
+        Else
+            InvokeClick()
+        End If
+    End Sub
+    Private Sub Radiobox_KeyUp(sender As Object, e As KeyEventArgs) Handles Me.KeyUp
+        If e.Key <> Key.Space OrElse Not IsKeyboardDown OrElse e.OriginalSource IsNot Me Then Return
+        Dim Confirm = IsEnabled AndAlso IsKeyboardFocusWithin
+        CancelPress() : e.Handled = True
+        If Confirm Then InvokeClick()
+    End Sub
+    Private Sub Radiobox_FocusChanged() Handles Me.GotKeyboardFocus, Me.LostKeyboardFocus
+        If Not IsKeyboardFocusWithin Then CancelPress()
+        RefreshColor()
+    End Sub
+    Private Sub Radiobox_Loaded() Handles Me.Loaded
+        If Not MotionSubscribed Then
+            AddHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+            MotionSubscribed = True
+        End If
+        RefreshColor()
+    End Sub
+    Private Sub Radiobox_Unloaded() Handles Me.Unloaded
+        If MotionSubscribed Then RemoveHandler UltraMotion.MotionPreferenceChanged, AddressOf MotionChanged
+        MotionSubscribed = False
+        CancelPress()
+        For Each AnimationName As String In {"Border", "Dot", "BorderColor", "TextColor", "Background"}
+            AniStop("MyRadioBox " & AnimationName & " " & Uuid)
+        Next
+        '动画中卸载也保持当前选中状态，重挂载时不遗留半个圆点。
+        ShapeDot.Width = If(Checked, 9, 0) : ShapeDot.Height = ShapeDot.Width
+        ShapeDot.Opacity = If(Checked, 1, 0)
+        ShapeDot.Margin = New Thickness(If(Checked, 5.5, 10), 0, 0, 0)
+    End Sub
+    Private Sub MotionChanged(sender As Object, e As EventArgs)
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(Sub() MotionChanged(Me, EventArgs.Empty))) : Return
+        End If
+        If Not UltraMotion.Enabled Then CancelPress() : SyncUI()
+        RefreshColor()
     End Sub
 
     '指向动画
@@ -197,39 +287,21 @@ Public Class MyRadioBox
     Private Const AnimationTimeOfMouseIn As Integer = 100 '鼠标指向动画长度
     Private Const AnimationTimeOfMouseOut As Integer = 200 '鼠标指向动画长度
     Private Const AnimationTimeOfCheck As Integer = 150 '勾选状态变更动画长度
-    Private Sub Radiobox_IsEnabledChanged() Handles Me.IsEnabledChanged
-        If Me.IsLoaded AndAlso AniControlEnabled = 0 Then '防止默认属性变更触发动画
-            '有动画
-            If Me.IsEnabled Then
-                '可用
-                Radiobox_MouseLeaveAnimation()
-            Else
-                '不可用
-                AniStart(AaColor(ShapeBorder, Ellipse.StrokeProperty, ColorGray5 - ShapeBorder.Stroke, AnimationTimeOfMouseOut), "MyRadioBox BorderColor " & Uuid)
-                AniStart(AaColor(LabText, TextBlock.ForegroundProperty, ColorGray5 - LabText.Foreground, AnimationTimeOfMouseOut), "MyRadioBox TextColor " & Uuid)
-            End If
-        Else
-            '无动画
-            AniStop("MyRadioBox BorderColor " & Uuid)
-            AniStop("MyRadioBox TextColor " & Uuid)
-            LabText.SetResourceReference(TextBlock.ForegroundProperty, If(Me.IsEnabled, "ColorBrush1", "ColorBrushGray5"))
-            ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(Me.IsEnabled, If(Checked, "ColorBrush2", "ColorBrush1"), "ColorBrushGray5"))
-        End If
-    End Sub
-    Private Sub Radiobox_MouseEnterAnimation() Handles Me.MouseEnter
-        AniStart(AaColor(ShapeBorder, Ellipse.StrokeProperty, "ColorBrush3", AnimationTimeOfMouseIn), "MyRadioBox BorderColor " & Uuid)
-        AniStart(AaColor(LabText, TextBlock.ForegroundProperty, "ColorBrush3", AnimationTimeOfMouseIn), "MyRadioBox TextColor " & Uuid)
-    End Sub
-    Private Sub Radiobox_MouseLeaveAnimation() Handles Me.MouseLeave
-        If Not Me.IsEnabled Then Return 'MouseLeave 比 IsEnabledChanged 后执行，所以如果自定义事件修改了 IsEnabled，将导致显示错误
-        If IsLoaded AndAlso AniControlEnabled = 0 Then
-            AniStart(AaColor(ShapeBorder, Ellipse.StrokeProperty, If(IsEnabled, If(Checked, "ColorBrush2", "ColorBrush1"), "ColorBrushGray5"), AnimationTimeOfMouseOut), "MyRadioBox BorderColor " & Uuid)
-            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"), AnimationTimeOfMouseOut), "MyRadioBox TextColor " & Uuid)
+    Private Sub RefreshColor() Handles Me.IsEnabledChanged, Me.MouseEnter, Me.MouseLeave
+        If Not IsEnabled Then CancelPress()
+        Dim Active = IsEnabled AndAlso (IsMouseOver OrElse IsKeyboardFocusWithin)
+        Dim BorderKey = If(Not IsEnabled, "ColorBrushGray5", If(Active, "ColorBrush3", If(Checked, "ColorBrush2", "ColorBrush1")))
+        Dim TextKey = If(Not IsEnabled, "ColorBrushGray5", If(Active, "ColorBrush3", "ColorBrush1"))
+        ShapeBorder.StrokeThickness = If(IsEnabled AndAlso IsKeyboardFocusWithin, 2, 1.1)
+        If IsLoaded AndAlso AniControlEnabled = 0 AndAlso UltraMotion.Enabled Then
+            Dim Duration = If(Active, AnimationTimeOfMouseIn, AnimationTimeOfMouseOut)
+            AniStart(AaColor(ShapeBorder, Ellipse.StrokeProperty, BorderKey, Duration), "MyRadioBox BorderColor " & Uuid)
+            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, TextKey, Duration), "MyRadioBox TextColor " & Uuid)
         Else
             AniStop("MyRadioBox BorderColor " & Uuid)
             AniStop("MyRadioBox TextColor " & Uuid)
-            ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, If(IsEnabled, If(Checked, "ColorBrush2", "ColorBrush1"), "ColorBrushGray5"))
-            LabText.SetResourceReference(TextBlock.ForegroundProperty, If(IsEnabled, "ColorBrush1", "ColorBrushGray5"))
+            LabText.SetResourceReference(TextBlock.ForegroundProperty, TextKey)
+            ShapeBorder.SetResourceReference(Ellipse.StrokeProperty, BorderKey)
         End If
     End Sub
 

@@ -81,7 +81,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>Images\UltraIcon.ico</ApplicationIcon>
+    <ApplicationIcon>Images\UltraPro2Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
@@ -498,6 +498,7 @@
     <Compile Include="Controls\UltraHomeCard.vb" />
     <Compile Include="Controls\UltraTaskCard.vb" />
     <Compile Include="Modules\Ultra\*.vb" />
+    <Compile Include="Modules\Pro\*.vb" />
     <Compile Include="FormMain.xaml.vb">
       <DependentUpon>FormMain.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -769,10 +770,27 @@
     <Resource Include="Images\UltraLogo.png" />
     <Resource Include="Images\UltraIcon.ico" />
     <Resource Include="Images\UltraSplash.png" />
+    <Resource Include="Images\UltraPro2Logo.png" />
+    <Resource Include="Images\UltraPro2Icon.ico" />
+    <Resource Include="Images\UltraPro2Splash.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resources\Font.ttf" />
     <Resource Include="Resources\Fonts\NotoSansCJKsc-Regular.otf" />
+    <Resource Include="Resources\Fonts\Sarasa\SarasaUiSC-Regular.ttf" />
+    <Resource Include="Resources\Fonts\Sarasa\SarasaUiSC-SemiBold.ttf" />
+    <Resource Include="Resources\Fonts\Sarasa\SarasaUiSC-Bold.ttf" />
+    <Resource Include="Resources\Fonts\MiSans\MiSans-Regular.ttf" />
+    <Resource Include="Resources\Fonts\MiSans\MiSans-Medium.ttf" />
+    <Resource Include="Resources\Fonts\MiSans\MiSans-Demibold.ttf" />
+    <Resource Include="Resources\Fonts\MiSans\MiSans-Bold.ttf" />
+    <Resource Include="Resources\EasyTier\easytier-core.zip" />
+    <None Include="Resources\Fonts\Sarasa\LICENSE.txt" />
+    <None Include="Resources\Fonts\Sarasa\SOURCE.json" />
+    <None Include="Resources\Fonts\MiSans\README.md" />
+    <None Include="Resources\Fonts\MiSans\LICENSE-NOTICE.txt" />
+    <None Include="Resources\Fonts\MiSans\SOURCE.json" />
+    <None Include="Resources\Fonts\MiSans\MiSans字体知识产权许可协议.pdf" />
     <None Include="Resources\Fonts\OFL.txt" />
     <None Include="Resources\Help.zip" />
     <None Include="Resources\NAudio.dll" />

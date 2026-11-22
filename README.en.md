@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/logo.png" width="120" alt="PCL Ultra logo" />
 
@@ -25,6 +25,8 @@ Not a reskin — recompiled and modified at the source level.
 <a href="https://github.com/Meloong-Git/PCL">Upstream PCL</a> · <a href="../../issues">Report a bug</a> · <a href="../../issues/new">Request a feature</a> · <a href="../../releases">Changelog</a>
 
 </div>
+
+> **This translation is historical (2.0.0).** The current release is **2.1.9**; see [README.md](README.md) for the up-to-date project introduction and [docs/RELEASE-2.1.9.md](docs/RELEASE-2.1.9.md) for changes.
 
 ## Version 2.0.0
 

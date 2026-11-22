@@ -1,6 +1,13 @@
 Public Class PageSetupLaunch
+    Private ReadOnly ProRamTimer As New System.Windows.Threading.DispatcherTimer With {.Interval = TimeSpan.FromSeconds(1)}
+    Private ProRamTimerAttached As Boolean
 
     Private Sub PageSetupLaunch_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        If Not ProRamTimerAttached Then
+            AddHandler ProRamTimer.Tick, AddressOf RefreshRam
+            ProRamTimerAttached = True
+        End If
+        ProRamTimer.Start()
         '重复加载部分
         PanBack.ScrollToHome()
         RefreshRam(False)
@@ -16,11 +23,12 @@ Public Class PageSetupLaunch
         If Reloaded Then Return
         Reloaded = True
 
-        '内存自动刷新
-        Dim timer As New Threading.DispatcherTimer With {.Interval = New TimeSpan(0, 0, 0, 1)}
-        AddHandler timer.Tick, AddressOf RefreshRam
-        timer.Start()
     End Sub
+
+    Private Sub StopRamTimer(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
+        ProRamTimer.Stop()
+    End Sub
+
     Public Sub Refresh()
         Try
             SettingService.RefreshSettings(Me)

@@ -25,21 +25,31 @@ Public Class PageSpeedLeft
 
     Private Sub Watcher()
         If FrmMain Is Nothing OrElse FrmMain.PageCurrent <> FormMain.PageType.TaskManager Then Return
+        RefreshTaskQueue()
+    End Sub
+
+    ''' <summary>刷新当前任务和有界会话失败记录；不创建或重启任务。</summary>
+    Public Sub RefreshTaskQueue()
+        If Not Dispatcher.CheckAccess() Then
+            Dispatcher.BeginInvoke(New Action(AddressOf RefreshTaskQueue))
+            Return
+        End If
         Try
-            Dim Tasks = LoaderTaskbar.ToList().Where(Function(l) l.Show).ToList()
-            Dim RawPercent As Double = If(Tasks.Count = 0, 1, Tasks.Average(Function(l) l.Progress))
-            If Double.IsNaN(RawPercent) OrElse Double.IsInfinity(RawPercent) Then RawPercent = 0
-            LabProgress.Text = Math.Max(0, Math.Min(1, RawPercent)).ToString("P2")
+            Dim Tasks = LoaderTaskbar.ToList().Concat(UltraProTaskHistory.SnapshotFailures()).Distinct().Where(Function(l) l.Show).ToList()
+            Dim Active = Tasks.Where(Function(l) l.State = LoadState.Loading OrElse l.State = LoadState.Waiting).ToList()
+            Dim Known = Active.Where(Function(l) UltraTaskCard.HasKnownProgress(l.Progress)).ToList()
+            LabProgress.Text = If(Active.Count = 0, "空闲", If(Known.Count <> Active.Count, "计算中", Known.Average(Function(l) l.Progress).ToString("P1")))
             LabSpeed.Text = StringUtils.FormatByteSize(NetManager.Speed) & "/s"
             LabFile.Text = Math.Max(0, NetManager.FileRemain).ToString()
             LabThread.Text = NetTaskThreadCount & " / " & NetTaskThreadLimit
             For Each Loader In Tasks
                 TaskRefresh(Loader)
             Next
-            ' 完成或已移出任务队列的卡片也必须回收；失败卡片保留到用户关闭。
+            '失败记录关闭、状态改变或从有界历史淘汰后，也回收对应卡片。
             For Each Loader In RightCards.Keys.ToList()
-                If Loader.State = LoadState.Finished OrElse Loader.State = LoadState.Canceled OrElse (Not Tasks.Contains(Loader) AndAlso Loader.State <> LoadState.Failed) Then TaskRemove(Loader)
+                If Loader.State = LoadState.Finished OrElse Loader.State = LoadState.Canceled OrElse Not Tasks.Contains(Loader) Then TaskRemove(Loader)
             Next
+            FrmSpeedRight?.RefreshProTaskSummary()
         Catch ex As Exception
             Logger.Warn(ex, "刷新任务管理显示失败")
         End Try
@@ -57,14 +67,28 @@ Public Class PageSpeedLeft
             Return
         End If
         Try
-            Dim Children As List(Of LoaderBase) = CType(Loader, Object).GetLoaderList()
+            Dim Children As List(Of LoaderBase)
+            If GeneralUtils.IsGenericInstanceOf(Loader, GetType(LoaderCombo(Of ))) Then
+                Children = CType(Loader, Object).GetLoaderList()
+            Else
+                Children = New List(Of LoaderBase) From {Loader}
+            End If
             Dim Card As UltraTaskCard = Nothing
             If Not RightCards.TryGetValue(Loader, Card) Then
-                Card = New UltraTaskCard
+                Card = New UltraTaskCard With {.Tag = Loader}
                 AddHandler Card.CancelRequested, Sub(sender, e)
+                                                     Dim ShouldCancel = Loader.State = LoadState.Loading OrElse Loader.State = LoadState.Waiting
                                                      LoaderTaskbar.Remove(Loader)
                                                      TaskRemove(Loader)
-                                                     RunInThread(Sub() Loader.Cancel())
+                                                     If ShouldCancel Then
+                                                         RunInThread(Sub()
+                                                                         Try
+                                                                             Loader.Cancel()
+                                                                         Catch ex As Exception
+                                                                             Logger.Warn(ex, "取消任务失败：" & Loader.Name)
+                                                                         End Try
+                                                                     End Sub)
+                                                     End If
                                                  End Sub
                 Card.UpdateTask(Loader, Children)
                 FrmSpeedRight.PanMain.Children.Insert(0, Card)
@@ -81,6 +105,8 @@ Public Class PageSpeedLeft
     Public Sub TaskRemove(Loader As Object)
         Dim Task = TryCast(Loader, LoaderBase)
         If Task Is Nothing Then Return
+        '也处理尚未创建卡片的记录，防止关闭/重试后下次打开再次出现。
+        UltraProTaskHistory.Dismiss(Task)
         If Not Dispatcher.CheckAccess() Then
             Dispatcher.BeginInvoke(New Action(Sub() TaskRemove(Task)))
             Return
@@ -94,7 +120,7 @@ Public Class PageSpeedLeft
     End Sub
 
     Private Sub TryReturnToHome()
-        If FrmMain Is Nothing OrElse FrmSpeedRight?.PanMain Is Nothing Then Return
-        If FrmSpeedRight.PanMain.Children.Count = 0 AndAlso Not LoaderTaskbar.Any(Function(l) l.Show AndAlso (l.State = LoadState.Loading OrElse l.State = LoadState.Waiting)) AndAlso FrmMain.PageCurrent = FormMain.PageType.TaskManager Then FrmMain.PageBack()
+        If FrmSpeedRight?.PanMain Is Nothing Then Return
+        FrmSpeedRight.RefreshProTaskSummary()
     End Sub
 End Class

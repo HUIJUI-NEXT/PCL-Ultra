@@ -1,4 +1,7 @@
-# 1.1 视觉与行为覆盖清单
+﻿# 2.1.3 视觉与行为覆盖清单
+
+> 当前实现以 PCL Ultra 2 Pro 2.1.3 为准：原生不透明窗口、MiSans 默认正文、Auto 文字渲染与像素对齐。历史字体对照过程见 [PERFORMANCE-AND-FONT-FIX.md](PERFORMANCE-AND-FONT-FIX.md)，本清单不等同于像素级视觉验收。
+
 
 ## 全局共用层
 
@@ -12,8 +15,8 @@
 | MyListItem | 统一圆角9悬停背景 | 导航、资源和版本列表 |
 | MyPageRight | 120预设组合入口、离页清理 | 共用内容页的卡片/文本入场 |
 | UltraDock | 轻半透明双段表面、细边框、局部文字覆盖、键盘与捕获生命周期；文字容器不加阴影 | 标题栏导航 |
-| 导航字体 | Segoe UI / Microsoft YaHei UI，13px Medium；品牌15px SemiBold | Dock、原生回退导航和标题品牌 |
-| 应用文本 | 内嵌 Noto Sans CJK SC Regular 与系统回退 | 通用文本及输入样式；图标保持图标字体 |
+| 导航字体 | MiSans 默认，13px Medium；品牌15px SemiBold；可保留系统 UI / Sarasa / Noto 选择 | Dock、原生回退导航和标题品牌 |
+| 应用文本 | 内嵌 MiSans 官方静态 TTF 与明确的可选字体回退 | 通用文本、输入样式和占位文字；图标保持图标字体 |
 
 ## 页面专项调整
 

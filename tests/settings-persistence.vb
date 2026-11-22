@@ -1,4 +1,4 @@
-Imports System
+﻿Imports System
 Imports System.Reflection
 Imports System.Windows
 Imports PCL
@@ -21,7 +21,7 @@ Module SettingsPersistenceTest
                 Preview.BodyFont = "embedded"
                 UltraAppearance.Preview(Preview)
                 If UltraAppearance.Current.CardOpacity <> 0.1 Then Throw New Exception("Appearance preview failed")
-                If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.Contains("Noto Sans") Then Throw New Exception("Embedded font preview failed")
+                If FontGlyphAssertions.AssertEmbedded(App) = 0 Then Throw New Exception("Embedded font preview rendered no actual glyphs")
                 Dim StableFont As Object = App.Resources("UltraBodyFont")
                 Preview.WallpaperPath = "C:\PrivateUser\token-secret\wallpaper.mp4"
                 UltraAppearance.Preview(Preview)
@@ -35,7 +35,7 @@ Module SettingsPersistenceTest
                 If Imported.WallpaperPath <> Preview.WallpaperPath OrElse Imported.CardOpacity <> Preview.CardOpacity OrElse Imported.BodyFont <> Preview.BodyFont Then Throw New Exception("Appearance scheme round trip failed")
                 UltraAppearance.RevertPreview()
                 If UltraAppearance.Current.CardOpacity <> 0.42 Then Throw New Exception("Appearance revert failed")
-                If Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("System font revert failed")
+                If FontGlyphAssertions.AssertSystem(App) = 0 Then Throw New Exception("System font revert rendered no actual glyphs")
                 Dim Card As New MyCard
                 Dim Child As New System.Windows.Controls.TextBlock With {.Text = "Opaque content"}
                 Card.Children.Add(Child)
@@ -45,6 +45,13 @@ Module SettingsPersistenceTest
                 Sidebar.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "ColorBrushBackgroundTransparentSidebar")
                 Dim Auxiliary As New System.Windows.Controls.Border
                 Auxiliary.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "UltraAuxiliarySurface")
+                '有壁纸时卡片允许进一步玻璃化，但正文必须仍然不透明。
+                Preview.WallpaperPath = "C:\PrivateUser\token-secret\wallpaper.mp4"
+                UltraAppearance.Preview(Preview)
+                If Surface.Background.Opacity > 0.55 Then Throw New Exception("Wallpaper glass surface stayed opaque: " & Surface.Background.Opacity)
+                If Child.Opacity <> 1 OrElse Card.Opacity <> 1 Then Throw New Exception("Wallpaper glass affected content")
+                Preview.WallpaperPath = ""
+                UltraAppearance.Preview(Preview)
                 For Each Alpha As Double In New Double() {0, 0.5, 1}
                     Preview.CardOpacity = Alpha
                     UltraAppearance.Preview(Preview)
@@ -100,7 +107,7 @@ Module SettingsPersistenceTest
                 If UltraAppearance.Current.CardOpacity <> 0.42 OrElse UltraAppearance.Current.WallpaperShade <> 0.31 Then Throw New Exception("Appearance did not survive restart")
                 UltraAppearance.ApplyResources()
                 If UltraAppearance.Current.TitleOpacity <> 0.6 Then Throw New Exception("Title opacity did not survive restart")
-                If UltraAppearance.Current.BodyFont <> "system" OrElse Not DirectCast(App.Resources("UltraBodyFont"), System.Windows.Media.FontFamily).Source.StartsWith("Segoe UI") Then Throw New Exception("Body font did not survive restart")
+                If UltraAppearance.Current.BodyFont <> "system" OrElse FontGlyphAssertions.AssertSystem(App) = 0 Then Throw New Exception("Actual native body glyphs did not survive restart")
                 Console.WriteLine("PASS: second process restored theme, motion, font and V2 appearance settings")
             End If
             App.Shutdown()

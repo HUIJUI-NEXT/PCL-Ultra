@@ -7,7 +7,7 @@ $dir=Join-Path $env:TEMP ('ultra-persistence-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dir | Out-Null
 $bin=Join-Path $Root 'Plain Craft Launcher 2\bin'
 Copy-Item -Path (Join-Path $bin '*.dll'),(Join-Path $bin 'PCL Ultra.exe') -Destination $dir
-Copy-Item -LiteralPath (Join-Path $Root 'Plain Craft Launcher 2\Resources\Newtonsoft.Json.dll'),(Join-Path $Root 'Plain Craft Launcher 2\Resources\ThrottleDebounce.dll'),(Join-Path $PSScriptRoot 'settings-persistence.vb') -Destination $dir
+Copy-Item -LiteralPath (Join-Path $Root 'Plain Craft Launcher 2\Resources\Newtonsoft.Json.dll'),(Join-Path $Root 'Plain Craft Launcher 2\Resources\ThrottleDebounce.dll'),(Join-Path $PSScriptRoot 'settings-persistence.vb'),(Join-Path $PSScriptRoot 'font-glyph-assertions.vb') -Destination $dir
 $project=@'
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>SettingsPersistenceTest</AssemblyName><TargetFrameworkVersion>v4.8</TargetFrameworkVersion><OutputPath>out\</OutputPath><RootNamespace></RootNamespace><StartupObject>SettingsPersistenceTest</StartupObject></PropertyGroup>
@@ -17,7 +17,7 @@ $project=@'
 <Reference Include="MeloongCore.Wpf"><HintPath>MeloongCore.Wpf.dll</HintPath></Reference>
 <Reference Include="PCLCS"><HintPath>PCLCS.dll</HintPath></Reference>
 <Reference Include="Newtonsoft.Json"><HintPath>Newtonsoft.Json.dll</HintPath></Reference>
-<Compile Include="settings-persistence.vb"/></ItemGroup>
+<Compile Include="settings-persistence.vb"/><Compile Include="font-glyph-assertions.vb"/></ItemGroup>
 <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets"/></Project>
 '@
 [IO.File]::WriteAllText((Join-Path $dir 'test.vbproj'),$project,[Text.UTF8Encoding]::new($false))
