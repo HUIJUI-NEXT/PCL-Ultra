@@ -235,6 +235,7 @@
                                 <WrapPanel Margin="0,12,0,0">
                                     <local:MyButton x:Name="BtnProAbout" Text="关于与鸣谢" MinWidth="120" Height="34" Margin="0,0,8,8" />
                                     <local:MyButton x:Name="BtnProHelp" Text="帮助中心" MinWidth="100" Height="34" Margin="0,0,8,8" />
+                                    <local:MyButton x:Name="BtnProDonate" Text="赞助作者" MinWidth="100" Height="34" Margin="0,0,8,8" />
                                 </WrapPanel>
                             </StackPanel>
                         </local:MyCard>

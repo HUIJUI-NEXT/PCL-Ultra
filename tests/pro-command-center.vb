@@ -23,8 +23,8 @@ Module ProCommandCenterTest
             Dim App = DirectCast(Activator.CreateInstance(GetType(PCL.Application), True), PCL.Application)
             App.InitializeComponent()
             UltraMotion.ReducedMotion = True
-            Check(UltraProCommandPalette.Commands.Length = 35, "Expected complete command catalog")
-            Check(UltraProCommandPalette.Commands.Select(Function(c) c.Id).Distinct().Count() = 35, "Duplicate command IDs")
+            Check(UltraProCommandPalette.Commands.Length = 36, "Expected complete command catalog")
+            Check(UltraProCommandPalette.Commands.Select(Function(c) c.Id).Distinct().Count() = 36, "Duplicate command IDs")
             Check(UltraProCommandPalette.Search("LiBrArY").Single().Id = "library", "Case insensitive search")
             Check(UltraProCommandPalette.Search("material frost").Single().Id = "frost", "Multi-term intersection")
             Check(UltraProCommandPalette.Search("游戏库").Any(Function(c) c.Id = "library"), "Chinese search")

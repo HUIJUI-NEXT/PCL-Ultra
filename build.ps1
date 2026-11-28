@@ -71,8 +71,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $root 'Plain Craft Launcher 2\Resources\Fonts\MiSans\SOURCE.json') -Destination (Join-Path $output 'FONT-SOURCE-MISANS.json')
     Copy-Item -LiteralPath (Join-Path $root 'Plain Craft Launcher 2\Resources\Fonts\MiSans\MiSans字体知识产权许可协议.pdf') -Destination (Join-Path $output 'MiSans官方许可协议.pdf')
     Copy-Item -LiteralPath (Join-Path $root 'docs\QUICKSTART-2-PRO.md') -Destination (Join-Path $output '使用说明.md')
-    Copy-Item -LiteralPath (Join-Path $root 'docs\VALIDATION-2.1.9.md') -Destination (Join-Path $output '验证范围.md')
-    Copy-Item -LiteralPath (Join-Path $root 'docs\RELEASE-2.1.9.md') -Destination (Join-Path $output '改造清单.md')
+    Copy-Item -LiteralPath (Join-Path $root 'docs\VALIDATION-2.1.10.md') -Destination (Join-Path $output '验证范围.md')
+    Copy-Item -LiteralPath (Join-Path $root 'docs\RELEASE-2.1.10.md') -Destination (Join-Path $output '改造清单.md')
     Copy-Item -LiteralPath (Join-Path $root 'docs\PERFORMANCE-AND-FONT-FIX.md') -Destination (Join-Path $output '字体与流畅性修复.md')
     Copy-Item -LiteralPath (Join-Path $root 'docs\POLISH-2.1.1.md') -Destination (Join-Path $output '2.1.1打磨记录.md')
     Copy-Item -LiteralPath (Join-Path $root 'docs\GLOBAL-POLISH-2.1.2.md') -Destination (Join-Path $output '2.1.2全局优化记录.md')
@@ -81,8 +81,8 @@ try {
     # Portable copies use readable filenames; keep their internal document links usable.
     $portableDocNames = @{
         'QUICKSTART-2-PRO.md' = '使用说明.md'
-        'VALIDATION-2.1.9.md' = '验证范围.md'
-        'RELEASE-2.1.9.md' = '改造清单.md'
+        'VALIDATION-2.1.10.md' = '验证范围.md'
+        'RELEASE-2.1.10.md' = '改造清单.md'
         'PERFORMANCE-AND-FONT-FIX.md' = '字体与流畅性修复.md'
         'POLISH-2.1.1.md' = '2.1.1打磨记录.md'
         'GLOBAL-POLISH-2.1.2.md' = '2.1.2全局优化记录.md'

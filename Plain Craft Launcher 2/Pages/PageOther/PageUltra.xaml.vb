@@ -1,4 +1,4 @@
-Imports System.Windows.Shapes
+﻿Imports System.Windows.Shapes
 Imports System.Windows.Documents
 Imports System.Windows.Media.Animation
 
@@ -104,6 +104,11 @@ Public Class PageUltra
 
     Private Sub OpenProHelp(sender As Object, e As MouseButtonEventArgs) Handles BtnProHelp.Click
         FrmMain.PageChange(FormMain.PageType.Other, FormMain.PageSubType.OtherHelp)
+    End Sub
+
+    Private Sub OpenProDonate(sender As Object, e As MouseButtonEventArgs) Handles BtnProDonate.Click
+        '赞助页放在 GitHub Pages 上，避免启动器内置支付相关逻辑
+        OpenWebsite("https://huijui123neo.github.io/donate-site/")
     End Sub
 
 

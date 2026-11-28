@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 
 Imports System
 Imports System.Collections.Generic
@@ -102,8 +102,8 @@ End Enum
 
 ''' <summary>无 UI/网络/设置副作用的发布筛选与提示规则。</summary>
 Public NotInheritable Class UltraReleasePolicy
-    Public Const RepositoryUrl As String = "https://github.com/HuiJui-forge/PCL-Ultra"
-    Public Const LatestApiUrl As String = "https://api.github.com/repos/HuiJui-forge/PCL-Ultra/releases/latest"
+    Public Const RepositoryUrl As String = "https://github.com/HUIJUI-NEXT/PCL-Ultra"
+    Public Const LatestApiUrl As String = "https://api.github.com/repos/HUIJUI-NEXT/PCL-Ultra/releases/latest"
     Public Shared ReadOnly AutomaticInterval As TimeSpan = TimeSpan.FromMinutes(10)
     Public Shared ReadOnly ManualInterval As TimeSpan = TimeSpan.FromSeconds(30)
     Public Shared ReadOnly RemindLaterInterval As TimeSpan = TimeSpan.FromHours(24)
@@ -147,7 +147,7 @@ Public NotInheritable Class UltraReleasePolicy
         If String.IsNullOrEmpty(tag) OrElse Not Uri.TryCreate(value, UriKind.Absolute, parsed) Then Return False
         If parsed.Scheme <> Uri.UriSchemeHttps OrElse Not String.Equals(parsed.Host, "github.com", StringComparison.OrdinalIgnoreCase) OrElse
            Not parsed.IsDefaultPort OrElse parsed.UserInfo.Length > 0 OrElse parsed.Query.Length > 0 OrElse parsed.Fragment.Length > 0 Then Return False
-        Dim expected = "/HuiJui-forge/PCL-Ultra/releases/tag/" & Uri.EscapeDataString(tag)
+        Dim expected = "/HUIJUI-NEXT/PCL-Ultra/releases/tag/" & Uri.EscapeDataString(tag)
         If Not String.Equals(parsed.AbsolutePath, expected, StringComparison.Ordinal) Then Return False
         result = parsed
         Return True

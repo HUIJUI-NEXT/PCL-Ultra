@@ -37,8 +37,8 @@
                     <TextBlock Text="启动时及运行中每 10 分钟检查官方正式版；下载与安装始终由你决定。" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrush1}" />
                     <WrapPanel Margin="0,12,0,0">
                         <local:MyButton x:Name="BtnUltraIntro" Text="功能介绍" Width="120" Margin="0,0,10,8" />
-                        <local:MyButton Text="项目仓库" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HuiJui-forge/PCL-Ultra" />
-                        <local:MyButton Text="反馈问题" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HuiJui-forge/PCL-Ultra/issues" />
+                        <local:MyButton Text="项目仓库" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HUIJUI-NEXT/PCL-Ultra" />
+                        <local:MyButton Text="反馈问题" Width="120" Margin="0,0,10,8" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://github.com/HUIJUI-NEXT/PCL-Ultra/issues" />
                     </WrapPanel>
                 </StackPanel>
             </local:MyCard>

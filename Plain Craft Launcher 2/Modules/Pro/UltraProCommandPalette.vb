@@ -1,4 +1,4 @@
-Imports System.Windows
+﻿Imports System.Windows
 Imports System.Windows.Controls
 Imports System.Windows.Input
 Imports System.Windows.Media
@@ -75,6 +75,7 @@ Public NotInheritable Class UltraProCommandPalette
         New UltraProCommand("spacious", "使用宽松密度", "增大操作区域与内容间距，更易点击", "density spacious 密度 宽松 增大 Pro 控件高度与内容间距并保存", &HE8A5),
         New UltraProCommand("contrast", "切换增强对比度", "增强文字、边框与表面的可读性", "contrast accessibility 对比度 辅助 提高 Pro 文字、边框和表面可读性", &HE790),
         New UltraProCommand("multiplayer", "打开联机房间", "用 EasyTier 组建虚拟局域网，和朋友一起玩局域网世界", "multiplayer easytier lan 联机 房间 组网 朋友", &HE774),
+        New UltraProCommand("donate", "赞助作者", "打开作者的赞助页，支持 PCL Ultra 继续更新", "donate sponsor support 赞助 打赏 支持 作者", &HE8AC),
         New UltraProCommand("wallpaper", "暂停或继续动态壁纸", "仅切换本次会话的壁纸播放", "wallpaper pause 壁纸 暂停", &HE714),
         New UltraProCommand("copydiagnostics", "复制环境诊断摘要", "只复制结构化摘要，不读取账号或原始日志", "copy diagnostics 复制 诊断 摘要", &HE8C8),
         New UltraProCommand("help", "打开帮助中心", "查看本地帮助与项目使用说明", "help docs 帮助 文档", &HE897),

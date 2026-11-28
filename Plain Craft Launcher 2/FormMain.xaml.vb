@@ -396,6 +396,8 @@ Public Class FormMain
                     Hint(If(Options.HighContrast, "已增强 Pro 区域对比度", "已恢复标准对比度"), HintType.Green)
                 Case "multiplayer"
                     UltraProMultiplayerWindow.ShowFor(Me)
+                Case "donate"
+                    OpenWebsite("https://huijui123neo.github.io/donate-site/")
                 Case "wallpaper"
                     UltraWallpaperStatus.ManuallyPaused = Not UltraWallpaperStatus.ManuallyPaused
                     Hint(If(UltraWallpaperStatus.ManuallyPaused, "动态壁纸已暂停", "动态壁纸已恢复"))

@@ -2,12 +2,14 @@
 
 <img src="docs/brand/ultra-pro2-logo.png" width="120" alt="PCL Ultra logo" />
 
-[![Organization](https://img.shields.io/badge/org-HuiJui--forge-2ea44f?logo=github&logoColor=white)](https://github.com/HuiJui-forge)
+[![Organization](https://img.shields.io/badge/org-HUIJUI--NEXT-2ea44f?logo=github&logoColor=white)](https://github.com/HUIJUI-NEXT)
+[![Sponsor](https://img.shields.io/badge/sponsor-%E8%B5%9E%E5%8A%A9%E4%BD%9C%E8%80%85-e85d75?logo=githubsponsors&logoColor=white)](https://huijui123neo.github.io/donate-site/)
+
 [![Telegram](https://img.shields.io/badge/Telegram-Group-26A5E4?logo=telegram&logoColor=white)](https://t.me/Huijui123)
 [![Telegram](https://img.shields.io/badge/Telegram-Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/HuiJuiSU)
 [![QQ](https://img.shields.io/badge/QQ%20Group-Join-12B7F5?logo=tencentqq&logoColor=white)](https://qm.qq.com/q/iEtfx0tE9W)
 [![License](https://img.shields.io/badge/license-PCL%20Distribution%20License-orange)](LICENCE)
-[![Release](https://img.shields.io/github/v/release/HuiJui-forge/PCL-Ultra?label=release&color=blue)](../../releases)
+[![Release](https://img.shields.io/github/v/release/HUIJUI-NEXT/PCL-Ultra?label=release&color=blue)](../../releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white)](#系统要求)
 [![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)](#系统要求)
 [![VB.NET](https://img.shields.io/badge/VB.NET-WPF-512BD4?logo=visualstudio&logoColor=white)](https://learn.microsoft.com/dotnet/visual-basic/)
@@ -18,7 +20,7 @@
 
 玻璃工作区 · 60 帧动态壁纸 · 内置 EasyTier 联机 · LittleSkin 第三方登录 —— 基于 PCL 2.14 官方源码重编译并深度改造。
 
-**当前版本 2.1.9** · [改造清单](docs/RELEASE-2.1.9.md) · [使用说明](docs/QUICKSTART-2-PRO.md) · [验证记录](docs/VALIDATION-2.1.9.md)
+**当前版本 2.1.10** · [改造清单](docs/RELEASE-2.1.10.md) · [使用说明](docs/QUICKSTART-2-PRO.md) · [验证记录](docs/VALIDATION-2.1.10.md)
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md)
 
@@ -76,14 +78,14 @@
 
 ### 效率与手感
 
-- `Ctrl+K` 命令面板检索 33 个实际入口，支持多词过滤、最近使用与键盘导航。
+- `Ctrl+K` 命令面板检索 36 个实际入口，支持多词过滤、最近使用与键盘导航。
 - `Ctrl+1..7` 切换工作区，`Ctrl+,` 打开设置，`Esc` 关闭浮层。
 - 窗口位置与大小记忆，多显示器可用；异常离屏时自动回中，并提供「重置窗口位置」命令。
 - 可选跟随系统深浅色（浅色冰川 / 深色石墨），自定义材质不会被覆盖。
 
 ## 下载与运行
 
-1. 前往 [Releases](../../releases) 下载 `PCL-Ultra-2-Pro-2.1.9.0-Release-*.zip`。
+1. 前往 [Releases](../../releases) 下载 `PCL-Ultra-2-Pro-2.1.10.0-Release-*.zip`。
 2. **解压到任意可写目录**后再运行 `PCL Ultra.exe`；直接在压缩包里双击会触发 PCL 的「需要解压」提示。
 3. 首次启动会在程序目录生成 `PCL` 数据文件夹，EasyTier 核心在首次打开联机房间时解压。
 
@@ -137,8 +139,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Configuration Debug
 | 文档 | 内容 |
 |---|---|
 | [快速上手](docs/QUICKSTART-2-PRO.md) | 首次启动、工作区、快捷键、外观与联机 |
-| [2.1.9 改造清单](docs/RELEASE-2.1.9.md) | 玻璃校准、页面薄雾、搜索卡片重叠修复 |
-| [2.1.9 验证记录](docs/VALIDATION-2.1.9.md) | 构建命令、53 组回归结果、主程序哈希、未验证项 |
+| [2.1.10 改造清单](docs/RELEASE-2.1.10.md) | 玻璃校准、页面薄雾、搜索卡片重叠修复 |
+| [2.1.10 验证记录](docs/VALIDATION-2.1.10.md) | 构建命令、53 组回归结果、主程序哈希、未验证项 |
 | [性能与字体修复](docs/PERFORMANCE-AND-FONT-FIX.md) | 渲染、动效与实测数据 |
 | [上游设计复盘](docs/UPSTREAM-PCL-DESIGN-REVIEW.md) | 与 PCL 原版的设计差异与取舍 |
 
@@ -149,6 +151,15 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Configuration Debug
 - 玻璃是应用内透明与层次效果，不是桌面背景实时模糊；极低透明度下文字会直接压在壁纸上，建议顶栏 ≥30%。
 - 启动器 UI 以简体中文为主；英/日/繁/俄 README 为历史翻译，最新内容以中文 README 为准。
 - 自动回归覆盖核心状态与页面构造，不等于所有账号服务、网络环境与高 DPI 组合均已验证。
+
+## 赞助
+
+PCL Ultra 的下载、构建与文档都由个人维护。如果它帮你省下了折腾启动器的时间，可以通过赞助页请作者喝杯咖啡：
+
+- 赞助页：<https://huijui123neo.github.io/donate-site/>
+- 启动器内：**工具工作台 → 诊断与更新 → 赞助作者**，或按 `Ctrl+K` 搜索「赞助」
+
+赞助完全自愿，不解锁功能、不影响更新；所有功能对所有用户一致。
 
 ## 社区与反馈
 
@@ -165,7 +176,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Configuration Debug
 |---|---|
 | 作者 / 项目负责人 | [Huijui12325](https://github.com/Huijui12325) |
 | 副作者 / 联合维护者 | [Yuyan9178345](https://github.com/Yuyan9178345) |
-| 所属组织 | [HuiJui-forge](https://github.com/HuiJui-forge) |
+| 所属组织 | [HUIJUI-NEXT](https://github.com/HUIJUI-NEXT) |
 | 上游 | [Meloong-Git/PCL](https://github.com/Meloong-Git/PCL) |
 
 ## 来源与授权

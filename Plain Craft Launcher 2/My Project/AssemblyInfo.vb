@@ -1,4 +1,4 @@
-Imports System.Reflection
+﻿Imports System.Reflection
 Imports System.Resources
 Imports System.Runtime.InteropServices
 
@@ -10,7 +10,7 @@ Imports System.Runtime.InteropServices
 
 <Assembly: AssemblyTitle("PCL Ultra 2 Pro 启动器")>
 <Assembly: AssemblyDescription("Minecraft 启动器 · 基于 Plain Craft Launcher")>
-<Assembly: AssemblyCompany("HuiJui-forge")>
+<Assembly: AssemblyCompany("HUIJUI-NEXT")>
 <Assembly: AssemblyProduct(UltraVersion.ProductName)>
 <Assembly: AssemblyCopyright("Copyright © 成都瓜皮龙科技有限公司")>
 <Assembly: AssemblyConfiguration("PCL2 Config Mark")>
