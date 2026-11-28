@@ -37,6 +37,16 @@ Public NotInheritable Class UltraProThirdPartyLogin
         Return If(Value, "").Trim()
     End Function
 
+    ''' <summary>
+    ''' 打开第三方登录页时静默补齐认证服务器，避免新装或旧配置为空时一进来就显示登录失败。
+    ''' 只有当前确实没有任何服务器配置时才写入 LittleSkin 预设，不覆盖用户已有设置。
+    ''' </summary>
+    Public Shared Function EnsureServerSilently() As Boolean
+        If Not String.IsNullOrWhiteSpace(CurrentServer()) Then Return False
+        Apply(LittleSkinServer, LittleSkinRegister, LittleSkinName)
+        Return True
+    End Function
+
     ''' <summary>把认证服务器写入当前实例或全局缓存。</summary>
     Public Shared Sub Apply(Server As String, Register As String, DisplayName As String)
         Server = If(Server, "").Trim().TrimEnd("/"c)

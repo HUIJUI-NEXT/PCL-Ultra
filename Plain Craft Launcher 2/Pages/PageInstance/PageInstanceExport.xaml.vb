@@ -1,4 +1,4 @@
-Public Class ExportOption
+﻿Public Class ExportOption
     Public Property Title As String
     Public Property Description As String
     Public Property Rules As String
@@ -419,6 +419,21 @@ Public Class PageInstanceExport
     ''' 开始导出。
     ''' </summary>
     Private Sub StartExport() Handles BtnExport.Click
+        Try
+            StartExportCore()
+        Catch ex As Exception
+            '以前这里静默失败，用户只会觉得“点了没反应”；现在把原因写进日志并弹给用户
+            Logger.Error(ex, "导出整合包失败")
+            Hint("导出整合包失败：" & ex.Message, HintType.Red)
+        End Try
+    End Sub
+
+    Private Sub StartExportCore()
+        Logger.Info($"开始导出整合包，实例：{If(PageInstanceLeft.Instance?.Name, "(无)")}")
+        If PageInstanceLeft.Instance Is Nothing Then
+            Hint("请先选择一个实例，再导出整合包。", HintType.Red)
+            Return
+        End If
         Dim PackName As String = If(String.IsNullOrEmpty(TextExportName.Text), TextExportName.HintText, TextExportName.Text)
         Dim PackVersion As String = If(String.IsNullOrEmpty(TextExportVersion.Text), "1.0.0", TextExportVersion.Text)
 

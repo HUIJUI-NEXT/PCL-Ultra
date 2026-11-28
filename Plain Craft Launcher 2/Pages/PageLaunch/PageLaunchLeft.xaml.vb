@@ -352,6 +352,8 @@ UnknownType:
                 PathTypeOne.Data = (New GeometryConverter).ConvertFromString(Logo.IconButtonCard)
                 LabTypeOne.Text = "统一通行证登录"
             Case 4 'Authlib-Injector
+                '新装或旧配置里服务器为空时，先补上 LittleSkin 预设，否则打开就是登录失败
+                UltraProThirdPartyLogin.EnsureServerSilently()
                 If Settings.Get(Of String)("CacheAuthAccess") = "" Then
                     Type = PageType.Auth
                 Else
@@ -375,7 +377,11 @@ UnknownType:
         '登录类型切换后同步本地欢迎语，不等待下次联网登录。
         FrmLaunchRight?.RefreshProIdentity()
         '刷新页面
-        If PageCurrent = Type Then Return
+        If PageCurrent = Type Then
+            '第三方页面可能停在上一轮的失败状态；同页时也要重载，否则必须切到离线再切回才会恢复
+            If Type = PageType.Auth OrElse Type = PageType.AuthSkin Then PageChange(Type, False).Reload(KeepInput)
+            Return
+        End If
         PageChange(Type, Anim).Reload(KeepInput)
         Dim Control As MyRadioButton = FindName("RadioLoginType" & Settings.Get(Of McLoginType)("LoginType"))
         If Control IsNot Nothing Then Control.Checked = True
